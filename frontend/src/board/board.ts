@@ -899,14 +899,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     layer.draw();
   }
 
-  function openObjectContextMenu(element: BoardElement, clientX: number, clientY: number): void {
+  function mountObjectContextToolbar(element: BoardElement): void {
     if (!objectContextMenu) return;
-    selectedNode = renderedNodes.get(element.id) ?? null;
-    if (selectedNode) transformer.nodes([selectedNode]);
-
     objectContextApp?.unmount();
-    objectContextMenu.hidden = false;
-
     objectContextApp = createApp(ObjectContextToolbar, {
       element,
       dark: darkTheme,
@@ -914,6 +909,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         const before = cloneElement(element);
         element.content = { ...element.content, [property]: value };
         rerenderObjectElement(element, before);
+        mountObjectContextToolbar(element);
       },
       onAction: (action: "edit-text" | "duplicate" | "delete") => {
         if (action === "edit-text") {
@@ -948,6 +944,15 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       },
     });
     objectContextApp.mount(objectContextMenu);
+  }
+
+  function openObjectContextMenu(element: BoardElement, clientX: number, clientY: number): void {
+    if (!objectContextMenu) return;
+    selectedNode = renderedNodes.get(element.id) ?? null;
+    if (selectedNode) transformer.nodes([selectedNode]);
+
+    objectContextMenu.hidden = false;
+    mountObjectContextToolbar(element);
 
     const menuWidth = objectContextMenu.offsetWidth || 330;
     const menuHeight = objectContextMenu.offsetHeight || 44;
