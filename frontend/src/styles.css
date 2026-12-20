@@ -602,6 +602,7 @@ button {
 
 /* Vue workspace theme */
 :root {
+  --app-font: "Architects Daughter", cursive;
   --ink: #20251f;
   --muted: #687166;
   --line: #d8ddd4;
@@ -1174,6 +1175,39 @@ body {
   }
 }
 
+.tool-menu button {
+  color: #20251f;
+  opacity: 1;
+}
+
+.tool-menu button span:not(.tool-symbol) {
+  color: inherit;
+  opacity: 1;
+}
+
+.tool-menu button:hover,
+.tool-menu button.is-active {
+  color: #213a30;
+}
+
+.dark-theme .tool-menu button,
+.dark-theme .tool-menu button span:not(.tool-symbol) {
+  color: #f7faf6;
+  opacity: 1;
+}
+
+.dark-theme .tool-menu button:hover,
+.dark-theme .tool-menu button.is-active {
+  background: #303b32;
+  color: #ffffff;
+}
+
+.dark-theme .tool-menu .tool-symbol {
+  border-color: #465148;
+  background: #242c25;
+  color: #f7faf6;
+}
+
 @media (max-width: 760px) {
   .inline-text-editor {
     position: fixed;
@@ -1220,7 +1254,7 @@ body {
   border-radius: 7px;
   background: #ffffff;
   color: #465244;
-  font-family: "Architects Daughter", "Comic Sans MS", cursive;
+  font-family: var(--app-font), "Comic Sans MS", cursive;
   font-size: 1.12rem;
   box-shadow: 0 4px 12px rgba(31, 40, 33, 0.06);
 }
@@ -1306,6 +1340,54 @@ body {
 
 .theme-switch input:checked + span::after {
   transform: translateX(20px);
+}
+
+.font-setting {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 12px 2px;
+  border-bottom: 1px solid #e4e8df;
+}
+
+.font-setting > div {
+  display: grid;
+  gap: 2px;
+}
+
+.font-setting strong {
+  font-size: 0.88rem;
+}
+
+.font-setting span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.font-select {
+  min-height: 42px;
+  border: 1px solid #ccd3c7;
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  padding: 8px 10px;
+  font: 0.82rem var(--app-font), "Courier New", monospace;
+}
+
+.font-preview {
+  margin: 0;
+  border-radius: 7px;
+  background: #f4f6f1;
+  padding: 10px;
+  color: var(--ink);
+  font: 0.9rem var(--app-font), "Courier New", monospace;
+}
+
+.dark-theme .font-select,
+.dark-theme .font-preview {
+  border-color: #465148;
+  background: #242c25;
+  color: #f1f4ef;
 }
 
 .theme-switch input:focus-visible + span {
@@ -1400,6 +1482,164 @@ body {
 .dark-theme .participant-list li,
 .dark-theme .participant-heading {
   border-color: #394238;
+}
+
+.my-cases-button {
+  position: absolute;
+  z-index: 20;
+  top: 18px;
+  right: 18px;
+  min-height: 42px;
+  display: grid;
+  grid-template-columns: 22px auto auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d7ddd3;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  padding: 7px 9px;
+  box-shadow: 0 8px 22px rgba(31, 40, 33, 0.08);
+}
+
+.my-cases-button strong {
+  min-width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--forest);
+  color: #ffffff;
+  font-size: 0.72rem;
+}
+
+.my-cases-panel {
+  position: absolute;
+  z-index: 30;
+  top: 68px;
+  right: 18px;
+  width: min(360px, calc(100vw - 36px));
+  max-height: calc(100vh - 86px);
+  overflow-y: auto;
+  border: 1px solid #d7ddd3;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 22px 56px rgba(31, 40, 33, 0.18);
+  padding: 14px;
+}
+
+.my-cases-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.my-cases-panel header h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+}
+
+.my-cases-panel header .eyebrow {
+  margin-bottom: 2px;
+}
+
+.my-cases-panel header button {
+  width: 36px;
+  min-height: 36px;
+  border: 1px solid #d7ddd3;
+  background: #ffffff;
+  color: var(--ink);
+  padding: 0;
+}
+
+.my-cases-list {
+  display: grid;
+  gap: 7px;
+}
+
+.my-case-row {
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #dfe4da;
+  border-radius: 8px;
+  background: #f8faf6;
+  color: var(--ink);
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.my-case-row:hover {
+  border-color: #aab9a4;
+  background: #f1f5ef;
+}
+
+.my-case-row > span {
+  display: grid;
+  gap: 3px;
+}
+
+.my-case-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.my-case-row small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.my-case-row b {
+  color: var(--forest);
+  font-size: 0.76rem;
+}
+
+.my-cases-empty {
+  margin: 4px 0 0;
+  border: 1px dashed #ccd4c7;
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 18px 12px;
+  text-align: center;
+}
+
+.dark-theme .my-cases-button,
+.dark-theme .my-cases-panel,
+.dark-theme .my-cases-panel header button,
+.dark-theme .my-case-row {
+  border-color: #465148;
+  background: #202720;
+  color: #f1f4ef;
+}
+
+.dark-theme .my-case-row {
+  background: #242c25;
+}
+
+.dark-theme .my-cases-empty {
+  border-color: #465148;
+  color: #aab6a8;
+}
+
+@media (max-width: 760px) {
+  .my-cases-button {
+    top: 12px;
+    right: 12px;
+  }
+
+  .my-cases-panel {
+    position: fixed;
+    top: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
 }
 
 @media (pointer: fine) and (min-width: 761px) {

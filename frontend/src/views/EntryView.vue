@@ -2,12 +2,34 @@
 import { ref } from "vue";
 import type { AuthData } from "../models/domain";
 import { apiRequest } from "../services/api";
-import { saveAuth } from "../services/auth";
+import { getMyCases, removeMyCase, saveAuth } from "../services/auth";
 
 const emit = defineEmits<{ authenticated: [auth: AuthData] }>();
 const error = ref("");
 const activeTab = ref<"create" | "join">("create");
 const submitting = ref(false);
+const myCasesOpen = ref(false);
+const myCases = ref(getMyCases());
+
+async function openMyCase(auth: AuthData): Promise<void> {
+  try {
+    const session = await apiRequest<AuthData["session"]>(`/api/sessions/${auth.session.id}`, {
+      headers: { Authorization: `Bearer ${auth.token}` },
+    });
+    if (session.status !== "active") {
+      removeMyCase(auth.session.id);
+      myCases.value = getMyCases();
+      error.value = "Este caso foi encerrado.";
+      return;
+    }
+    saveAuth(auth);
+    emit("authenticated", auth);
+  } catch {
+    removeMyCase(auth.session.id);
+    myCases.value = getMyCases();
+    error.value = "Este caso não está mais disponível neste navegador.";
+  }
+}
 
 async function createSession(event: Event): Promise<void> {
   const form = event.currentTarget as HTMLFormElement;
@@ -61,6 +83,18 @@ async function joinSession(event: Event): Promise<void> {
 <template>
   <main class="shell">
     <section class="entry-layout">
+      <button
+        type="button"
+        class="my-cases-button"
+        :aria-expanded="myCasesOpen"
+        aria-controls="my-cases-panel"
+        @click="myCasesOpen = !myCasesOpen"
+      >
+        <span aria-hidden="true">▦</span>
+        <span>Meus casos</span>
+        <strong v-if="myCases.length">{{ myCases.length }}</strong>
+      </button>
+
       <aside class="brand-block">
         <div class="brand-mark" aria-hidden="true"><span>S</span></div>
         <p class="eyebrow">Servidor local</p>
@@ -70,6 +104,32 @@ async function joinSession(event: Event): Promise<void> {
           <span><i></i>Serviço disponível</span>
           <span>Modo local</span>
         </div>
+      </aside>
+
+      <aside v-if="myCasesOpen" id="my-cases-panel" class="my-cases-panel" aria-label="Meus casos">
+        <header>
+          <div>
+            <p class="eyebrow">Sessões abertas</p>
+            <h2>Meus casos</h2>
+          </div>
+          <button type="button" aria-label="Fechar meus casos" @click="myCasesOpen = false">×</button>
+        </header>
+        <div v-if="myCases.length" class="my-cases-list">
+          <button
+            v-for="item in myCases"
+            :key="item.session.id"
+            type="button"
+            class="my-case-row"
+            @click="openMyCase(item)"
+          >
+            <span>
+              <strong>{{ item.session.name }}</strong>
+              <small>{{ item.player.display_name }} · Aberto</small>
+            </span>
+            <b>Entrar</b>
+          </button>
+        </div>
+        <p v-else class="my-cases-empty">Nenhum caso ativo criado neste navegador.</p>
       </aside>
 
       <section class="entry-card">

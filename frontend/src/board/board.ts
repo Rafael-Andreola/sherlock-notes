@@ -5,6 +5,11 @@ import { openTextEditor } from "./text-editor";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
+const boardFontCallbacks = new Set<(fontFamily: string) => void>();
+
+export function setBoardFont(fontFamily: string): void {
+  boardFontCallbacks.forEach((callback) => callback(fontFamily));
+}
 
 export function setBoardTheme(dark: boolean): void {
   boardThemeCallbacks.forEach((callback) => callback(dark));
@@ -418,7 +423,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
             text: segment.text,
             fontSize,
             fontStyle: segment.bold || isHeading ? "bold" : segment.italic ? "italic" : "normal",
-            fontFamily: "Architects Daughter, cursive",
+            fontFamily: boardFontFamily,
             fill: darkTheme ? "#f7f8f4" : "#1d2520",
           });
           group.add(textNode);
@@ -586,6 +591,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   }
 
   let darkTheme = document.documentElement.classList.contains("dark-theme");
+  let boardFontFamily = document.documentElement.style.getPropertyValue("--app-font") || "Architects Daughter, cursive";
 
   board.elements.forEach((element) => {
     renderedElements.set(element.id, element);
@@ -604,10 +610,17 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     layer.draw();
   };
 
+  const applyBoardFont = (fontFamily: string): void => {
+    boardFontFamily = fontFamily;
+    applyBoardTheme(darkTheme);
+  };
+
   boardThemeCallbacks.add(applyBoardTheme);
+  boardFontCallbacks.add(applyBoardFont);
 
   stage.on("destroy", () => {
     boardThemeCallbacks.delete(applyBoardTheme);
+    boardFontCallbacks.delete(applyBoardFont);
   });
 
   function updateLinkedArrow(element: BoardElement, node: Konva.Node): void {

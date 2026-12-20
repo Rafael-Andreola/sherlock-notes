@@ -2,8 +2,8 @@
 import { onMounted, ref } from "vue";
 import type { AuthData, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
-import { clearAuth } from "../services/auth";
-import { initializeBoard, setBoardTheme } from "../board/board";
+import { clearAuth, removeMyCase } from "../services/auth";
+import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
@@ -11,6 +11,13 @@ const emit = defineEmits<{ loggedOut: [] }>();
 const players = ref<Player[]>([]);
 const sessionMenuOpen = ref(false);
 const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
+const fontOptions = [
+  { id: "architects", label: "Architects Daughter", family: "Architects Daughter, cursive" },
+  { id: "courier", label: "Courier Prime", family: "Courier Prime, Courier New, monospace" },
+  { id: "special-elite", label: "Special Elite", family: "Special Elite, Courier New, monospace" },
+  { id: "typewriter", label: "Máquina de escrever", family: "Courier New, monospace" },
+] as const;
+const selectedFont = ref(localStorage.getItem("sherlock-notes-font") || "architects");
 
 async function loadPlayers(): Promise<void> {
   if (props.auth.player.role !== "master") return;
@@ -23,6 +30,15 @@ async function loadPlayers(): Promise<void> {
     clearAuth();
     emit("loggedOut");
   }
+}
+
+function applyFont(fontId: string): void {
+  selectedFont.value = fontId;
+  localStorage.setItem("sherlock-notes-font", fontId);
+  const option = fontOptions.find((item) => item.id === fontId) ?? fontOptions[0];
+  document.documentElement.style.setProperty("--app-font", option.family);
+  document.documentElement.dataset.font = fontId;
+  setBoardFont(option.family);
 }
 
 function applyTheme(dark: boolean): void {
@@ -83,6 +99,7 @@ async function closeSession(): Promise<void> {
       method: "POST",
       headers: { Authorization: `Bearer ${props.auth.token}` },
     });
+    removeMyCase(props.auth.session.id);
     clearAuth();
     emit("loggedOut");
   } catch (caught) {
@@ -92,6 +109,7 @@ async function closeSession(): Promise<void> {
 
 onMounted(async () => {
   applyTheme(darkMode.value);
+  applyFont(selectedFont.value);
   await loadPlayers();
   void initializeBoard(props.auth);
 });
@@ -164,6 +182,24 @@ onMounted(async () => {
             />
             <span aria-hidden="true"></span>
           </label>
+        </div>
+
+        <div class="font-setting">
+          <div>
+            <strong>Fonte do quadro</strong>
+            <span>Aplica aos textos e notas</span>
+          </div>
+          <select
+            v-model="selectedFont"
+            class="font-select"
+            aria-label="Fonte do quadro"
+            @change="applyFont(selectedFont)"
+          >
+            <option v-for="font in fontOptions" :key="font.id" :value="font.id">
+              {{ font.label }}
+            </option>
+          </select>
+          <p class="font-preview">The quick brown fox · 123456</p>
         </div>
 
         <ul id="participant-list" class="participant-list">
