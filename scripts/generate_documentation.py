@@ -1,0 +1,36 @@
+from pathlib import Path
+
+from docx import Document
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+OUTPUT_PATH = PROJECT_ROOT / "docs" / "InvestigationApp.docx"
+
+document = Document()
+document.core_properties.title = "sherlock-notes"
+document.core_properties.subject = "Visão consolidada do projeto"
+
+document.add_heading("sherlock-notes", level=0)
+document.add_paragraph("Documento principal de visão, arquitetura e estado do desenvolvimento.")
+
+document.add_heading("Objetivos", level=1)
+document.add_paragraph("Organizar sessões de RPG e investigação em um quadro compartilhado, cadernos privados e painel administrativo.")
+
+document.add_heading("Escopo atual", level=1)
+document.add_paragraph("A Fase 1 estabelece o monólito FastAPI, SQLite local, frontend TypeScript, compilação Vite e documentação inicial.")
+
+document.add_heading("Arquitetura", level=1)
+document.add_paragraph("O computador do mestre executa um único processo FastAPI. Navegadores acessam HTTP e futuras conexões WebSocket na rede local. SQLite e arquivos locais ficam no host.")
+
+document.add_heading("Tecnologias", level=1)
+for item in ["Python", "FastAPI", "SQLite", "HTML", "CSS", "TypeScript", "Vite", "WebSockets (implementação futura)", "IndexedDB (implementação futura)"]:
+    document.add_paragraph(item, style="List Bullet")
+
+document.add_heading("Estado da implementação", level=1)
+document.add_paragraph("Fase 1: fundação implementada. Sessões, participantes, quadro, evidências, cadernos e sincronização serão implementados nas fases seguintes.")
+
+document.add_heading("Limitações conhecidas", level=1)
+document.add_paragraph("HTTP local pode limitar recursos PWA. HTTPS com certificado local deverá ser avaliado antes da implementação de PWA.")
+
+OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+document.save(OUTPUT_PATH)
+print(f"Documento gerado em {OUTPUT_PATH}")

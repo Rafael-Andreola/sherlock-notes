@@ -1,0 +1,47 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.core.config import settings
+from app.core.database import initialize_database
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    initialize_database()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/info")
+def info() -> dict[str, str]:
+    return {"name": settings.app_name, "version": settings.app_version}
+
+
+if settings.frontend_dist_path.exists():
+    app.mount("/assets", StaticFiles(directory=settings.frontend_dist_path / "assets"), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def frontend(full_path: str) -> FileResponse:
+        requested_file = settings.frontend_dist_path / full_path
+        if full_path and requested_file.is_file():
+            return FileResponse(requested_file)
+        return FileResponse(settings.frontend_dist_path / "index.html")
