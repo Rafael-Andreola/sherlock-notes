@@ -1,0 +1,150 @@
+const { app, BrowserWindow, shell } = require("electron");
+const { spawn } = require("node:child_process");
+const http = require("node:http");
+const net = require("node:net");
+const path = require("node:path");
+
+let backendProcess;
+let mainWindow;
+
+function reservePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : null;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function waitForBackend(port, timeoutMs = 30_000) {
+  const startedAt = Date.now();
+
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      const request = http.get(`http://127.0.0.1:${port}/api/health`, (response) => {
+        if (response.statusCode === 200) {
+          resolve();
+          return;
+        }
+        response.resume();
+        schedule();
+      });
+
+      request.once("error", schedule);
+      request.setTimeout(1000, () => request.destroy());
+    };
+
+    const schedule = () => {
+      if (Date.now() - startedAt >= timeoutMs) {
+        reject(new Error("O backend não iniciou dentro do prazo."));
+        return;
+      }
+      setTimeout(check, 250);
+    };
+
+    check();
+  });
+}
+
+function resolvePaths() {
+  if (app.isPackaged) {
+    return {
+      backendDir: path.join(process.resourcesPath, "backend"),
+      frontendDir: path.join(process.resourcesPath, "frontend", "dist"),
+      dataDir: path.join(app.getPath("userData"), "data"),
+      pythonExe: path.join(process.resourcesPath, "python", "python.exe"),
+    };
+  }
+
+  const projectDir = app.getAppPath();
+  return {
+    backendDir: path.join(projectDir, "backend"),
+    frontendDir: path.join(projectDir, "frontend", "dist"),
+    dataDir: path.join(projectDir, "data"),
+    pythonExe: path.join(projectDir, ".venv", "Scripts", "python.exe"),
+  };
+}
+
+async function startBackend() {
+  const port = await reservePort();
+  const locations = resolvePaths();
+  const databaseDir = path.join(locations.dataDir, "database");
+  const uploadsDir = path.join(locations.dataDir, "uploads");
+
+  backendProcess = spawn(
+    locations.pythonExe,
+    [
+      "-m",
+      "uvicorn",
+      "app.main:app",
+      "--app-dir",
+      locations.backendDir,
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
+    {
+      cwd: locations.backendDir,
+      env: {
+        ...process.env,
+        DATABASE_PATH: path.join(databaseDir, "investigation.db"),
+        UPLOADS_PATH: uploadsDir,
+        FRONTEND_DIST_PATH: locations.frontendDir,
+        CORS_ORIGINS: '["http://127.0.0.1:' + port + '"]',
+      },
+      windowsHide: true,
+    },
+  );
+
+  backendProcess.stdout?.on("data", (chunk) => console.log(`[backend] ${chunk}`));
+  backendProcess.stderr?.on("data", (chunk) => console.error(`[backend] ${chunk}`));
+
+  await waitForBackend(port);
+  return port;
+}
+
+async function createWindow() {
+  const port = await startBackend();
+
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 390,
+    minHeight: 600,
+    title: "sherlock-notes",
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, "preload.cjs"),
+    },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url);
+    return { action: "deny" };
+  });
+
+  await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+}
+
+app.whenReady().then(createWindow).catch((error) => {
+  console.error(error);
+  app.quit();
+});
+
+app.on("window-all-closed", () => app.quit());
+app.on("before-quit", () => {
+  if (backendProcess && !backendProcess.killed) {
+    backendProcess.kill();
+  }
+});
+
+app.on("activate", () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    createWindow().catch(console.error);
+  }
+});

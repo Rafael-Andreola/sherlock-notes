@@ -85,6 +85,8 @@ Set-Location ..
 
 ## Executar
 
+### Navegador local
+
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
 ```
@@ -93,6 +95,25 @@ A aplicação ficará disponível em:
 
 - `http://localhost:8000`
 - `http://<IP-DO-HOST>:8000` para dispositivos na rede local.
+
+### Aplicativo Electron
+
+```powershell
+$node = "$PWD\tools\node\node-v26.15.1-win-x64"
+$env:PATH = "$node;$env:PATH"
+npm install
+npm run electron
+```
+
+O Electron inicia o backend FastAPI em uma porta local livre, espera o endpoint de saúde e abre a interface já compilada em uma janela nativa. Banco e uploads seguem isolados em `data/` durante o modo de desenvolvimento.
+
+### Instalador Windows
+
+```powershell
+npm run electron:build
+```
+
+O instalador já está configurado pelo electron-builder. Antes da distribuição, o runtime Python portável deve ser publicado em `resources/python/` com `python.exe` na raiz desse diretório; o backend e o frontend já são incluídos como recursos do aplicativo.
 
 ## APIs da Fase 2
 
