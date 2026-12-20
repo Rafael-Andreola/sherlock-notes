@@ -37,6 +37,37 @@ export interface BoardElement {
   updated_at: string;
 }
 
+export interface EvidenceElement {
+  id: string;
+  evidence_id: string;
+  type: "text" | "image" | "document" | "arrow" | "shape" | "drawing";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  z_index: number;
+  content: Record<string, unknown>;
+  version: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Evidence {
+  id: string;
+  session_id: string;
+  title: string;
+  description: string;
+  media_file_id: string | null;
+  visibility_status: "hidden" | "revealed";
+  board_x: number;
+  board_y: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Board {
   id: string;
   session_id: string;

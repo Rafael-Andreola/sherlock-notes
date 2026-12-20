@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import type { AuthData, Player } from "../models/domain";
+import { onMounted, onUnmounted, ref } from "vue";
+import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
 import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
+import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
 
 const players = ref<Player[]>([]);
+const evidences = ref<Evidence[]>([]);
+const evidenceTitle = ref("");
+const evidenceDescription = ref("");
+const activeWorkspaceTab = ref<"board" | "evidence">("board");
 const sessionMenuOpen = ref(false);
 const feedbackMessage = ref("");
 const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
@@ -20,6 +25,47 @@ const fontOptions = [
   { id: "typewriter", label: "Máquina de escrever", family: "Courier New, monospace" },
 ] as const;
 const selectedFont = ref(localStorage.getItem("sherlock-notes-font") || "architects");
+
+async function loadEvidences(): Promise<void> {
+  try {
+    evidences.value = await apiRequest<Evidence[]>(`/api/evidence?session_id=${props.auth.session.id}`, {
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+    });
+  } catch (caught) {
+    showFeedback(caught instanceof Error ? caught.message : "Não foi possível carregar evidências");
+  }
+}
+
+async function createEvidence(event: Event): Promise<void> {
+  event.preventDefault();
+  const title = evidenceTitle.value.trim();
+  if (!title) return;
+
+  try {
+    await apiRequest<Evidence>(`/api/evidence?session_id=${props.auth.session.id}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+      body: JSON.stringify({
+        title,
+        description: evidenceDescription.value.trim(),
+        visibility_status: "hidden",
+      }),
+    });
+    evidenceTitle.value = "";
+    evidenceDescription.value = "";
+    await loadEvidences();
+  } catch (caught) {
+    showFeedback(caught instanceof Error ? caught.message : "Não foi possível criar evidência");
+  }
+}
+
+function handleEvidenceUpdated(updated: Evidence): void {
+  evidences.value = evidences.value.map((item) => (item.id === updated.id ? updated : item));
+}
+
+function handleEvidenceDeleted(evidenceId: string): void {
+  evidences.value = evidences.value.filter((item) => item.id !== evidenceId);
+}
 
 async function loadPlayers(): Promise<void> {
   if (props.auth.player.role !== "master") return;
@@ -118,11 +164,29 @@ async function closeSession(): Promise<void> {
   }
 }
 
+const handleAppFeedback = (event: Event): void => {
+  const detail = (event as CustomEvent<string>).detail;
+  if (detail) showFeedback(detail);
+};
+
+const handleEvidenceUpdatedEvent = (event: Event): void => {
+  const updated = (event as CustomEvent<Evidence>).detail;
+  if (updated) handleEvidenceUpdated(updated);
+};
+
 onMounted(async () => {
+  window.addEventListener("app-feedback", handleAppFeedback);
+  window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
   applyFont(selectedFont.value);
   await loadPlayers();
+  await loadEvidences();
   void initializeBoard(props.auth);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("app-feedback", handleAppFeedback);
+  window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
 });
 </script>
 
@@ -239,7 +303,24 @@ onMounted(async () => {
       </div>
     </Transition>
 
-    <section class="board-section">
+    <div class="workspace-tabs" role="tablist" aria-label="Área da sessão">
+      <button
+        type="button"
+        role="tab"
+        :class="{ active: activeWorkspaceTab === 'board' }"
+        :aria-selected="activeWorkspaceTab === 'board'"
+        @click="activeWorkspaceTab = 'board'"
+      >Quadro</button>
+      <button
+        type="button"
+        role="tab"
+        :class="{ active: activeWorkspaceTab === 'evidence' }"
+        :aria-selected="activeWorkspaceTab === 'evidence'"
+        @click="activeWorkspaceTab = 'evidence'"
+      >Evidências <span v-if="evidences.length">{{ evidences.length }}</span></button>
+    </div>
+
+    <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-heading">
         <div>
           <p class="eyebrow">Quadro compartilhado</p>
@@ -268,6 +349,24 @@ onMounted(async () => {
         </div>
         <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
       </div>
+    </section>
+
+    <section v-show="activeWorkspaceTab === 'evidence'" class="evidence-section" role="tabpanel">
+      <form v-if="auth.player.role === 'master'" class="evidence-form evidence-form-page" @submit="createEvidence">
+        <input v-model="evidenceTitle" maxlength="200" required placeholder="Título da evidência" />
+        <input v-model="evidenceDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
+        <button type="submit" class="primary-button">Adicionar</button>
+      </form>
+
+      <EvidenceBoardView
+        :auth="auth"
+        :evidences="evidences"
+        :active="activeWorkspaceTab === 'evidence'"
+        :dark="darkMode"
+        @evidence-updated="handleEvidenceUpdated"
+        @evidence-deleted="handleEvidenceDeleted"
+        @feedback="showFeedback"
+      />
     </section>
   </main>
 </template>

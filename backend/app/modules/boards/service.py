@@ -27,20 +27,36 @@ def ensure_board(session_id: str) -> dict:
         return dict(row)
 
 
-def get_board(session_id: str) -> dict:
+def get_board(session_id: str, role: str = "master") -> dict:
     board = ensure_board(session_id)
     with database_connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT id, board_id, evidence_id, type, x, y, width, height,
-                   rotation, z_index, content_json, version, created_by,
-                   created_at, updated_at
-            FROM board_elements
-            WHERE board_id = ?
-            ORDER BY z_index ASC, created_at ASC
-            """,
-            (board["id"],),
-        ).fetchall()
+        if role == "master":
+            rows = connection.execute(
+                """
+                SELECT id, board_id, evidence_id, type, x, y, width, height,
+                       rotation, z_index, content_json, version, created_by,
+                       created_at, updated_at
+                FROM board_elements
+                WHERE board_id = ? AND evidence_id IS NULL
+                ORDER BY z_index ASC, created_at ASC
+                """,
+                (board["id"],),
+            ).fetchall()
+        else:
+            rows = connection.execute(
+                """
+                SELECT be.id, be.board_id, be.evidence_id, be.type, be.x, be.y,
+                       be.width, be.height, be.rotation, be.z_index,
+                       be.content_json, be.version, be.created_by,
+                       be.created_at, be.updated_at
+                FROM board_elements AS be
+                LEFT JOIN evidences AS ev ON ev.id = be.evidence_id
+                WHERE be.board_id = ?
+                  AND be.evidence_id IS NULL
+                ORDER BY be.z_index ASC, be.created_at ASC
+                """,
+                (board["id"],),
+            ).fetchall()
 
     elements = []
     for row in rows:
@@ -48,6 +64,30 @@ def get_board(session_id: str) -> dict:
         item["content"] = json.loads(item.pop("content_json"))
         elements.append(item)
     return {**board, "elements": elements}
+
+
+def get_element(session_id: str, element_id: str, role: str = "master") -> dict | None:
+    board = ensure_board(session_id)
+    with database_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT board_elements.* FROM board_elements
+            LEFT JOIN evidences ON evidences.id = board_elements.evidence_id
+            WHERE board_elements.id = ?
+              AND board_elements.board_id = ?
+              AND (
+                ? = 'master'
+                OR board_elements.evidence_id IS NULL
+                OR evidences.visibility_status = 'revealed'
+              )
+            """,
+            (element_id, board["id"], role),
+        ).fetchone()
+    if row is None:
+        return None
+    item = dict(row)
+    item["content"] = json.loads(item.pop("content_json"))
+    return item
 
 
 def create_element(session_id: str, created_by: str, payload: dict) -> dict:

@@ -1011,7 +1011,7 @@ ocultas nem acessar recursos administrativos.
 -   Testar isolamento entre jogadores.
 
 **Critério de conclusão:** cada jogador acessa apenas o próprio caderno;
-o mestre acessa todos.
+o mestre pode acessar de todos.
 
 ### Fase 6 --- PWA e suporte offline
 

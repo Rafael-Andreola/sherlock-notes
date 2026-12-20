@@ -1,5 +1,6 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, clipboard, ipcMain, shell } = require("electron");
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -165,6 +166,39 @@ async function createWindow() {
 
   await mainWindow.loadURL(isDevelopment ? "http://127.0.0.1:5173/" : `http://127.0.0.1:${port}/`);
 }
+
+const IMAGE_MIME_BY_EXT = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".bmp": "image/bmp",
+};
+
+ipcMain.handle("read-clipboard-image", () => {
+  const image = clipboard.readImage();
+  if (!image.isEmpty()) {
+    return { src: image.toDataURL(), name: "clipboard.png" };
+  }
+
+  if (process.platform === "win32" && clipboard.has("FileNameW")) {
+    const rawPath = clipboard.readBuffer("FileNameW").toString("utf16le");
+    const filePath = rawPath.split("\0")[0]?.trim();
+    if (filePath && fs.existsSync(filePath)) {
+      const ext = path.extname(filePath).toLowerCase();
+      const mime = IMAGE_MIME_BY_EXT[ext];
+      if (mime) {
+        const content = fs.readFileSync(filePath);
+        if (content.length > 0 && content.length <= 15 * 1024 * 1024) {
+          return { src: `data:${mime};base64,${content.toString("base64")}`, name: path.basename(filePath) };
+        }
+      }
+    }
+  }
+
+  return null;
+});
 
 app.whenReady().then(createWindow).catch((error) => {
   console.error(error);

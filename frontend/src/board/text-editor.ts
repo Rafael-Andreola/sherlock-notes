@@ -6,11 +6,12 @@ export function openTextEditor(
   initialText: string,
   position: { x: number; y: number },
   onSave: (text: string) => void,
+  targetContainer?: HTMLElement | null,
 ): void {
   document.querySelector(".inline-text-editor")?.remove();
   const isDesktop = window.matchMedia("(pointer: fine) and (min-width: 761px)").matches;
 
-  const container = document.querySelector<HTMLDivElement>("#board-stage")?.parentElement;
+  const container = targetContainer ?? document.querySelector<HTMLDivElement>("#board-stage")?.parentElement;
   if (!container) return;
 
   if (isDesktop) {
@@ -28,9 +29,14 @@ export function openTextEditor(
     container.append(editor);
 
     const resize = (): void => {
+      const maxWidth = Math.max(80, container.clientWidth - position.x - 16);
+      textarea.style.whiteSpace = "pre";
+      textarea.style.width = "0";
+      const contentWidth = textarea.scrollWidth;
+      textarea.style.whiteSpace = "pre-wrap";
+      textarea.style.width = `${Math.min(maxWidth, Math.max(24, contentWidth + 12))}px`;
       textarea.style.height = "0";
-      textarea.style.height = `${Math.max(44, textarea.scrollHeight)}px`;
-      textarea.style.width = `${Math.max(220, Math.min(container.clientWidth - position.x - 8, 420))}px`;
+      textarea.style.height = `${Math.max(26, textarea.scrollHeight)}px`;
     };
 
     let finished = false;
@@ -46,7 +52,7 @@ export function openTextEditor(
       if (event.key === "Escape") {
         event.preventDefault();
         close(false);
-      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      } else if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         close(true);
       }

@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.database import initialize_database
 from app.modules.sessions.routes import router as sessions_router
 from app.modules.boards.routes import router as boards_router
+from app.modules.evidence.routes import router as evidence_router
 
 
 @asynccontextmanager
@@ -20,6 +21,7 @@ async def lifespan(application: FastAPI):
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 app.include_router(sessions_router)
 app.include_router(boards_router)
+app.include_router(evidence_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -45,6 +47,8 @@ if settings.frontend_dist_path.exists():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def frontend(full_path: str) -> FileResponse:
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Rota da API não encontrada")
         requested_file = settings.frontend_dist_path / full_path
         if full_path and requested_file.is_file():
             return FileResponse(requested_file)

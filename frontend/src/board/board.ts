@@ -74,6 +74,19 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   const persistenceQueues = new Map<string, Promise<void>>();
   const pendingPersistence = new Map<string, BoardElement>();
 
+  const handleEvidenceTaken = (event: Event): void => {
+    const element = (event as CustomEvent<BoardElement>).detail;
+    if (!element) return;
+    renderedElements.set(element.id, element);
+    renderElement(element);
+    pushUndo({ kind: "create", elementId: element.id });
+    layer.draw();
+  };
+  window.addEventListener("evidence-taken", handleEvidenceTaken);
+  stage.on("destroy", () => {
+    window.removeEventListener("evidence-taken", handleEvidenceTaken);
+  });
+
   type UndoAction =
     | { kind: "create"; elementId: string }
     | { kind: "delete"; element: BoardElement }
@@ -353,28 +366,30 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         if (!latest) return;
 
         const updated = await apiRequest<BoardElement>(
-        `/api/board/elements/${element.id}?session_id=${auth.session.id}`,
-        {
-          method: "PATCH",
-          headers,
-          body: JSON.stringify({
-            version: element.version,
-            x: element.x,
-            y: element.y,
-            width: element.width,
-            height: element.height,
-            rotation: element.rotation,
-            z_index: element.z_index,
-            evidence_id: element.evidence_id,
-            content: element.content,
-          }),
-        },
+          `/api/board/elements/${latest.id}?session_id=${auth.session.id}`,
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({
+              version: Math.max(latest.version, element.version),
+              x: latest.x,
+              y: latest.y,
+              width: latest.width,
+              height: latest.height,
+              rotation: latest.rotation,
+              z_index: latest.z_index,
+              evidence_id: latest.evidence_id,
+              content: latest.content,
+            }),
+          },
         );
         latest.version = updated.version;
         latest.updated_at = updated.updated_at;
         element.version = updated.version;
         element.updated_at = updated.updated_at;
-        pendingPersistence.delete(element.id);
+        if (pendingPersistence.get(element.id) === latest) {
+          pendingPersistence.delete(element.id);
+        }
       } catch (error) {
         await new Promise((resolve) => window.setTimeout(resolve, 80));
         const latest = pendingPersistence.get(element.id);
@@ -1029,6 +1044,24 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     });
   });
 
+  stage.on("contextmenu", (event) => {
+    event.evt.preventDefault();
+    event.cancelBubble = true;
+    const pointer = stage.getPointerPosition();
+    if (!pointer) return;
+
+    const target = event.target !== stage
+      ? event.target.findAncestor((ancestor: Konva.Node) => Boolean(ancestor.name()), true) ?? event.target
+      : stage;
+    if (target === stage) return;
+
+    const elementId = target.name();
+    const element = renderedElements.get(elementId);
+    if (!element) return;
+
+    openObjectContextMenu(element, event.evt.clientX, event.evt.clientY);
+  });
+
   stage.on("wheel", (event) => {
     event.evt.preventDefault();
     const oldScale = stage.scaleX();
@@ -1310,6 +1343,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   }
 
   window.addEventListener("keydown", (event) => {
+    if (stageContainer.getClientRects().length === 0) return;
     if (event.key === "Escape") {
       closeObjectContextMenu();
     }
@@ -1352,8 +1386,10 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     }
 
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-      event.preventDefault();
-      void pasteBoardClipboard();
+      if (boardClipboard.length > 0) {
+        event.preventDefault();
+        void pasteBoardClipboard();
+      }
       return;
     }
 
@@ -1436,44 +1472,56 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     }
   });
 
+  function insertPastedImageSource(src: string, name: string): void {
+    const image = new window.Image();
+    image.onload = () => {
+      const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
+      const width = Math.max(40, image.naturalWidth * scale);
+      const height = Math.max(40, image.naturalHeight * scale);
+      const position = getCanvasPosition();
+      const center = position ?? {
+        x: (stage.width() / 2 - stage.x()) / stage.scaleX(),
+        y: (stage.height() / 2 - stage.y()) / stage.scaleY(),
+      };
+      void createElement({
+        type: "image",
+        x: center.x - width / 2,
+        y: center.y - height / 2,
+        width,
+        height,
+        content: { src, name },
+      });
+    };
+    image.src = src;
+  }
+
   window.addEventListener("paste", (event) => {
+    if (stageContainer.getClientRects().length === 0) return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
       return;
     }
 
+    const fileFromFiles = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
     const item = Array.from(event.clipboardData?.items ?? []).find((clipboardItem) => clipboardItem.type.startsWith("image/"));
-    const file = item?.getAsFile();
-    if (!file) return;
-
-    event.preventDefault();
-    const reader = new FileReader();
-    reader.onload = () => {
-      const src = String(reader.result ?? "");
-      if (!src) return;
-
-      const image = new window.Image();
-      image.onload = () => {
-        const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
-        const width = Math.max(40, image.naturalWidth * scale);
-        const height = Math.max(40, image.naturalHeight * scale);
-        const position = getCanvasPosition();
-        const center = position ?? {
-          x: (stage.width() / 2 - stage.x()) / stage.scaleX(),
-          y: (stage.height() / 2 - stage.y()) / stage.scaleY(),
-        };
-        void createElement({
-          type: "image",
-          x: center.x - width / 2,
-          y: center.y - height / 2,
-          width,
-          height,
-          content: { src, name: file.name },
-        });
+    const file = fileFromFiles ?? item?.getAsFile();
+    if (file) {
+      event.preventDefault();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const src = String(reader.result ?? "");
+        if (src) insertPastedImageSource(src, file.name);
       };
-      image.src = src;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    if (window.sherlockDesktop?.readClipboardImage) {
+      event.preventDefault();
+      void window.sherlockDesktop.readClipboardImage().then((payload) => {
+        if (payload?.src) insertPastedImageSource(payload.src, payload.name);
+      });
+    }
   });
 
   window.addEventListener("resize", () => {

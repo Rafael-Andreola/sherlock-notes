@@ -5,3 +5,10 @@ declare module "*.vue" {
   const component: DefineComponent;
   export default component;
 }
+
+interface Window {
+  sherlockDesktop?: {
+    isElectron: boolean;
+    readClipboardImage?: () => Promise<{ src: string; name: string } | null>;
+  };
+}

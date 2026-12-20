@@ -11,10 +11,25 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({ detail: "Operação não realizada" })) as { detail?: string };
-    throw new Error(body.detail ?? "Operação não realizada");
+    const text = await response.text();
+    let detail = "Operação não realizada";
+    try {
+      const body = JSON.parse(text) as { detail?: string | unknown };
+      detail = typeof body.detail === "string" ? body.detail : detail;
+    } catch {
+      detail = text.trim().startsWith("<!doctype")
+        ? "Servidor indisponível ou resposta inválida. Reinicie o backend."
+        : detail;
+    }
+    throw new Error(detail);
   }
 
   if (response.status === 204) return undefined as T;
-  return await response.json() as T;
+  const text = await response.text();
+  if (!text) return undefined as T;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error("Resposta inválida do servidor: JSON esperado.");
+  }
 }

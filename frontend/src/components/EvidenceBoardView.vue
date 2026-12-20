@@ -1,0 +1,546 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { Trash2 } from "@lucide/vue";
+import ObjectContextToolbar from "./ObjectContextToolbar.vue";
+import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
+import type { AuthData, BoardElement, Evidence, EvidenceElement } from "../models/domain";
+import { apiRequest } from "../services/api";
+
+const props = defineProps<{
+  auth: AuthData;
+  evidences: Evidence[];
+  active: boolean;
+  dark: boolean;
+}>();
+
+const emit = defineEmits<{
+  evidenceUpdated: [evidence: Evidence];
+  evidenceDeleted: [evidenceId: string];
+  feedback: [message: string];
+}>();
+
+const isMaster = computed(() => props.auth.player.role === "master");
+const headers = computed(() => ({ Authorization: `Bearer ${props.auth.token}` }));
+
+const stageContainerRef = ref<HTMLDivElement | null>(null);
+const canvasWrapRef = ref<HTMLDivElement | null>(null);
+const imageInputRef = ref<HTMLInputElement | null>(null);
+
+const selectedEvidenceId = ref<string | null>(null);
+const pendingDeleteEvidence = ref<Evidence | null>(null);
+const elements = ref<EvidenceElement[]>([]);
+const editTitle = ref("");
+const editDescription = ref("");
+
+const activeTool = ref("select");
+const toolMenuOpen = ref(false);
+const toolMenuAsContext = ref(false);
+const toolMenuStyle = ref<Record<string, string>>({});
+
+const contextMenuElement = ref<EvidenceElement | null>(null);
+const objectContextStyle = ref<Record<string, string>>({});
+
+let controller: EvidenceStageController | null = null;
+
+const selectedEvidence = computed<Evidence | null>(() => {
+  return props.evidences.find((item) => item.id === selectedEvidenceId.value) ?? null;
+});
+
+function syncSelectedEvidence(): void {
+  const current = props.evidences.find((item) => item.id === selectedEvidenceId.value);
+  if (current) {
+    editTitle.value = current.title;
+    editDescription.value = current.description;
+    return;
+  }
+  const fallback =
+    props.evidences.find((item) => item.visibility_status === "revealed") ??
+    (isMaster.value ? props.evidences[0] : null) ??
+    null;
+  selectedEvidenceId.value = fallback?.id ?? null;
+  editTitle.value = fallback?.title ?? "";
+  editDescription.value = fallback?.description ?? "";
+}
+
+async function loadElements(): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence) {
+    elements.value = [];
+    controller?.setElements([]);
+    return;
+  }
+  if (!isMaster.value && evidence.visibility_status !== "revealed") {
+    elements.value = [];
+    controller?.setElements([]);
+    return;
+  }
+  try {
+    const loaded = await apiRequest<EvidenceElement[]>(
+      `/api/evidence/${evidence.id}/elements?session_id=${props.auth.session.id}`,
+      { headers: headers.value },
+    );
+    elements.value = loaded;
+    controller?.setElements(loaded);
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível carregar os elementos");
+  }
+}
+
+function selectEvidence(evidence: Evidence): void {
+  selectedEvidenceId.value = evidence.id;
+  editTitle.value = evidence.title;
+  editDescription.value = evidence.description;
+  closeMenus();
+  void loadElements();
+}
+
+async function toggleVisibility(evidence: Evidence): Promise<void> {
+  const reveal = evidence.visibility_status !== "revealed";
+  try {
+    const updated = await apiRequest<Evidence>(
+      `/api/evidence/${evidence.id}/${reveal ? "reveal" : "hide"}?session_id=${props.auth.session.id}`,
+      { method: "POST", headers: headers.value },
+    );
+    emit("evidenceUpdated", updated);
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível alterar evidência");
+  }
+}
+
+function requestRemoveEvidence(evidence: Evidence): void {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+  pendingDeleteEvidence.value = evidence;
+}
+
+function cancelRemoveEvidence(): void {
+  pendingDeleteEvidence.value = null;
+}
+
+async function confirmRemoveEvidence(): Promise<void> {
+  const evidence = pendingDeleteEvidence.value;
+  if (!evidence) return;
+  pendingDeleteEvidence.value = null;
+  try {
+    await apiRequest<void>(
+      `/api/evidence/${evidence.id}?session_id=${props.auth.session.id}`,
+      { method: "DELETE", headers: headers.value },
+    );
+    emit("evidenceDeleted", evidence.id);
+    emit("feedback", "Evidência excluída");
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível excluir evidência");
+  }
+}
+
+async function saveEvidenceMeta(): Promise<void> {
+  const evidence = selectedEvidence.value;
+  const title = editTitle.value.trim();
+  if (!evidence || !title) return;
+  try {
+    const updated = await apiRequest<Evidence>(
+      `/api/evidence/${evidence.id}?session_id=${props.auth.session.id}`,
+      {
+        method: "PATCH",
+        headers: headers.value,
+        body: JSON.stringify({ title, description: editDescription.value.trim() }),
+      },
+    );
+    emit("evidenceUpdated", updated);
+    emit("feedback", "Evidência atualizada");
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível salvar a evidência");
+  }
+}
+
+function closeMenus(): void {
+  toolMenuOpen.value = false;
+  toolMenuAsContext.value = false;
+  toolMenuStyle.value = {};
+  contextMenuElement.value = null;
+}
+
+function toggleToolMenu(): void {
+  const willOpen = !toolMenuOpen.value;
+  contextMenuElement.value = null;
+  toolMenuAsContext.value = false;
+  toolMenuStyle.value = {};
+  toolMenuOpen.value = willOpen;
+}
+
+function openToolContextMenu(clientX: number, clientY: number): void {
+  contextMenuElement.value = null;
+  const menuWidth = 232;
+  const menuHeight = 8 * 44 + 12;
+  const left = Math.max(8, Math.min(clientX, window.innerWidth - menuWidth - 8));
+  const top = Math.max(8, Math.min(clientY - menuHeight / 2, window.innerHeight - menuHeight - 8));
+  toolMenuAsContext.value = true;
+  toolMenuStyle.value = { left: `${left}px`, top: `${top}px`, bottom: "auto" };
+  toolMenuOpen.value = true;
+}
+
+function openObjectContextMenu(element: EvidenceElement, clientX: number, clientY: number): void {
+  toolMenuOpen.value = false;
+  toolMenuAsContext.value = false;
+  const wrap = canvasWrapRef.value;
+  const rect = wrap?.getBoundingClientRect();
+  const parentWidth = wrap?.clientWidth ?? window.innerWidth;
+  const parentHeight = wrap?.clientHeight ?? window.innerHeight;
+  const menuWidth = 260;
+  const menuHeight = 46;
+  const left = Math.max(8, Math.min(clientX - (rect?.left ?? 0), parentWidth - menuWidth - 8));
+  const top = Math.max(8, Math.min(clientY - (rect?.top ?? 0) - menuHeight - 8, parentHeight - menuHeight - 8));
+  objectContextStyle.value = { left: `${left}px`, top: `${top}px` };
+  contextMenuElement.value = element;
+}
+
+function selectTool(tool: string): void {
+  closeMenus();
+  if (tool === "image") {
+    imageInputRef.value?.click();
+    return;
+  }
+  activeTool.value = tool;
+  controller?.setTool(tool);
+}
+
+function insertImageSource(src: string, name: string): void {
+  if (!selectedEvidence.value || !isMaster.value) return;
+  const img = new window.Image();
+  img.onload = () => {
+    const maxSide = 320;
+    const w = img.naturalWidth || img.width || 180;
+    const h = img.naturalHeight || img.height || 120;
+    const scale = Math.min(1, maxSide / Math.max(w, h));
+    const width = Math.max(40, Math.round(w * scale));
+    const height = Math.max(40, Math.round(h * scale));
+    void createElement({ type: "image", x: 32, y: 32, width, height, content: { src, name } });
+  };
+  img.src = src;
+}
+
+function insertImageFile(file: File): void {
+  if (!selectedEvidence.value || !isMaster.value) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const src = typeof reader.result === "string" ? reader.result : "";
+    if (src) insertImageSource(src, file.name);
+  };
+  reader.readAsDataURL(file);
+}
+
+function onImageSelected(): void {
+  const input = imageInputRef.value;
+  const file = input?.files?.[0];
+  if (input) input.value = "";
+  if (file) insertImageFile(file);
+}
+
+const handlePaste = (event: ClipboardEvent): void => {
+  if (!props.active || !isMaster.value || !selectedEvidence.value) return;
+  const target = event.target;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+    return;
+  }
+
+  const fileFromFiles = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+  const item = Array.from(event.clipboardData?.items ?? []).find((clipboardItem) => clipboardItem.type.startsWith("image/"));
+  const file = fileFromFiles ?? item?.getAsFile();
+  if (file) {
+    event.preventDefault();
+    insertImageFile(file);
+    return;
+  }
+
+  if (window.sherlockDesktop?.readClipboardImage) {
+    event.preventDefault();
+    void window.sherlockDesktop.readClipboardImage().then((payload) => {
+      if (payload?.src) insertImageSource(payload.src, payload.name);
+    });
+  }
+};
+
+async function createElement(payload: {
+  type: EvidenceElement["type"];
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  content: Record<string, unknown>;
+}): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence || !isMaster.value) return;
+  try {
+    await apiRequest(`/api/evidence/${evidence.id}/elements?session_id=${props.auth.session.id}`, {
+      method: "POST",
+      headers: headers.value,
+      body: JSON.stringify({
+        type: payload.type,
+        x: Number(payload.x),
+        y: Number(payload.y),
+        width: Number(payload.width),
+        height: Number(payload.height),
+        rotation: 0,
+        z_index: 0,
+        content: payload.content,
+      }),
+    });
+    await loadElements();
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível adicionar o elemento");
+  }
+}
+
+async function updateElement(element: EvidenceElement, patch: Record<string, unknown>): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence || !isMaster.value) return;
+  try {
+    const updated = await apiRequest<EvidenceElement>(
+      `/api/evidence/${evidence.id}/elements/${element.id}?session_id=${props.auth.session.id}`,
+      {
+        method: "PATCH",
+        headers: headers.value,
+        body: JSON.stringify({ version: element.version, ...patch }),
+      },
+    );
+    Object.assign(element, updated);
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível atualizar o elemento");
+    await loadElements();
+  }
+}
+
+async function deleteElement(element: EvidenceElement): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence || !isMaster.value) return;
+  try {
+    await apiRequest<void>(
+      `/api/evidence/${evidence.id}/elements/${element.id}?session_id=${props.auth.session.id}`,
+      { method: "DELETE", headers: headers.value },
+    );
+    if (contextMenuElement.value?.id === element.id) contextMenuElement.value = null;
+    await loadElements();
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível remover o elemento");
+  }
+}
+
+async function copyElementToBoard(element: EvidenceElement): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence) return;
+  try {
+    const copied = await apiRequest<BoardElement>(
+      `/api/evidence/${evidence.id}/elements/${element.id}/copy?session_id=${props.auth.session.id}`,
+      { method: "POST", headers: headers.value },
+    );
+    window.dispatchEvent(new CustomEvent("evidence-taken", { detail: copied }));
+    emit("feedback", "Copiado para o quadro principal");
+  } catch (caught) {
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível copiar o elemento");
+  }
+}
+
+function asBoardElement(element: EvidenceElement): BoardElement {
+  return { ...element, board_id: element.evidence_id };
+}
+
+function handleContextProperty(property: string, value: string | number): void {
+  const element = contextMenuElement.value;
+  if (!element) return;
+  const updatedContent = { ...element.content, [property]: value };
+  element.content = updatedContent;
+  controller?.setElements(elements.value);
+  void updateElement(element, { content: updatedContent });
+}
+
+function handleContextAction(action: "edit-text" | "duplicate" | "delete"): void {
+  const element = contextMenuElement.value;
+  if (!element) return;
+  closeMenus();
+  if (action === "edit-text") {
+    controller?.editTextElement(element);
+  } else if (action === "duplicate") {
+    void createElement({
+      type: element.type,
+      x: element.x + 24,
+      y: element.y + 24,
+      width: element.width,
+      height: element.height,
+      content: { ...element.content },
+    });
+  } else if (action === "delete") {
+    void deleteElement(element);
+  }
+}
+
+const handleGlobalKeydown = (event: KeyboardEvent): void => {
+  if (pendingDeleteEvidence.value) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancelRemoveEvidence();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      void confirmRemoveEvidence();
+    }
+    return;
+  }
+  if (event.key === "Escape") {
+    closeMenus();
+  }
+};
+
+onMounted(() => {
+  window.addEventListener("keydown", handleGlobalKeydown);
+  window.addEventListener("paste", handlePaste);
+  if (stageContainerRef.value && canvasWrapRef.value) {
+    controller = createEvidenceStage(stageContainerRef.value, canvasWrapRef.value, isMaster.value, {
+      onCreateElement: createElement,
+      onUpdateElement: updateElement,
+      onDeleteElement: deleteElement,
+      onOpenToolContextMenu: openToolContextMenu,
+      onOpenObjectContextMenu: openObjectContextMenu,
+      onCloseMenus: closeMenus,
+      onCopyElement: copyElementToBoard,
+    });
+  }
+  syncSelectedEvidence();
+  void loadElements();
+});
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", handleGlobalKeydown);
+  window.removeEventListener("paste", handlePaste);
+  controller?.destroy();
+  controller = null;
+});
+
+watch(
+  () => props.evidences,
+  () => {
+    const previousId = selectedEvidenceId.value;
+    syncSelectedEvidence();
+    if (selectedEvidenceId.value !== previousId) {
+      void loadElements();
+    }
+  },
+  { deep: true },
+);
+
+watch(
+  () => props.active,
+  async (isActive) => {
+    if (!isActive) {
+      closeMenus();
+      return;
+    }
+    await nextTick();
+    controller?.resize();
+    void loadElements();
+  },
+);
+</script>
+
+<template>
+  <div id="evidence-stage" class="evidence-stage evidence-board-layout" aria-label="Mesa de evidências">
+    <aside id="evidence-list" class="evidence-list-panel">
+      <div v-for="evidence in evidences" :key="evidence.id" class="evidence-list-row">
+        <button
+          type="button"
+          class="evidence-list-item"
+          :class="{ 'is-active': selectedEvidenceId === evidence.id }"
+          @click="selectEvidence(evidence)"
+        >
+          <strong>{{ evidence.title }}</strong>
+          <span v-if="isMaster">{{ evidence.visibility_status === "revealed" ? "Revelada" : "Oculta" }}</span>
+        </button>
+        <button
+          v-if="isMaster"
+          type="button"
+          class="evidence-toggle"
+          @click="toggleVisibility(evidence)"
+        >{{ evidence.visibility_status === "revealed" ? "Ocultar" : "Revelar" }}</button>
+        <button
+          v-if="isMaster"
+          type="button"
+          class="evidence-delete"
+          :title="`Excluir ${evidence.title}`"
+          :aria-label="`Excluir ${evidence.title}`"
+          @click="requestRemoveEvidence(evidence)"
+        ><Trash2 :size="15" /></button>
+      </div>
+      <div v-if="evidences.length === 0" class="evidence-list-empty">Nenhuma evidência cadastrada.</div>
+    </aside>
+
+    <div class="evidence-board-workspace">
+      <form v-if="isMaster && selectedEvidence" class="evidence-meta-bar" @submit.prevent="saveEvidenceMeta">
+        <input v-model="editTitle" type="text" maxlength="200" required placeholder="Título da evidência" />
+        <input v-model="editDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
+        <button type="submit" class="primary-button">Salvar</button>
+      </form>
+
+      <div ref="canvasWrapRef" class="board-canvas-wrap evidence-canvas-wrap">
+        <div ref="stageContainerRef" id="evidence-inner-stage" class="board-stage evidence-inner-stage"></div>
+
+        <template v-if="isMaster && selectedEvidence">
+          <button
+            id="evidence-tool-menu-button"
+            type="button"
+            class="board-add-button"
+            aria-label="Adicionar objeto"
+            title="Adicionar objeto"
+            :aria-expanded="toolMenuOpen"
+            aria-controls="evidence-tool-menu"
+            @click="toggleToolMenu"
+          ><span aria-hidden="true">+</span></button>
+
+          <div
+            id="evidence-tool-menu"
+            class="tool-menu"
+            :class="{ 'is-context-menu': toolMenuAsContext }"
+            :style="toolMenuStyle"
+            role="menu"
+            :hidden="!toolMenuOpen"
+          >
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'select' }" @click="selectTool('select')"><span class="tool-symbol">S</span><span>Selecionar</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'text' }" @click="selectTool('text')"><span class="tool-symbol">T</span><span>Texto</span></button>
+            <button type="button" role="menuitem" @click="selectTool('image')"><span class="tool-symbol">🖼</span><span>Imagem</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'rect' }" @click="selectTool('rect')"><span class="tool-symbol">▭</span><span>Caixa</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'circle' }" @click="selectTool('circle')"><span class="tool-symbol">○</span><span>Círculo</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'arrow' }" @click="selectTool('arrow')"><span class="tool-symbol">→</span><span>Seta</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'drawing' }" @click="selectTool('drawing')"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'pan' }" @click="selectTool('pan')"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
+          </div>
+
+          <div
+            v-if="contextMenuElement"
+            class="object-context-menu"
+            :style="objectContextStyle"
+            role="menu"
+          >
+            <ObjectContextToolbar
+              :element="asBoardElement(contextMenuElement)"
+              :dark="dark"
+              @property="handleContextProperty"
+              @action="handleContextAction"
+            />
+          </div>
+
+          <input ref="imageInputRef" type="file" accept="image/*" hidden @change="onImageSelected" />
+        </template>
+      </div>
+    </div>
+
+    <div v-if="pendingDeleteEvidence" class="confirm-backdrop" role="presentation" @click.self="cancelRemoveEvidence">
+      <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+        <h3 id="confirm-delete-title">Excluir evidência</h3>
+        <p>Deseja excluir a evidência <strong>"{{ pendingDeleteEvidence.title }}"</strong>?</p>
+        <div class="confirm-actions">
+          <button type="button" class="secondary-button" @click="cancelRemoveEvidence">Cancelar</button>
+          <button type="button" class="confirm-danger-button" @click="confirmRemoveEvidence">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
