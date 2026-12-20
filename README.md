@@ -22,11 +22,16 @@ Implementado:
 - Permissões mestre/jogador no backend.
 - Listagem e remoção de participantes pelo mestre.
 - Interface inicial para criar sessão, entrar e gerenciar participantes.
+- Menu superior da sessão para renomear a sessão e visualizar/remover participantes como mestre.
 - Quadro Konva.js com texto, retângulo, círculo, seta e desenho livre.
 - Movimentação, seleção, transformação, zoom e pan.
 - Textos editados em editor inline responsivo, sem caixas nativas do navegador.
 - Menu contextual de ferramentas acionado por botão no quadro.
 - Coordenadas relativas ao plano do Konva, corretas durante zoom e pan.
+- Setas podem ser arrastadas entre objetos e atualizam a ligação ao mover os objetos.
+- Desenhos livres podem ser selecionados, movidos, transformados e apagados.
+- `Ctrl+Z` desfaz a última criação, exclusão, movimento, transformação ou edição.
+- Imagens podem ser inseridas no board com `Ctrl+V` a partir da área de transferência.
 - Um clique seleciona um objeto.
 - Dois cliques em área vazia criam o objeto da ferramenta selecionada.
 - Arrastar área vazia move a visão do quadro sem alterar objetos.

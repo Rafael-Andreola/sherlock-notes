@@ -28,6 +28,7 @@ Permitir que o mestre crie uma sessão, distribua um código de acesso e gerenci
 - Jogadores não podem listar ou remover participantes.
 - Apenas o mestre pode consultar participantes, editar o nome da sessão e encerrá-la.
 - Encerrar uma sessão invalida os tokens existentes e impede novas entradas.
+- O topo da sessão oferece um menu administrativo para renomear a sessão e listar/remover participantes.
 
 ## Endpoints HTTP
 

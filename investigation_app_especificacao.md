@@ -188,6 +188,7 @@ O painel administrativo deve permitir:
 
 -   Criar e encerrar sessões.
 -   Consultar o código e o endereço local da sessão.
+-   Selecionar a sessão atual pelo menu superior e renomeá-la.
 -   Ver participantes conectados e desconectados.
 -   Gerenciar jogadores e permissões.
 -   Administrar evidências.

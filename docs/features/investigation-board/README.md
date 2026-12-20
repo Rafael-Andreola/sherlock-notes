@@ -50,6 +50,10 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 
 - Konva.js renderiza o stage e os elementos.
 - O botão `Adicionar` abre um menu contextual com seleção, texto, caixa, círculo, seta, desenho e pan.
+- Setas são criadas arrastando da origem até o objeto de destino e permanecem ligadas aos objetos.
+- Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
+- `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto.
+- `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.
 - Cliques são convertidos para coordenadas relativas do plano, preservando o ponto clicado durante zoom e pan.
 - Um clique em um objeto seleciona o objeto e exibe o Transformer.
 - Dois cliques em área vazia criam a ferramenta ativa no ponto relativo clicado.
