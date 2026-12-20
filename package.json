@@ -6,10 +6,12 @@
   "scripts": {
     "build:frontend": "npm --prefix frontend run build",
     "electron": "npm run build:frontend && electron .",
-    "electron:dev": "npm run electron",
+    "electron:dev": "concurrently -k \"npm --prefix frontend run dev\" \"cross-env ELECTRON_DEV=1 electron .\"",
     "electron:build": "npm run build:frontend && electron-builder --win nsis"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
     "electron": "^39.8.10",
     "electron-builder": "^26.0.12"
   },

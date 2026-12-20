@@ -4,6 +4,12 @@ import { apiRequest } from "../services/api";
 import { openTextEditor } from "./text-editor";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
+const boardThemeCallbacks = new Set<(dark: boolean) => void>();
+
+export function setBoardTheme(dark: boolean): void {
+  boardThemeCallbacks.forEach((callback) => callback(dark));
+}
+
 export async function initializeBoard(auth: AuthData): Promise<void> {
   const stageContainer = document.querySelector<HTMLDivElement>("#board-stage");
   if (!stageContainer) return;
@@ -412,8 +418,8 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
             text: segment.text,
             fontSize,
             fontStyle: segment.bold || isHeading ? "bold" : segment.italic ? "italic" : "normal",
-            fontFamily: "Aptos, Segoe UI, sans-serif",
-            fill: "#1d2520",
+            fontFamily: "Architects Daughter, cursive",
+            fill: darkTheme ? "#f7f8f4" : "#1d2520",
           });
           group.add(textNode);
           cursorX += textNode.width();
@@ -579,9 +585,29 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     return node;
   }
 
+  let darkTheme = document.documentElement.classList.contains("dark-theme");
+
   board.elements.forEach((element) => {
     renderedElements.set(element.id, element);
     renderElement(element);
+  });
+
+  const applyBoardTheme = (dark: boolean): void => {
+    darkTheme = dark;
+    renderedNodes.forEach((node, elementId) => {
+      const element = renderedElements.get(elementId);
+      if (!element) return;
+      node.destroy();
+      renderedNodes.set(elementId, renderElement(element));
+    });
+    refreshLinkedArrows();
+    layer.draw();
+  };
+
+  boardThemeCallbacks.add(applyBoardTheme);
+
+  stage.on("destroy", () => {
+    boardThemeCallbacks.delete(applyBoardTheme);
   });
 
   function updateLinkedArrow(element: BoardElement, node: Konva.Node): void {
@@ -1187,7 +1213,11 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       if (!element) return;
       const pointer = stage.getPointerPosition();
       if (!pointer) return;
-      openTextEditor(String(element.content.text ?? ""), pointer, (text) => {
+      const existingNode = renderedNodes.get(element.id);
+      const position = existingNode
+        ? existingNode.getAbsolutePosition()
+        : { x: pointer.x, y: pointer.y };
+      openTextEditor(String(element.content.text ?? ""), position, (text) => {
         if (!text.trim()) return;
         if (text.trim() === String(element.content.text ?? "").trim()) return;
         const before = cloneElement(element);

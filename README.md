@@ -107,6 +107,14 @@ npm run electron
 
 O Electron inicia o backend FastAPI em uma porta local livre, espera o endpoint de saúde e abre a interface já compilada em uma janela nativa. Banco e uploads seguem isolados em `data/` durante o modo de desenvolvimento.
 
+Para desenvolvimento com Vue HMR e atualização ao vivo:
+
+```powershell
+npm run electron:dev
+```
+
+Mantém o backend disponível em `http://127.0.0.1:8000`; o Electron abre `http://127.0.0.1:5173` e o Vite encaminha `/api` para o backend.
+
 ### Instalador Windows
 
 ```powershell

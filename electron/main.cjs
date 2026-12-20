@@ -19,6 +19,36 @@ function reservePort() {
   });
 }
 
+function waitForUrl(url, timeoutMs = 30_000) {
+  const startedAt = Date.now();
+
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      const request = http.get(url, (response) => {
+        if (response.statusCode && response.statusCode < 500) {
+          resolve();
+          return;
+        }
+        response.resume();
+        schedule();
+      });
+
+      request.once("error", schedule);
+      request.setTimeout(1000, () => request.destroy());
+    };
+
+    const schedule = () => {
+      if (Date.now() - startedAt >= timeoutMs) {
+        reject(new Error(`Servidor não ficou disponível: ${url}`));
+        return;
+      }
+      setTimeout(check, 250);
+    };
+
+    check();
+  });
+}
+
 function waitForBackend(port, timeoutMs = 30_000) {
   const startedAt = Date.now();
 
@@ -108,7 +138,8 @@ async function startBackend() {
 }
 
 async function createWindow() {
-  const port = await startBackend();
+  const isDevelopment = process.env.ELECTRON_DEV === "1";
+  const port = isDevelopment ? null : await startBackend();
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -123,12 +154,16 @@ async function createWindow() {
     },
   });
 
+  if (isDevelopment) {
+    await waitForUrl("http://127.0.0.1:5173/");
+  }
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: "deny" };
   });
 
-  await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+  await mainWindow.loadURL(isDevelopment ? "http://127.0.0.1:5173/" : `http://127.0.0.1:${port}/`);
 }
 
 app.whenReady().then(createWindow).catch((error) => {

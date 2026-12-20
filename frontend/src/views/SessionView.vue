@@ -1,0 +1,218 @@
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import type { AuthData, Player } from "../models/domain";
+import { apiRequest } from "../services/api";
+import { clearAuth } from "../services/auth";
+import { initializeBoard, setBoardTheme } from "../board/board";
+
+const props = defineProps<{ auth: AuthData }>();
+const emit = defineEmits<{ loggedOut: [] }>();
+
+const players = ref<Player[]>([]);
+const sessionMenuOpen = ref(false);
+const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
+
+async function loadPlayers(): Promise<void> {
+  if (props.auth.player.role !== "master") return;
+
+  try {
+    players.value = await apiRequest<Player[]>(`/api/sessions/${props.auth.session.id}/players`, {
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+    });
+  } catch (caught) {
+    clearAuth();
+    emit("loggedOut");
+  }
+}
+
+function applyTheme(dark: boolean): void {
+  darkMode.value = dark;
+  localStorage.setItem("sherlock-notes-theme", dark ? "dark" : "light");
+  document.documentElement.classList.toggle("dark-theme", dark);
+  setBoardTheme(dark);
+}
+
+async function copyAccessCode(): Promise<void> {
+  if (!props.auth.session.access_code) return;
+  await navigator.clipboard.writeText(props.auth.session.access_code);
+  window.alert("Código copiado.");
+}
+
+function logout(): void {
+  clearAuth();
+  emit("loggedOut");
+}
+
+async function renameSession(event: Event): Promise<void> {
+  const form = event.currentTarget as HTMLFormElement;
+  const name = new FormData(form).get("name")?.toString().trim();
+  if (!name) return;
+
+  try {
+    const updated = await apiRequest<AuthData["session"]>(`/api/sessions/${props.auth.session.id}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+      body: JSON.stringify({ name }),
+    });
+    props.auth.session.name = updated.name;
+    window.alert("Nome da sessão atualizado.");
+  } catch (caught) {
+    window.alert(caught instanceof Error ? caught.message : "Falha ao renomear a sessão");
+  }
+}
+
+async function removePlayer(playerId: string): Promise<void> {
+  if (!window.confirm("Remover este participante da sessão?")) return;
+
+  try {
+    await apiRequest<void>(`/api/sessions/${props.auth.session.id}/players/${playerId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+    });
+    players.value = players.value.filter((player) => player.id !== playerId);
+  } catch (caught) {
+    window.alert(caught instanceof Error ? caught.message : "Falha ao remover participante");
+  }
+}
+
+async function closeSession(): Promise<void> {
+  if (!window.confirm("Encerrar a sessão atual?")) return;
+
+  try {
+    await apiRequest(`/api/sessions/${props.auth.session.id}/close`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${props.auth.token}` },
+    });
+    clearAuth();
+    emit("loggedOut");
+  } catch (caught) {
+    window.alert(caught instanceof Error ? caught.message : "Falha ao encerrar a sessão");
+  }
+}
+
+onMounted(async () => {
+  applyTheme(darkMode.value);
+  await loadPlayers();
+  void initializeBoard(props.auth);
+});
+</script>
+
+<template>
+  <main class="dashboard">
+    <header class="topbar">
+      <div class="app-mark" aria-hidden="true"><span>S</span></div>
+      <div class="topbar-title">
+        <button
+          type="button"
+          class="session-selector"
+          :aria-expanded="sessionMenuOpen"
+          aria-controls="session-menu"
+          @click="sessionMenuOpen = !sessionMenuOpen"
+        >
+          <span class="eyebrow">{{ auth.player.role === "master" ? "Mestre · Sessão" : "Jogador · Sessão" }}</span>
+          <strong id="session-name-label">{{ auth.session.name }}</strong>
+          <span class="selector-chevron" aria-hidden="true">⌄</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button
+          v-if="auth.session.access_code"
+          id="copy-access-code"
+          type="button"
+          class="access-code-button"
+          title="Copiar código"
+          @click="copyAccessCode"
+        >{{ auth.session.access_code }}</button>
+        <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">Encerrar</button>
+        <button id="logout-button" type="button" class="secondary-button" @click="logout">Sair</button>
+        <button
+          type="button"
+          class="settings-button"
+          :aria-expanded="sessionMenuOpen"
+          aria-controls="session-menu"
+          aria-label="Configurações da sessão"
+          title="Configurações da sessão"
+          @click="sessionMenuOpen = !sessionMenuOpen"
+        >⚙</button>
+      </div>
+
+      <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" aria-label="Administrar sessão">
+        <form v-if="auth.player.role === 'master'" id="rename-session-form" class="session-name-form" @submit.prevent="renameSession">
+          <label for="session-name-input">Nome da sessão</label>
+          <div class="session-name-row">
+            <input id="session-name-input" name="name" :value="auth.session.name" maxlength="120" required />
+            <button type="submit" class="primary-button">Salvar</button>
+          </div>
+        </form>
+
+        <div class="participant-heading">
+          <p class="eyebrow">Participantes</p>
+          <span id="participant-count">{{ players.length }}</span>
+        </div>
+        <div class="theme-setting">
+          <div>
+            <strong>Modo escuro</strong>
+            <span>Alternar a aparência da interface</span>
+          </div>
+          <label class="theme-switch">
+            <input
+              type="checkbox"
+              :checked="darkMode"
+              aria-label="Modo escuro"
+              @change="applyTheme(($event.target as HTMLInputElement).checked)"
+            />
+            <span aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <ul id="participant-list" class="participant-list">
+          <li v-for="player in players" :key="player.id">
+            <div>
+              <strong>{{ player.display_name }}</strong>
+              <span>{{ player.role === "master" ? "Mestre" : "Jogador" }}</span>
+            </div>
+            <button
+              v-if="player.role === 'player'"
+              type="button"
+              class="remove-player-button"
+              :aria-label="`Remover ${player.display_name}`"
+              @click="removePlayer(player.id)"
+            >Remover</button>
+          </li>
+          <li v-if="players.length === 0"><span>Nenhum participante além deste usuário.</span></li>
+        </ul>
+      </div>
+    </header>
+
+    <section class="board-section">
+      <div class="board-heading">
+        <div>
+          <p class="eyebrow">Quadro compartilhado</p>
+          <h2>Investigação em andamento</h2>
+        </div>
+      </div>
+      <div class="board-canvas-wrap">
+        <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
+        <button
+          type="button"
+          id="tool-menu-button"
+          class="board-add-button"
+          aria-label="Adicionar objeto"
+          title="Adicionar objeto"
+          aria-expanded="false"
+          aria-controls="tool-menu"
+        ><span aria-hidden="true">+</span></button>
+        <div id="tool-menu" class="tool-menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span></button>
+          <button type="button" role="menuitem" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span></button>
+          <button type="button" role="menuitem" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span></button>
+          <button type="button" role="menuitem" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span></button>
+          <button type="button" role="menuitem" data-tool="arrow"><span class="tool-symbol">→</span><span>Seta</span></button>
+          <button type="button" role="menuitem" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
+          <button type="button" role="menuitem" data-tool="pan"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</template>

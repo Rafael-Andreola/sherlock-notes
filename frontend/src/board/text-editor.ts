@@ -1,3 +1,5 @@
+import { createApp } from "vue";
+import TextEditorView from "../views/TextEditorView.vue";
 import { markdownToPlainText } from "../services/markdown";
 
 export function openTextEditor(
@@ -6,71 +8,76 @@ export function openTextEditor(
   onSave: (text: string) => void,
 ): void {
   document.querySelector(".inline-text-editor")?.remove();
+  const isDesktop = window.matchMedia("(pointer: fine) and (min-width: 761px)").matches;
+
   const container = document.querySelector<HTMLDivElement>("#board-stage")?.parentElement;
   if (!container) return;
 
-  const editor = document.createElement("div");
-  editor.className = "inline-text-editor";
-  editor.innerHTML = `
-    <textarea aria-label="Texto do elemento" maxlength="500" enterkeyhint="done"></textarea>
-    <div class="mobile-text-editor-actions" aria-label="Ações do texto">
-      <button type="button" data-action="cancel">Cancelar</button>
-      <button type="button" data-action="save" class="primary-button">Concluir</button>
-    </div>
-  `;
+  if (isDesktop) {
+    const editor = document.createElement("div");
+    editor.className = "inline-text-editor inline-text-editor-desktop";
+    editor.style.left = `${Math.max(8, position.x)}px`;
+    editor.style.top = `${Math.max(8, position.y)}px`;
 
-  editor.style.left = `${Math.min(Math.max(8, position.x), Math.max(8, container.clientWidth - 220))}px`;
-  editor.style.top = `${Math.min(Math.max(8, position.y), Math.max(8, container.clientHeight - 72))}px`;
-  container.append(editor);
+    const textarea = document.createElement("textarea");
+    textarea.className = "desktop-textarea";
+    textarea.setAttribute("aria-label", "Editar texto do elemento");
+    textarea.maxLength = 500;
+    textarea.value = markdownToPlainText(initialText);
+    editor.append(textarea);
+    container.append(editor);
 
-  const textarea = editor.querySelector<HTMLTextAreaElement>("textarea");
-  if (textarea) {
-    const renderedInitialText = markdownToPlainText(initialText);
-    textarea.value = renderedInitialText;
-    textarea.style.textAlign = "left";
-    textarea.style.direction = "ltr";
-    const resizeEditor = (): void => {
+    const resize = (): void => {
       textarea.style.height = "0";
-      textarea.style.height = `${Math.max(72, textarea.scrollHeight)}px`;
+      textarea.style.height = `${Math.max(44, textarea.scrollHeight)}px`;
+      textarea.style.width = `${Math.max(220, Math.min(container.clientWidth - position.x - 8, 420))}px`;
     };
-    textarea.addEventListener("input", () => {
-      const start = textarea.selectionStart;
-      const before = textarea.value.slice(0, start);
-      const after = textarea.value.slice(start);
-      const convertedBefore = before.replace(/(^|\n)(\s*)[-*+]\s+$/g, "$1$2• ");
 
-      if (convertedBefore !== before) {
-        textarea.value = convertedBefore + after;
-        textarea.setSelectionRange(convertedBefore.length, convertedBefore.length);
+    let finished = false;
+    const close = (save: boolean): void => {
+      if (finished) return;
+      finished = true;
+      editor.remove();
+      if (save) onSave(textarea.value);
+    };
+
+    textarea.addEventListener("input", resize);
+    textarea.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(false);
+      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        close(true);
       }
-      resizeEditor();
     });
-    resizeEditor();
+    textarea.addEventListener("blur", () => close(true));
+
+    resize();
     textarea.focus();
-    textarea.setSelectionRange(renderedInitialText.length, renderedInitialText.length);
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    return;
   }
 
-  const close = (): void => editor.remove();
-  const save = (): void => {
-    close();
-    onSave(textarea?.value ?? "");
+  const editor = document.createElement("div");
+  editor.className = "inline-text-editor";
+  editor.style.left = `${Math.min(Math.max(8, position.x), Math.max(8, container.clientWidth - 320))}px`;
+  editor.style.top = `${Math.min(Math.max(8, position.y), Math.max(8, container.clientHeight - 280))}px`;
+  container.append(editor);
+
+  const close = (): void => {
+    app.unmount();
+    editor.remove();
   };
 
-  editor.querySelector("[data-action='cancel']")?.addEventListener("click", close);
-  editor.querySelector("[data-action='save']")?.addEventListener("click", save);
-  textarea?.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
+  const app = createApp(TextEditorView, {
+    initialText: markdownToPlainText(initialText),
+    onCancel: close,
+    onSave: (text: string) => {
       close();
-    }
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      save();
-    }
-
-    if (event.key === "Enter" && window.matchMedia("(max-width: 760px)").matches) {
-      event.preventDefault();
-      save();
-    }
+      onSave(text);
+    },
   });
+
+  app.mount(editor);
 }
