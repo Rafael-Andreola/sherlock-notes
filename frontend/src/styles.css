@@ -416,30 +416,33 @@ button {
 }
 
 .board-add-button {
-  position: absolute;
+  position: fixed;
   left: 16px;
-  bottom: 16px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 100;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: #1d2520;
   box-shadow: 0 10px 24px rgba(29, 37, 32, 0.18);
   color: #ffffff;
 }
 
 .board-add-button > span:first-child {
-  font-size: 1.35rem;
+  font-size: 2rem;
   line-height: 1;
+  transform: translateY(-1px);
 }
 
 .tool-menu {
-  position: absolute;
+  position: fixed;
   left: 16px;
-  bottom: 68px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: 21;
   width: 220px;
   border: 1px solid #d2d8d1;
@@ -508,6 +511,10 @@ button {
   line-height: 1.25;
 }
 
+.mobile-text-editor-actions {
+  display: none;
+}
+
 .inline-editor-actions {
   display: flex;
   justify-content: flex-end;
@@ -527,6 +534,44 @@ button {
 }
 
 @media (max-width: 760px) {
+  .inline-text-editor {
+    position: fixed;
+    z-index: 100;
+    left: 12px !important;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    top: auto !important;
+    width: auto;
+    max-width: none;
+    padding: 10px;
+    border: 1px solid #cbd2c7;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 12px 36px rgba(29, 37, 32, 0.24);
+  }
+
+  .inline-text-editor textarea {
+    min-height: 92px;
+    max-height: 30vh;
+    overflow-y: auto;
+    border: 1px solid #d2d8d1;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .mobile-text-editor-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .mobile-text-editor-actions button {
+    min-height: 44px;
+  }
+
   .entry-actions,
   .session-grid {
     grid-template-columns: 1fr;
@@ -544,5 +589,13 @@ button {
 
   .topbar-actions .access-code-button {
     display: none;
+  }
+
+  .board-add-button {
+    left: 12px;
+  }
+
+  .tool-menu {
+    left: 12px;
   }
 }

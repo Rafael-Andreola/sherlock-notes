@@ -11,7 +11,13 @@ export function openTextEditor(
 
   const editor = document.createElement("div");
   editor.className = "inline-text-editor";
-  editor.innerHTML = `<textarea aria-label="Texto do elemento" maxlength="500"></textarea>`;
+  editor.innerHTML = `
+    <textarea aria-label="Texto do elemento" maxlength="500" enterkeyhint="done"></textarea>
+    <div class="mobile-text-editor-actions" aria-label="Ações do texto">
+      <button type="button" data-action="cancel">Cancelar</button>
+      <button type="button" data-action="save" class="primary-button">Concluir</button>
+    </div>
+  `;
 
   editor.style.left = `${Math.min(Math.max(8, position.x), Math.max(8, container.clientWidth - 220))}px`;
   editor.style.top = `${Math.min(Math.max(8, position.y), Math.max(8, container.clientHeight - 72))}px`;
@@ -45,6 +51,13 @@ export function openTextEditor(
   }
 
   const close = (): void => editor.remove();
+  const save = (): void => {
+    close();
+    onSave(textarea?.value ?? "");
+  };
+
+  editor.querySelector("[data-action='cancel']")?.addEventListener("click", close);
+  editor.querySelector("[data-action='save']")?.addEventListener("click", save);
   textarea?.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -52,8 +65,12 @@ export function openTextEditor(
     }
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      close();
-      onSave(textarea.value);
+      save();
+    }
+
+    if (event.key === "Enter" && window.matchMedia("(max-width: 760px)").matches) {
+      event.preventDefault();
+      save();
     }
   });
 }

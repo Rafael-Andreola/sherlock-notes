@@ -80,8 +80,8 @@ export async function renderSession(app: HTMLElement, auth: AuthData, onLoggedOu
         </div>
         <div class="board-canvas-wrap">
           <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
-          <button type="button" id="tool-menu-button" class="board-add-button" aria-expanded="false" aria-controls="tool-menu">
-            <span aria-hidden="true">+</span><span>Adicionar</span>
+          <button type="button" id="tool-menu-button" class="board-add-button" aria-label="Adicionar objeto" title="Adicionar objeto" aria-expanded="false" aria-controls="tool-menu">
+            <span aria-hidden="true">+</span>
           </button>
           <div id="tool-menu" class="tool-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span></button>
