@@ -1,4 +1,6 @@
 import Konva from "konva";
+import { createApp, type App } from "vue";
+import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
 import type { AuthData, Board, BoardElement } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { openTextEditor } from "./text-editor";
@@ -40,6 +42,16 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     rotateEnabled: true,
     keepRatio: false,
     enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
+    borderStroke: "#5f806f",
+    borderStrokeWidth: 1.5,
+    borderDash: [6, 4],
+    anchorFill: "#ffffff",
+    anchorStroke: "#3f6654",
+    anchorStrokeWidth: 1.5,
+    anchorSize: 10,
+    anchorCornerRadius: 3,
+    padding: 4,
+    rotateAnchorOffset: 28,
   });
   layer.add(transformer);
 
@@ -147,6 +159,21 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     };
   }
 
+  function getArrowEndpoints(element: BoardElement): { start: { x: number; y: number }; end: { x: number; y: number } } {
+    const signX = element.content.sign_x === -1 ? -1 : 1;
+    const signY = element.content.sign_y === -1 ? -1 : 1;
+    return {
+      start: {
+        x: element.x + (signX < 0 ? element.width : 0),
+        y: element.y + (signY < 0 ? element.height : 0),
+      },
+      end: {
+        x: element.x + (signX > 0 ? element.width : 0),
+        y: element.y + (signY > 0 ? element.height : 0),
+      },
+    };
+  }
+
   function clearArrowHandles(): void {
     arrowHandles?.destroy();
     arrowHandles = null;
@@ -200,10 +227,10 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       const dot = new Konva.Circle({
         x: point.x,
         y: point.y,
-        radius: 7 / stage.scaleX(),
-        fill: "#ffffff",
-        stroke: "#9d3328",
-        strokeWidth: 2 / stage.scaleX(),
+        radius: 6 / stage.scaleX(),
+        fill: darkTheme ? "#202720" : "#ffffff",
+        stroke: darkTheme ? "#a8c1b2" : "#3f6654",
+        strokeWidth: 1.5 / stage.scaleX(),
         name: "connection-point",
         listening: true,
       });
@@ -228,8 +255,8 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
           y: point.y,
           pointerLength: 12,
           pointerWidth: 12,
-          fill: "#9d3328",
-          stroke: "#9d3328",
+          fill: darkTheme ? "#a8c1b2" : "#3f6654",
+          stroke: darkTheme ? "#a8c1b2" : "#3f6654",
           strokeWidth: 3,
         });
         layer.add(arrowPreview);
@@ -408,6 +435,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     } else if (element.type === "text") {
       const markdownText = String(element.content.text ?? "Texto");
       const baseFontSize = Number(element.content.fontSize ?? 18);
+      const textColor = String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520"));
+      const textBold = element.content.bold === true;
+      const textItalic = element.content.italic === true;
       const group = new Konva.Group();
       let cursorY = 4;
 
@@ -422,9 +452,11 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
             y: cursorY,
             text: segment.text,
             fontSize,
-            fontStyle: segment.bold || isHeading ? "bold" : segment.italic ? "italic" : "normal",
+            fontStyle: segment.bold || isHeading || textBold
+              ? textItalic || segment.italic ? "bold italic" : "bold"
+              : textItalic || segment.italic ? "italic" : "normal",
             fontFamily: boardFontFamily,
-            fill: darkTheme ? "#f7f8f4" : "#1d2520",
+            fill: textColor,
           });
           group.add(textNode);
           cursorX += textNode.width();
@@ -443,32 +475,32 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         points: [0, 0, element.width * signX, element.height * signY],
         pointerLength: 12,
         pointerWidth: 12,
-        fill: "#9d3328",
-        stroke: "#9d3328",
-        strokeWidth: 3,
+        fill: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
+        stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
+        strokeWidth: Number(element.content.strokeWidth ?? 3),
       });
     } else if (element.type === "drawing") {
       node = new Konva.Line({
         points: Array.isArray(element.content.points) ? element.content.points as number[] : [],
-        stroke: "#1d2520",
-        strokeWidth: 3,
+        stroke: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
+        strokeWidth: Number(element.content.strokeWidth ?? 3),
         lineCap: "round",
         lineJoin: "round",
       });
     } else if (element.type === "shape" && element.content.shape === "circle") {
       node = new Konva.Circle({
         radius: Math.max(12, element.width / 2),
-        fill: "rgba(157,51,40,0.12)",
-        stroke: "#9d3328",
-        strokeWidth: 3,
+        fill: String(element.content.fill ?? "transparent"),
+        stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
+        strokeWidth: Number(element.content.strokeWidth ?? 3),
       });
     } else {
       node = new Konva.Rect({
         width: element.width,
         height: element.height,
-        fill: "rgba(223,228,220,0.65)",
-        stroke: "#1d2520",
-        strokeWidth: 2,
+        fill: String(element.content.fill ?? "transparent"),
+        stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#1d2520")),
+        strokeWidth: Number(element.content.strokeWidth ?? 2),
       });
     }
 
@@ -508,6 +540,27 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       clearArrowHandles();
       if (element.type === "arrow") showArrowHandles(element, node);
       layer.draw();
+    });
+
+    node.on("contextmenu", (event) => {
+      event.evt.preventDefault();
+      event.cancelBubble = true;
+      openObjectContextMenu(element, event.evt.clientX, event.evt.clientY);
+    });
+
+    let longPressTimer: number | null = null;
+    node.on("touchstart", (event) => {
+      const touch = event.evt.touches?.[0];
+      if (!touch) return;
+      longPressTimer = window.setTimeout(() => {
+        openObjectContextMenu(element, touch.clientX, touch.clientY);
+      }, 500);
+    });
+    node.on("touchend touchcancel touchmove", () => {
+      if (longPressTimer !== null) {
+        window.clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
     });
 
     node.on("dragstart", () => {
@@ -600,6 +653,21 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
 
   const applyBoardTheme = (dark: boolean): void => {
     darkTheme = dark;
+    transformer.borderStroke(dark ? "#a8c1b2" : "#5f806f");
+    transformer.anchorStroke(dark ? "#a8c1b2" : "#3f6654");
+    transformer.anchorFill(dark ? "#202720" : "#ffffff");
+    arrowHandles?.getChildren().forEach((handle) => {
+      if (handle instanceof Konva.Circle) {
+        handle.fill(dark ? "#202720" : "#ffffff");
+        handle.stroke(dark ? "#a8c1b2" : "#3f6654");
+      }
+    });
+    connectionPoints?.getChildren().forEach((dot) => {
+      if (dot instanceof Konva.Circle) {
+        dot.fill(dark ? "#202720" : "#ffffff");
+        dot.stroke(dark ? "#a8c1b2" : "#3f6654");
+      }
+    });
     renderedNodes.forEach((node, elementId) => {
       const element = renderedElements.get(elementId);
       if (!element) return;
@@ -684,14 +752,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     clearArrowHandles();
     arrowHandles = new Konva.Group();
 
-    const signX = element.content.sign_x === -1 ? -1 : 1;
-    const signY = element.content.sign_y === -1 ? -1 : 1;
-    let start = signX >= 0
-      ? { x: element.x, y: element.y }
-      : { x: element.x + element.width, y: element.y };
-    let end = signX >= 0
-      ? { x: element.x + element.width, y: element.y + element.height * signY }
-      : { x: element.x, y: element.y + element.height * signY };
+    let { start, end } = getArrowEndpoints(element);
 
     const fromNode = typeof element.content.from_id === "string" ? renderedNodes.get(element.content.from_id) : null;
     const toNode = typeof element.content.to_id === "string" ? renderedNodes.get(element.content.to_id) : null;
@@ -703,10 +764,10 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       const handle = new Konva.Circle({
         x: initial.x,
         y: initial.y,
-        radius: 8,
-        fill: "#ffffff",
-        stroke: "#9d3328",
-        strokeWidth: 3,
+        radius: 7,
+        fill: darkTheme ? "#202720" : "#ffffff",
+        stroke: darkTheme ? "#a8c1b2" : "#3f6654",
+        strokeWidth: 2,
         draggable: true,
         name: `arrow-${endpoint}-handle`,
       });
@@ -725,36 +786,23 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         snapIndicator = new Konva.Circle({
           x: point.x,
           y: point.y,
-          radius: 12,
-          fill: "rgba(157,51,40,0.12)",
-          stroke: "#9d3328",
+          radius: 10,
+          fill: darkTheme ? "rgba(168,193,178,0.18)" : "rgba(63,102,84,0.14)",
+          stroke: darkTheme ? "#a8c1b2" : "#3f6654",
           strokeWidth: 2,
           listening: false,
         });
         layer.add(snapIndicator);
 
+        const currentEndpoints = getArrowEndpoints(element);
         if (endpoint === "from") {
-          const currentSignX = element.content.sign_x === -1 ? -1 : 1;
-          const currentSignY = element.content.sign_y === -1 ? -1 : 1;
-          const currentEnd = {
-            x: element.x + element.width * currentSignX,
-            y: element.y + element.height * currentSignY,
-          };
-          normalizeArrowGeometry(element, point, currentEnd);
+          normalizeArrowGeometry(element, point, currentEndpoints.end);
           element.content = {
             ...element.content,
             from_id: snap?.id ?? null,
           };
         } else {
-          const currentSignX = element.content.sign_x === -1 ? -1 : 1;
-          const currentSignY = element.content.sign_y === -1 ? -1 : 1;
-          const currentStart = {
-            x: element.x,
-            y: element.y,
-          };
-          if (currentSignX === -1) currentStart.x += element.width;
-          if (currentSignY === -1) currentStart.y += element.height;
-          normalizeArrowGeometry(element, currentStart, point);
+          normalizeArrowGeometry(element, currentEndpoints.start, point);
           element.content = {
             ...element.content,
             to_id: snap?.id ?? null,
@@ -827,12 +875,134 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
 
   const toolMenuButton = document.querySelector<HTMLButtonElement>("#tool-menu-button");
   const toolMenu = document.querySelector<HTMLDivElement>("#tool-menu");
+  const objectContextMenu = document.querySelector<HTMLDivElement>("#object-context-menu");
+  let objectContextApp: App<Element> | null = null;
+
+  function closeObjectContextMenu(): void {
+    if (!objectContextMenu) return;
+    objectContextApp?.unmount();
+    objectContextApp = null;
+    objectContextMenu.replaceChildren();
+    objectContextMenu.hidden = true;
+  }
+
+  function rerenderObjectElement(element: BoardElement, before: BoardElement = cloneElement(element)): void {
+    const existing = renderedNodes.get(element.id);
+    existing?.destroy();
+    const replacement = renderElement(element);
+    renderedNodes.set(element.id, replacement);
+    selectedNode = replacement;
+    transformer.nodes([replacement]);
+    pushUndo({ kind: "update", before, elementId: element.id });
+    void persistElement(element);
+    refreshLinkedArrows();
+    layer.draw();
+  }
+
+  function openObjectContextMenu(element: BoardElement, clientX: number, clientY: number): void {
+    if (!objectContextMenu) return;
+    selectedNode = renderedNodes.get(element.id) ?? null;
+    if (selectedNode) transformer.nodes([selectedNode]);
+
+    objectContextApp?.unmount();
+    objectContextMenu.hidden = false;
+
+    objectContextApp = createApp(ObjectContextToolbar, {
+      element,
+      dark: darkTheme,
+      onProperty: (property: string, value: string | number) => {
+        const before = cloneElement(element);
+        element.content = { ...element.content, [property]: value };
+        rerenderObjectElement(element, before);
+      },
+      onAction: (action: "edit-text" | "duplicate" | "delete") => {
+        if (action === "edit-text") {
+          const node = renderedNodes.get(element.id);
+          const position = node?.getAbsolutePosition() ?? { x: element.x, y: element.y };
+          closeObjectContextMenu();
+          openTextEditor(String(element.content.text ?? ""), position, (text) => {
+            if (!text.trim() || text.trim() === String(element.content.text ?? "").trim()) return;
+            const before = cloneElement(element);
+            element.content = { ...element.content, text: text.trim() };
+            const fontSize = Number(element.content.fontSize ?? 18);
+            element.height = estimateTextSize(text.trim(), element.width, fontSize).height;
+            rerenderObjectElement(element, before);
+          });
+          return;
+        }
+        if (action === "duplicate") {
+          closeObjectContextMenu();
+          void createElement({
+            type: element.type,
+            x: element.x + 24,
+            y: element.y + 24,
+            width: element.width,
+            height: element.height,
+            content: { ...cloneElement(element).content },
+          });
+          return;
+        }
+        selectedNode = renderedNodes.get(element.id) ?? null;
+        closeObjectContextMenu();
+        void deleteSelectedElement();
+      },
+    });
+    objectContextApp.mount(objectContextMenu);
+
+    const menuWidth = objectContextMenu.offsetWidth || 330;
+    const menuHeight = objectContextMenu.offsetHeight || 44;
+    const parentRect = stageContainer?.parentElement?.getBoundingClientRect();
+    const viewportLeft = parentRect?.left ?? 0;
+    const viewportTop = parentRect?.top ?? 0;
+    const parentWidth = parentRect?.width ?? window.innerWidth;
+    const parentHeight = parentRect?.height ?? window.innerHeight;
+    const left = Math.max(8, Math.min(clientX - viewportLeft, parentWidth - menuWidth - 8));
+    const top = Math.max(8, Math.min(clientY - viewportTop, parentHeight - menuHeight - 8));
+    objectContextMenu.style.left = `${left}px`;
+    objectContextMenu.style.top = `${top}px`;
+  }
 
   toolMenuButton?.addEventListener("click", () => {
     if (!toolMenu) return;
     const willOpen = toolMenu.hidden;
     toolMenu.hidden = !willOpen;
+    toolMenu.classList.remove("is-context-menu");
+    toolMenu.removeAttribute("style");
     toolMenuButton.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  stageContainer.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    if (objectContextMenu && !objectContextMenu.hidden) return;
+    if (!toolMenu) return;
+
+    const menuWidth = 232;
+    const menuHeight = 7 * 44 + 12;
+    const left = Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8));
+    const top = Math.max(8, Math.min(event.clientY - menuHeight / 2, window.innerHeight - menuHeight - 8));
+
+    toolMenu.hidden = false;
+    toolMenu.classList.add("is-context-menu");
+    toolMenu.style.left = `${left}px`;
+    toolMenu.style.bottom = "auto";
+    toolMenu.style.top = `${top}px`;
+    toolMenuButton?.setAttribute("aria-expanded", "true");
+  });
+
+  stageContainer.addEventListener("pointerdown", (event) => {
+    if (event.button === 2) return;
+    if (objectContextMenu && !objectContextMenu.hidden
+      && event.target instanceof Node
+      && !objectContextMenu.contains(event.target)) {
+      closeObjectContextMenu();
+    }
+    if (!toolMenu || toolMenu.hidden) return;
+    if (!(event.target instanceof HTMLElement) || !toolMenu.contains(event.target)) {
+      toolMenu.hidden = true;
+      toolMenu.classList.remove("is-context-menu");
+      toolMenu.removeAttribute("style");
+      toolMenuButton?.setAttribute("aria-expanded", "false");
+    }
   });
 
   document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((button) => {
@@ -843,6 +1013,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       selectedNode = null;
       clearArrowHandles();
       clearConnectionPoints();
+      closeObjectContextMenu();
       hoveredConnectionNode = null;
       if (toolMenu) toolMenu.hidden = true;
       toolMenuButton?.setAttribute("aria-expanded", "false");
@@ -890,8 +1061,8 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         y: start.y,
         pointerLength: 12,
         pointerWidth: 12,
-        fill: "#9d3328",
-        stroke: "#9d3328",
+        fill: darkTheme ? "#a8c1b2" : "#3f6654",
+        stroke: darkTheme ? "#a8c1b2" : "#3f6654",
         strokeWidth: 3,
       });
       layer.add(arrowPreview);
@@ -1134,6 +1305,10 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   }
 
   window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeObjectContextMenu();
+    }
+
     if (event.key === "Escape" && arrowPreview) {
       arrowPreview.destroy();
       arrowPreview = null;
@@ -1212,7 +1387,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
           y: position.y,
           width: 120,
           height: 100,
-          content: { shape: activeTool },
+          content: { shape: activeTool, fill: "transparent", color: darkTheme ? "#a8c1b2" : "#3f6654", strokeWidth: 3 },
         });
       }
       return;

@@ -389,6 +389,56 @@ button {
   color: #9d3328;
 }
 
+.app-feedback {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  max-width: calc(100vw - 40px);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(31, 40, 33, 0.18);
+  color: var(--ink);
+}
+
+.app-feedback span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--forest);
+  color: #ffffff;
+  font-size: 0.9rem;
+}
+
+.app-feedback strong {
+  font-size: 0.88rem;
+}
+
+.feedback-enter-active,
+.feedback-leave-active {
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.feedback-enter-from,
+.feedback-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.dark-theme .app-feedback {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+}
+
 .board-canvas-wrap {
   position: relative;
 }
@@ -960,6 +1010,116 @@ body {
   background: #edf3ed;
 }
 
+.object-context-menu {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  height: 44px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 16px 44px rgba(31, 40, 33, 0.18);
+  color: var(--ink);
+}
+
+.object-context-menu[hidden] {
+  display: none;
+}
+
+.object-context-menu-title {
+  margin: 2px 4px 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.object-context-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.object-context-row strong {
+  width: 58px;
+  font-size: 0.78rem;
+}
+
+.object-context-menu button,
+.object-context-menu input,
+.object-context-menu select {
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+}
+
+.object-context-menu button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.object-context-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--line);
+}
+
+.object-context-menu .context-size {
+  min-width: 26px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.object-context-menu button:hover,
+.object-context-menu button.is-active {
+  border-color: var(--forest);
+  background: rgba(63, 102, 84, 0.12);
+}
+
+.object-context-menu input[type="color"] {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 3px;
+}
+
+.object-context-menu input[type="number"] {
+  width: 62px;
+  padding: 4px 6px;
+}
+
+.object-context-menu .context-action {
+  width: 32px;
+  margin: 0;
+  text-align: center;
+}
+
+.object-context-menu .context-danger {
+  color: var(--red);
+}
+
+.dark-theme .object-context-menu {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.34);
+}
+
 .tool-symbol {
   border-radius: 5px;
   background: #f8faf6;
@@ -1172,6 +1332,12 @@ body {
   .board-add-button {
     left: 12px;
     border-radius: 50%;
+  }
+}
+
+@media (pointer: fine) and (min-width: 761px) {
+  .board-add-button {
+    display: none;
   }
 }
 

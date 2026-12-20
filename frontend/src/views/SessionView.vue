@@ -10,7 +10,9 @@ const emit = defineEmits<{ loggedOut: [] }>();
 
 const players = ref<Player[]>([]);
 const sessionMenuOpen = ref(false);
+const feedbackMessage = ref("");
 const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
+let feedbackTimer: number | null = null;
 const fontOptions = [
   { id: "architects", label: "Architects Daughter", family: "Architects Daughter, cursive" },
   { id: "courier", label: "Courier Prime", family: "Courier Prime, Courier New, monospace" },
@@ -48,10 +50,19 @@ function applyTheme(dark: boolean): void {
   setBoardTheme(dark);
 }
 
+function showFeedback(message: string): void {
+  feedbackMessage.value = message;
+  if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
+  feedbackTimer = window.setTimeout(() => {
+    feedbackMessage.value = "";
+    feedbackTimer = null;
+  }, 2400);
+}
+
 async function copyAccessCode(): Promise<void> {
   if (!props.auth.session.access_code) return;
   await navigator.clipboard.writeText(props.auth.session.access_code);
-  window.alert("Código copiado.");
+  showFeedback("Código copiado");
 }
 
 function logout(): void {
@@ -221,6 +232,13 @@ onMounted(async () => {
       </div>
     </header>
 
+    <Transition name="feedback">
+      <div v-if="feedbackMessage" class="app-feedback" role="status" aria-live="polite">
+        <span aria-hidden="true">✓</span>
+        <strong>{{ feedbackMessage }}</strong>
+      </div>
+    </Transition>
+
     <section class="board-section">
       <div class="board-heading">
         <div>
@@ -248,6 +266,7 @@ onMounted(async () => {
           <button type="button" role="menuitem" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
           <button type="button" role="menuitem" data-tool="pan"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
         </div>
+        <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
       </div>
     </section>
   </main>
