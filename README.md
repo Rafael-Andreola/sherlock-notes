@@ -120,6 +120,10 @@ O resultado será publicado em `frontend/dist/` e servido pelo FastAPI.
 ```text
 backend/     Backend FastAPI, configurações e testes
 frontend/    Interface TypeScript e compilação Vite
+  src/models/   Tipos de sessão, participante e quadro
+  src/services/ API HTTP e armazenamento de autenticação
+  src/pages/    Telas de entrada e sessão
+  src/board/    Integração Konva e editor inline de texto
 data/        Banco SQLite e arquivos enviados
 docs/        Arquitetura, features e documento principal
 scripts/     Utilitários de manutenção e documentação

@@ -16,7 +16,7 @@ document.add_heading("Objetivos", level=1)
 document.add_paragraph("Organizar sessões de RPG e investigação em um quadro compartilhado, cadernos privados e painel administrativo.")
 
 document.add_heading("Escopo atual", level=1)
-document.add_paragraph("A Fase 1 estabelece o monólito FastAPI, SQLite local, frontend TypeScript, compilação Vite e documentação inicial. A Fase 2 adiciona sessões, participantes, autenticação, tokens e permissões. A Fase 3 adiciona o quadro persistido com Konva.js, menu contextual, edição inline, seleção por clique, criação por duplo clique e pan por arraste em área vazia.")
+document.add_paragraph("A Fase 1 estabelece o monólito FastAPI, SQLite local, frontend TypeScript, compilação Vite e documentação inicial. A Fase 2 adiciona sessões, participantes, autenticação, tokens e permissões. A Fase 3 adiciona o quadro persistido com Konva.js, menu contextual, edição inline, seleção por clique, criação por duplo clique e pan por arraste em área vazia. O frontend foi organizado em modelos, serviços, páginas e módulo de quadro.")
 
 document.add_heading("Arquitetura", level=1)
 document.add_paragraph("O computador do mestre executa um único processo FastAPI. Navegadores acessam HTTP e futuras conexões WebSocket na rede local. SQLite e arquivos locais ficam no host.")

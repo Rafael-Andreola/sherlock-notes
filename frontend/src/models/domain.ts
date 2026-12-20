@@ -1,0 +1,45 @@
+export interface Session {
+  id: string;
+  name: string;
+  status: string;
+  access_code?: string;
+}
+
+export interface Player {
+  id: string;
+  display_name: string;
+  role: "master" | "player";
+  last_seen_at: string | null;
+}
+
+export interface AuthData {
+  token: string;
+  expires_at: string;
+  session: Session;
+  player: Player;
+}
+
+export interface BoardElement {
+  id: string;
+  board_id: string;
+  evidence_id: string | null;
+  type: "text" | "image" | "document" | "arrow" | "shape" | "drawing";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  z_index: number;
+  content: Record<string, unknown>;
+  version: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Board {
+  id: string;
+  session_id: string;
+  name: string;
+  elements: BoardElement[];
+}
