@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import initialize_database
+from app.modules.sessions.routes import router as sessions_router
+from app.modules.boards.routes import router as boards_router
 
 
 @asynccontextmanager
@@ -16,12 +18,14 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+app.include_router(sessions_router)
+app.include_router(boards_router)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["GET", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 

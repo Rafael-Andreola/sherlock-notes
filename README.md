@@ -4,7 +4,7 @@ Aplicação local para RPG de mesa e jogos de investigação. O computador do me
 
 ## Estado atual
 
-Fase 1 concluída: fundação do projeto.
+Fases 1 e 2 concluídas: fundação e gerenciamento de sessões.
 
 Implementado:
 
@@ -16,16 +16,20 @@ Implementado:
 - Estrutura inicial de documentação.
 - Testes HTTP iniciais.
 - Documento consolidado em `docs/InvestigationApp.docx`.
+- Criação e encerramento de sessões.
+- Entrada de participantes por código de acesso.
+- Login e tokens Bearer com expiração.
+- Permissões mestre/jogador no backend.
+- Listagem e remoção de participantes pelo mestre.
+- Interface inicial para criar sessão, entrar e gerenciar participantes.
 
 Ainda não implementado:
 
-- Sessões e participantes.
-- Quadro de investigação e Konva.js.
-- Evidências.
+- Quadro visual com Konva.js.
+- Evidências ocultas e reveladas.
 - Cadernos privados.
-- WebSockets.
+- WebSockets em tempo real.
 - IndexedDB e sincronização offline.
-- Autenticação e painel do mestre.
 
 ## Tecnologias
 
@@ -72,6 +76,16 @@ A aplicação ficará disponível em:
 - `http://localhost:8000`
 - `http://<IP-DO-HOST>:8000` para dispositivos na rede local.
 
+## APIs da Fase 2
+
+- `POST /api/sessions`: cria sessão e mestre.
+- `POST /api/sessions/join`: entra em uma sessão.
+- `POST /api/auth/login`: autentica participante.
+- `POST /api/auth/logout`: encerra autenticação local.
+- `GET /api/sessions/{session_id}/players`: lista participantes como mestre.
+- `DELETE /api/sessions/{session_id}/players/{player_id}`: remove participante.
+- `POST /api/sessions/{session_id}/close`: encerra sessão como mestre.
+
 ## Testes
 
 ```powershell
@@ -107,6 +121,7 @@ tools/       Ferramentas portáteis locais
 - [Arquitetura](docs/architecture/overview.md)
 - [Configuração](docs/development/setup.md)
 - [Feature de fundação](docs/features/foundation/README.md)
+- [Gerenciamento de sessões](docs/features/session-management/README.md)
 - [Documento principal](docs/InvestigationApp.docx)
 
 ## Dados locais
@@ -116,8 +131,9 @@ tools/       Ferramentas portáteis locais
 
 Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos persistentes locais são ignorados pelo Git. Mantenha esses itens fora de commits e backups devem ser realizados por fluxo específico da aplicação.
 
-## Limitações da Fase 1
+## Limitações atuais
 
-- HTTP local pode limitar recursos PWA e HTTPS será necessário avaliar posteriormente.
 - O servidor deve permanecer executando no computador do mestre.
-- Não há autenticação ou controle de permissões nesta fase.
+- A Fase 2 não inclui WebSockets ou presença em tempo real.
+- O quadro e os cadernos ainda não estão implementados.
+- HTTP local pode limitar recursos PWA; HTTPS continua pendente de avaliação.

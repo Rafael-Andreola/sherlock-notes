@@ -16,7 +16,7 @@ document.add_heading("Objetivos", level=1)
 document.add_paragraph("Organizar sessões de RPG e investigação em um quadro compartilhado, cadernos privados e painel administrativo.")
 
 document.add_heading("Escopo atual", level=1)
-document.add_paragraph("A Fase 1 estabelece o monólito FastAPI, SQLite local, frontend TypeScript, compilação Vite e documentação inicial.")
+document.add_paragraph("A Fase 1 estabelece o monólito FastAPI, SQLite local, frontend TypeScript, compilação Vite e documentação inicial. A Fase 2 adiciona sessões, participantes, autenticação, tokens e permissões mestre/jogador.")
 
 document.add_heading("Arquitetura", level=1)
 document.add_paragraph("O computador do mestre executa um único processo FastAPI. Navegadores acessam HTTP e futuras conexões WebSocket na rede local. SQLite e arquivos locais ficam no host.")
@@ -26,7 +26,7 @@ for item in ["Python", "FastAPI", "SQLite", "HTML", "CSS", "TypeScript", "Vite",
     document.add_paragraph(item, style="List Bullet")
 
 document.add_heading("Estado da implementação", level=1)
-document.add_paragraph("Fase 1: fundação implementada. Sessões, participantes, quadro, evidências, cadernos e sincronização serão implementados nas fases seguintes.")
+document.add_paragraph("Fases 1 e 2 implementadas. Quadro, evidências, cadernos e sincronização serão implementados nas fases seguintes.")
 
 document.add_heading("Limitações conhecidas", level=1)
 document.add_paragraph("HTTP local pode limitar recursos PWA. HTTPS com certificado local deverá ser avaliado antes da implementação de PWA.")

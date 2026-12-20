@@ -55,3 +55,141 @@ h1 {
   padding-top: 16px;
   border-top: 1px solid #d2d7ce;
 }
+
+.entry-layout {
+  width: min(960px, 100%);
+}
+
+.brand-block {
+  margin-bottom: 20px;
+}
+
+.brand-block p:last-child {
+  color: #5d665a;
+}
+
+.entry-actions,
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.session-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.panel {
+  border: 1px solid #aeb7aa;
+  background: #f7f8f4;
+  padding: 20px;
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #afb7a9;
+  background: #fff;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+button {
+  min-height: 42px;
+  border: 1px solid #1d2520;
+  background: #1d2520;
+  color: #fff;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.secondary-button {
+  background: transparent;
+  color: #1d2520;
+}
+
+.danger-button {
+  width: 100%;
+  border-color: #9d3328;
+  background: #9d3328;
+}
+
+.error {
+  margin: 16px 0 0;
+  border-left: 4px solid #9d3328;
+  background: #f7f0ed;
+  padding: 12px 14px;
+}
+
+.dashboard {
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1100px;
+  margin: 0 auto 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #aeb7aa;
+}
+
+.topbar h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.session-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.participant-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.participant-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #d2d7ce;
+  padding: 10px 0;
+}
+
+.participant-list span {
+  color: #6b7468;
+}
+
+@media (max-width: 760px) {
+  .entry-actions,
+  .session-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    align-items: flex-start;
+  }
+}

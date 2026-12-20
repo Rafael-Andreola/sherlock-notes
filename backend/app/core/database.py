@@ -21,6 +21,94 @@ def initialize_database() -> None:
             """
         )
 
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                access_code_hash TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('active', 'closed')),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS players (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                role TEXT NOT NULL CHECK (role IN ('master', 'player')),
+                credential_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_seen_at TEXT,
+                FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE,
+                UNIQUE(session_id, display_name)
+            )
+            """
+        )
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS auth_tokens (
+                token_hash TEXT PRIMARY KEY,
+                player_id TEXT NOT NULL,
+                session_id TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE,
+                FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS investigation_boards (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS board_elements (
+                id TEXT PRIMARY KEY,
+                board_id TEXT NOT NULL,
+                evidence_id TEXT,
+                type TEXT NOT NULL CHECK (type IN ('text', 'image', 'document', 'arrow', 'shape', 'drawing')),
+                x REAL NOT NULL,
+                y REAL NOT NULL,
+                width REAL NOT NULL,
+                height REAL NOT NULL,
+                rotation REAL NOT NULL DEFAULT 0,
+                z_index INTEGER NOT NULL DEFAULT 0,
+                content_json TEXT NOT NULL,
+                version INTEGER NOT NULL DEFAULT 1,
+                created_by TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (board_id) REFERENCES investigation_boards(id) ON DELETE CASCADE,
+                FOREIGN KEY (created_by) REFERENCES players(id)
+            )
+            """
+        )
+
+        connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version) VALUES ('002_sessions_players')"
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO schema_migrations (version) VALUES ('003_investigation_board')"
+        )
+        connection.commit()
+
 
 @contextmanager
 def database_connection() -> Iterator[sqlite3.Connection]:
