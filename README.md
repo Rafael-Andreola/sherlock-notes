@@ -4,7 +4,7 @@ Aplicação local para RPG de mesa e jogos de investigação. O computador do me
 
 ## Estado atual
 
-Fases 1 e 2 concluídas: fundação e gerenciamento de sessões.
+Fases 1, 2 e 3 concluídas: fundação, sessões e quadro de investigação.
 
 Implementado:
 
@@ -22,10 +22,20 @@ Implementado:
 - Permissões mestre/jogador no backend.
 - Listagem e remoção de participantes pelo mestre.
 - Interface inicial para criar sessão, entrar e gerenciar participantes.
+- Quadro Konva.js com texto, retângulo, círculo, seta e desenho livre.
+- Movimentação, seleção, transformação, zoom e pan.
+- Textos editados em editor inline responsivo, sem caixas nativas do navegador.
+- Menu contextual de ferramentas acionado por botão no quadro.
+- Coordenadas relativas ao plano do Konva, corretas durante zoom e pan.
+- Um clique seleciona um objeto.
+- Dois cliques em área vazia criam o objeto da ferramenta selecionada.
+- Arrastar área vazia move a visão do quadro sem alterar objetos.
+- Layout amplo de superfície infinita, com controles compactos inspirados em Miro.
+- Persistência HTTP dos elementos no SQLite.
+- Detecção de conflito por versão de elemento.
 
 Ainda não implementado:
 
-- Quadro visual com Konva.js.
 - Evidências ocultas e reveladas.
 - Cadernos privados.
 - WebSockets em tempo real.
@@ -37,6 +47,7 @@ Ainda não implementado:
 - SQLite.
 - HTML, CSS e TypeScript.
 - Vite.
+- Konva.js.
 - Uvicorn.
 - pytest.
 
@@ -122,6 +133,7 @@ tools/       Ferramentas portáteis locais
 - [Configuração](docs/development/setup.md)
 - [Feature de fundação](docs/features/foundation/README.md)
 - [Gerenciamento de sessões](docs/features/session-management/README.md)
+- [Quadro de investigação](docs/features/investigation-board/README.md)
 - [Documento principal](docs/InvestigationApp.docx)
 
 ## Dados locais
@@ -135,5 +147,6 @@ Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos pers
 
 - O servidor deve permanecer executando no computador do mestre.
 - A Fase 2 não inclui WebSockets ou presença em tempo real.
-- O quadro e os cadernos ainda não estão implementados.
+- Os cadernos privados ainda não estão implementados.
+- Alterações do quadro não chegam por WebSocket nesta fase.
 - HTTP local pode limitar recursos PWA; HTTPS continua pendente de avaliação.

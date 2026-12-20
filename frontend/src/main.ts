@@ -64,6 +64,54 @@ function saveAuth(auth: AuthData): void {
   localStorage.setItem(storageKey, JSON.stringify(auth));
 }
 
+function openTextEditor(
+  initialText: string,
+  position: { x: number; y: number },
+  onSave: (text: string) => void,
+): void {
+  document.querySelector(".inline-text-editor")?.remove();
+  const container = document.querySelector<HTMLDivElement>("#board-stage")?.parentElement;
+  if (!container) return;
+
+  const editor = document.createElement("div");
+  editor.className = "inline-text-editor";
+  editor.innerHTML = `
+    <textarea aria-label="Texto do elemento" maxlength="500"></textarea>
+    <div class="inline-editor-actions">
+      <button type="button" data-editor-action="cancel">Cancelar</button>
+      <button type="button" data-editor-action="save">Adicionar</button>
+    </div>
+  `;
+
+  const maxLeft = Math.max(8, container.clientWidth - 276);
+  const maxTop = Math.max(8, container.clientHeight - 150);
+  editor.style.left = `${Math.min(Math.max(8, position.x), maxLeft)}px`;
+  editor.style.top = `${Math.min(Math.max(8, position.y), maxTop)}px`;
+  container.append(editor);
+
+  const textarea = editor.querySelector<HTMLTextAreaElement>("textarea");
+  if (textarea) {
+    textarea.value = initialText;
+    textarea.focus();
+    textarea.select();
+  }
+
+  const close = (): void => editor.remove();
+  editor.querySelector("[data-editor-action='cancel']")?.addEventListener("click", close);
+  editor.querySelector("[data-editor-action='save']")?.addEventListener("click", () => {
+    const text = textarea?.value ?? "";
+    close();
+    onSave(text);
+  });
+  textarea?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") close();
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      close();
+      onSave(textarea.value);
+    }
+  });
+}
+
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...options,
@@ -181,14 +229,18 @@ async function renderSession(): Promise<void> {
   app!.innerHTML = `
     <main class="dashboard">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">${auth.player.role === "master" ? "Painel do mestre" : "Jogador conectado"}</p>
+        <div class="topbar-title">
+          <p class="eyebrow">${auth.player.role === "master" ? "Mestre" : "Jogador"}</p>
           <h1>${auth.session.name}</h1>
         </div>
-        <button id="logout-button" class="secondary-button">Sair</button>
+        <div class="topbar-actions">
+          ${auth.session.access_code ? `<span class="access-code">Código ${auth.session.access_code}</span>` : ""}
+          ${auth.player.role === "master" ? `<button id="close-button" class="quiet-button">Encerrar</button>` : ""}
+          <button id="logout-button" class="secondary-button">Sair</button>
+        </div>
       </header>
 
-      <section class="session-grid">
+      <section class="session-grid" hidden>
         <article class="panel">
           <p class="eyebrow">Participante</p>
           <h2>${auth.player.display_name}</h2>
@@ -213,17 +265,29 @@ async function renderSession(): Promise<void> {
       </section>
 
       <section class="board-section">
-        <div class="board-toolbar" aria-label="Ferramentas do quadro">
-          <button type="button" data-tool="select">Selecionar</button>
-          <button type="button" data-tool="text">Texto</button>
-          <button type="button" data-tool="rect">Retângulo</button>
-          <button type="button" data-tool="circle">Círculo</button>
-          <button type="button" data-tool="arrow">Seta</button>
-          <button type="button" data-tool="drawing">Desenho</button>
-          <button type="button" data-tool="pan">Mover quadro</button>
-          <button type="button" id="delete-element" class="danger-button">Excluir</button>
+        <div class="board-heading">
+          <div>
+            <p class="eyebrow">Quadro compartilhado</p>
+            <h2>Investigação em andamento</h2>
+          </div>
+          <button type="button" id="delete-element" class="icon-action" aria-label="Excluir elemento selecionado">Excluir</button>
         </div>
-        <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
+        <div class="board-canvas-wrap">
+          <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
+          <button type="button" id="tool-menu-button" class="board-add-button" aria-expanded="false" aria-controls="tool-menu">
+            <span aria-hidden="true">+</span>
+            <span>Adicionar</span>
+          </button>
+          <div id="tool-menu" class="tool-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span></button>
+            <button type="button" role="menuitem" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span></button>
+            <button type="button" role="menuitem" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span></button>
+            <button type="button" role="menuitem" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span></button>
+            <button type="button" role="menuitem" data-tool="arrow"><span class="tool-symbol">→</span><span>Seta</span></button>
+            <button type="button" role="menuitem" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
+            <button type="button" role="menuitem" data-tool="pan"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
+          </div>
+        </div>
       </section>
     </main>
   `;
@@ -267,7 +331,7 @@ async function initializeBoard(auth: AuthData): Promise<void> {
   const stage = new Konva.Stage({
     container: stageContainer,
     width: stageContainer.clientWidth,
-    height: 620,
+    height: stageContainer.clientHeight,
     draggable: false,
   });
   const layer = new Konva.Layer();
@@ -283,11 +347,16 @@ async function initializeBoard(auth: AuthData): Promise<void> {
   let activeTool = "select";
   let selectedNode: Konva.Node | null = null;
   let drawingLine: Konva.Line | null = null;
+  let panStart: { screenX: number; screenY: number; stageX: number; stageY: number } | null = null;
 
   const headers = { Authorization: `Bearer ${auth.token}` };
 
+  function getCanvasPosition(): { x: number; y: number } | null {
+    const position = stage.getRelativePointerPosition();
+    return position ? { x: position.x, y: position.y } : null;
+  }
+
   function selectNode(node: Konva.Node): void {
-    if (activeTool !== "select") return;
     selectedNode = node;
     transformer.nodes([node]);
     layer.draw();
@@ -325,6 +394,10 @@ async function initializeBoard(auth: AuthData): Promise<void> {
     if (element.type === "text") {
       node = new Konva.Text({
         text: String(element.content.text ?? "Texto"),
+        width: element.width,
+        height: element.height,
+        wrap: "word",
+        padding: 8,
         fontSize: Number(element.content.fontSize ?? 18),
         fill: "#1d2520",
       });
@@ -387,9 +460,26 @@ async function initializeBoard(auth: AuthData): Promise<void> {
       element.rotation = node.rotation();
       element.width = Math.max(1, element.width * scaleX);
       element.height = Math.max(1, element.height * scaleY);
+
+      if (node instanceof Konva.Text) {
+        node.width(element.width);
+        node.height(element.height);
+      } else if (node instanceof Konva.Arrow) {
+        node.points([0, 0, element.width, element.height]);
+      } else if (node instanceof Konva.Circle) {
+        node.radius(Math.max(12, Math.max(element.width, element.height) / 2));
+      } else if (node instanceof Konva.Line) {
+        const points = node.points();
+        node.points(points.map((value, index) => index % 2 === 0 ? value * scaleX : value * scaleY));
+      } else if (node instanceof Konva.Rect) {
+        node.width(element.width);
+        node.height(element.height);
+      }
+
       node.scaleX(1);
       node.scaleY(1);
       void persistElement(element);
+      layer.draw();
     });
 
     layer.add(node);
@@ -432,12 +522,27 @@ async function initializeBoard(auth: AuthData): Promise<void> {
     layer.draw();
   }
 
+  const toolMenuButton = document.querySelector<HTMLButtonElement>("#tool-menu-button");
+  const toolMenu = document.querySelector<HTMLDivElement>("#tool-menu");
+
+  toolMenuButton?.addEventListener("click", () => {
+    if (!toolMenu) return;
+    const willOpen = toolMenu.hidden;
+    toolMenu.hidden = !willOpen;
+    toolMenuButton.setAttribute("aria-expanded", String(willOpen));
+  });
+
   document.querySelectorAll<HTMLButtonElement>("[data-tool]").forEach((button) => {
     button.addEventListener("click", () => {
       activeTool = button.dataset.tool ?? "select";
       stage.draggable(activeTool === "pan");
       transformer.nodes([]);
       selectedNode = null;
+      if (toolMenu) toolMenu.hidden = true;
+      toolMenuButton?.setAttribute("aria-expanded", "false");
+      document.querySelectorAll<HTMLElement>(".tool-menu [data-tool]").forEach((item) => {
+        item.classList.toggle("is-active", item === button);
+      });
       layer.draw();
     });
   });
@@ -462,22 +567,14 @@ async function initializeBoard(auth: AuthData): Promise<void> {
   });
 
   stage.on("mousedown touchstart", (event) => {
-    if (activeTool === "select" && event.target === stage) {
-      transformer.nodes([]);
-      selectedNode = null;
-      layer.draw();
-      return;
-    }
+    if (event.target !== stage) return;
 
-    const position = stage.getPointerPosition();
-    if (!position || activeTool === "pan" || activeTool === "select") return;
+    transformer.nodes([]);
+    selectedNode = null;
 
-    if (activeTool === "text") {
-      const text = window.prompt("Texto da nota", "Nova nota");
-      if (text) {
-        void createElement({ type: "text", x: position.x, y: position.y, width: 160, height: 40, content: { text, fontSize: 18 } });
-      }
-    } else if (activeTool === "drawing") {
+    if (activeTool === "drawing") {
+      const position = getCanvasPosition();
+      if (!position) return;
       drawingLine = new Konva.Line({
         points: [position.x, position.y],
         stroke: "#1d2520",
@@ -486,18 +583,43 @@ async function initializeBoard(auth: AuthData): Promise<void> {
         lineJoin: "round",
       });
       layer.add(drawingLine);
+      return;
     }
+
+    const screenPosition = stage.getPointerPosition();
+    if (!screenPosition) return;
+    panStart = {
+      screenX: screenPosition.x,
+      screenY: screenPosition.y,
+      stageX: stage.x(),
+      stageY: stage.y(),
+    };
+    stageContainer.classList.add("is-panning");
   });
 
   stage.on("mousemove touchmove", () => {
-    if (!drawingLine) return;
+    if (drawingLine) {
+      const position = getCanvasPosition();
+      if (!position) return;
+      drawingLine.points(drawingLine.points().concat([position.x, position.y]));
+      layer.batchDraw();
+      return;
+    }
+
+    if (!panStart) return;
     const position = stage.getPointerPosition();
     if (!position) return;
-    drawingLine.points(drawingLine.points().concat([position.x, position.y]));
-    layer.batchDraw();
+    stage.position({
+      x: panStart.stageX + position.x - panStart.screenX,
+      y: panStart.stageY + position.y - panStart.screenY,
+    });
+    stage.batchDraw();
   });
 
   stage.on("mouseup touchend", () => {
+    panStart = null;
+    stageContainer.classList.remove("is-panning");
+
     if (!drawingLine) return;
     const points = drawingLine.points();
     const xs = points.filter((_, index) => index % 2 === 0);
@@ -533,40 +655,62 @@ async function initializeBoard(auth: AuthData): Promise<void> {
   });
 
   stage.on("dblclick dbltap", (event) => {
+    if (event.target === stage) {
+      const position = getCanvasPosition();
+      const screenPosition = stage.getPointerPosition();
+      if (!position || !screenPosition || activeTool === "select" || activeTool === "pan") return;
+
+      if (activeTool === "text") {
+        openTextEditor("", screenPosition, (text) => {
+          if (!text.trim()) return;
+          void createElement({
+            type: "text",
+            x: position.x,
+            y: position.y,
+            width: 220,
+            height: 72,
+            content: { text: text.trim(), fontSize: 18 },
+          });
+        });
+        return;
+      }
+
+      if (activeTool === "rect" || activeTool === "circle" || activeTool === "arrow") {
+        void createElement({
+          type: activeTool === "arrow" ? "arrow" : "shape",
+          x: position.x,
+          y: position.y,
+          width: activeTool === "arrow" ? 160 : 120,
+          height: activeTool === "arrow" ? 80 : 100,
+          content: { shape: activeTool },
+        });
+      }
+      return;
+    }
+
     if (activeTool !== "select") return;
-    const position = stage.getPointerPosition();
-    if (!position) return;
 
     if (event.target instanceof Konva.Text) {
       const elementId = event.target.name();
       const element = renderedElements.get(elementId);
       if (!element) return;
-      const text = window.prompt("Editar texto", String(element.content.text ?? ""));
-      if (text === null) return;
-      element.content = { ...element.content, text };
-      event.target.text(text);
-      void persistElement(element);
-      layer.draw();
-    }
-  });
-
-  stage.on("click tap", () => {
-    if (activeTool === "rect" || activeTool === "circle" || activeTool === "arrow") {
-      const position = stage.getPointerPosition();
-      if (!position) return;
-      void createElement({
-        type: activeTool === "arrow" ? "arrow" : "shape",
-        x: position.x,
-        y: position.y,
-        width: activeTool === "arrow" ? 160 : 120,
-        height: activeTool === "arrow" ? 80 : 100,
-        content: { shape: activeTool },
+      const pointer = stage.getPointerPosition();
+      if (!pointer) return;
+      openTextEditor(String(element.content.text ?? ""), pointer, (text) => {
+        if (!text.trim()) return;
+        element.content = { ...element.content, text: text.trim() };
+        if (event.target instanceof Konva.Text) {
+          event.target.text(text.trim());
+        }
+        void persistElement(element);
+        layer.draw();
       });
     }
   });
 
   window.addEventListener("resize", () => {
     stage.width(stageContainer.clientWidth);
+    stage.height(stageContainer.clientHeight);
   });
 
   layer.draw();
