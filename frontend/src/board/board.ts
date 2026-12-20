@@ -2,6 +2,7 @@ import Konva from "konva";
 import type { AuthData, Board, BoardElement } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { openTextEditor } from "./text-editor";
+import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
 export async function initializeBoard(auth: AuthData): Promise<void> {
   const stageContainer = document.querySelector<HTMLDivElement>("#board-stage");
@@ -267,6 +268,38 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     layer.draw();
   }
 
+  function estimateTextSize(text: string, width = 220, fontSize = 18): { width: number; height: number } {
+    text = markdownToPlainText(text);
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) return { width, height: Math.max(72, text.split("\n").length * (fontSize * 1.25 + 8)) };
+
+    context.font = `${fontSize}px Aptos, Segoe UI, sans-serif`;
+    const lines = text.split("\n").flatMap((paragraph) => {
+      if (!paragraph) return [""];
+      const words = paragraph.split(/\s+/);
+      const paragraphLines: string[] = [];
+      let currentLine = "";
+
+      words.forEach((word) => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (context.measureText(testLine).width <= width - 16) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) paragraphLines.push(currentLine);
+          currentLine = word;
+        }
+      });
+      if (currentLine) paragraphLines.push(currentLine);
+      return paragraphLines;
+    });
+
+    return {
+      width,
+      height: Math.max(72, lines.length * (fontSize * 1.25) + 16),
+    };
+  }
+
   function getCanvasPosition(): { x: number; y: number } | null {
     const position = stage.getRelativePointerPosition();
     return position ? { x: position.x, y: position.y } : null;
@@ -362,15 +395,36 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       };
       imageElement.src = String(element.content.src ?? "");
     } else if (element.type === "text") {
-      node = new Konva.Text({
-        text: String(element.content.text ?? "Texto"),
-        width: element.width,
-        height: element.height,
-        wrap: "word",
-        padding: 8,
-        fontSize: Number(element.content.fontSize ?? 18),
-        fill: "#1d2520",
+      const markdownText = String(element.content.text ?? "Texto");
+      const baseFontSize = Number(element.content.fontSize ?? 18);
+      const group = new Konva.Group();
+      let cursorY = 4;
+
+      parseMarkdown(markdownText).forEach((line) => {
+        const isHeading = line.kind === "heading";
+        const fontSize = isHeading ? baseFontSize * 1.55 : baseFontSize;
+        let cursorX = 8;
+
+        line.segments.forEach((segment) => {
+          const textNode = new Konva.Text({
+            x: cursorX,
+            y: cursorY,
+            text: segment.text,
+            fontSize,
+            fontStyle: segment.bold || isHeading ? "bold" : segment.italic ? "italic" : "normal",
+            fontFamily: "Aptos, Segoe UI, sans-serif",
+            fill: "#1d2520",
+          });
+          group.add(textNode);
+          cursorX += textNode.width();
+        });
+
+        cursorY += fontSize * 1.35;
       });
+
+      group.width(element.width);
+      group.height(Math.max(element.height, cursorY));
+      node = group as unknown as Konva.Shape;
     } else if (element.type === "arrow") {
       const signX = element.content.sign_x === -1 ? -1 : 1;
       const signY = element.content.sign_y === -1 ? -1 : 1;
@@ -1106,7 +1160,8 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       if (activeTool === "text") {
         openTextEditor("", screenPosition, (text) => {
           if (!text.trim()) return;
-          void createElement({ type: "text", x: position.x, y: position.y, width: 220, height: 72, content: { text: text.trim(), fontSize: 18 } });
+          const size = estimateTextSize(text.trim(), 220, 18);
+          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), fontSize: 18 } });
         });
         return;
       }
@@ -1125,8 +1180,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     }
 
     if (activeTool !== "select") return;
-    if (event.target instanceof Konva.Text) {
-      const elementId = event.target.name();
+    const targetElement = event.target.findAncestor((ancestor: Konva.Node) => Boolean(ancestor.name()), true) ?? event.target;
+    if (event.target instanceof Konva.Text || event.target instanceof Konva.Group) {
+      const elementId = targetElement.name() || event.target.name();
       const element = renderedElements.get(elementId);
       if (!element) return;
       const pointer = stage.getPointerPosition();
@@ -1136,8 +1192,19 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         if (text.trim() === String(element.content.text ?? "").trim()) return;
         const before = cloneElement(element);
         element.content = { ...element.content, text: text.trim() };
+        const fontSize = Number(element.content.fontSize ?? 18);
+        const size = estimateTextSize(text.trim(), element.width, fontSize);
+        element.height = size.height;
         if (event.target instanceof Konva.Text) {
           event.target.text(text.trim());
+          event.target.height(size.height);
+        } else if (event.target instanceof Konva.Group) {
+          const existingNode = renderedNodes.get(element.id);
+          if (existingNode) {
+            existingNode.destroy();
+            const replacement = renderElement(element);
+            renderedNodes.set(element.id, replacement);
+          }
         }
         pushUndo({ kind: "update", before, elementId: element.id });
         void persistElement(element);
