@@ -28,7 +28,9 @@ Implementado:
 - Textos editados em editor inline responsivo, sem caixas nativas do navegador.
 - Menu contextual de ferramentas acionado por botão no quadro.
 - Coordenadas relativas ao plano do Konva, corretas durante zoom e pan.
-- Setas podem ser arrastadas entre objetos e atualizam a ligação ao mover os objetos.
+- Setas podem ser arrastadas entre objetos, dão snap nas bordas e permanecem ligadas ao mover os objetos.
+- Cada ponta de uma seta selecionada pode ser arrastada para mudar a direção ou recoligar a outro objeto.
+- Ao passar o mouse sobre caixas, imagens, textos e desenhos, aparecem bolinhas nas quatro bordas para iniciar setas por arraste.
 - Desenhos livres podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` desfaz a última criação, exclusão, movimento, transformação ou edição.
 - Imagens podem ser inseridas no board com `Ctrl+V` a partir da área de transferência.

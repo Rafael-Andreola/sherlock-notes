@@ -191,6 +191,7 @@ O painel administrativo deve permitir:
 -   Selecionar a sessão atual pelo menu superior e renomeá-la.
 -   Ver participantes conectados e desconectados.
 -   Gerenciar jogadores e permissões.
+-   Conectar elementos do quadro por setas com snap às bordas e recoligação das extremidades.
 -   Administrar evidências.
 -   Revelar e ocultar informações.
 -   Visualizar cadernos individuais.

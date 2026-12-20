@@ -36,10 +36,19 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   let drawingLine: Konva.Line | null = null;
   let arrowStart: { x: number; y: number; id: string | null } | null = null;
   let arrowPreview: Konva.Arrow | null = null;
+  let arrowHandles: Konva.Group | null = null;
+  let snapIndicator: Konva.Circle | null = null;
+  let connectionPoints: Konva.Group | null = null;
+  let connectionPointsElementId: string | null = null;
+  let hoveredConnectionNode: Konva.Node | null = null;
   let panStart: { screenX: number; screenY: number; stageX: number; stageY: number } | null = null;
   const headers = { Authorization: `Bearer ${auth.token}` };
   const renderedElements = new Map<string, BoardElement>();
   const renderedNodes = new Map<string, Konva.Node>();
+  let boardClipboard: BoardElement[] = [];
+  let boardPasteOffset = 24;
+  const persistenceQueues = new Map<string, Promise<void>>();
+  const pendingPersistence = new Map<string, BoardElement>();
 
   type UndoAction =
     | { kind: "create"; elementId: string }
@@ -65,6 +74,163 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
   }
 
+  function getBoundaryPoint(node: Konva.Node, toward: { x: number; y: number }): { x: number; y: number } {
+    const rect = node.getClientRect({ relativeTo: layer });
+    const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    const dx = toward.x - center.x;
+    const dy = toward.y - center.y;
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return { x: dx >= 0 ? rect.x + rect.width : rect.x, y: center.y };
+    }
+    return { x: center.x, y: dy >= 0 ? rect.y + rect.height : rect.y };
+  }
+
+  function getArrowEndpoint(node: Konva.Node, opposite: { x: number; y: number }): { x: number; y: number } {
+    return getBoundaryPoint(node, opposite);
+  }
+
+  function findSnapTarget(position: { x: number; y: number }, excludedId?: string): { id: string; point: { x: number; y: number } } | null {
+    const threshold = 28 / stage.scaleX();
+    const candidatesFound: Array<{ id: string; point: { x: number; y: number }; distance: number }> = [];
+
+    renderedNodes.forEach((node, id) => {
+      if (id === excludedId) return;
+      const element = renderedElements.get(id);
+      if (!element || element.type === "arrow") return;
+
+      const rect = node.getClientRect({ relativeTo: layer });
+      const candidates = [
+        { x: rect.x, y: rect.y + rect.height / 2 },
+        { x: rect.x + rect.width, y: rect.y + rect.height / 2 },
+        { x: rect.x + rect.width / 2, y: rect.y },
+        { x: rect.x + rect.width / 2, y: rect.y + rect.height },
+        { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
+      ];
+
+      candidates.forEach((point) => {
+        const distance = Math.hypot(point.x - position.x, point.y - position.y);
+        if (distance <= threshold) {
+          candidatesFound.push({ id, point, distance });
+        }
+      });
+    });
+
+    candidatesFound.sort((left, right) => left.distance - right.distance);
+    const nearest = candidatesFound[0];
+    return nearest ? { id: nearest.id, point: nearest.point } : null;
+  }
+
+  function normalizeArrowGeometry(element: BoardElement, start: { x: number; y: number }, end: { x: number; y: number }): void {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    element.x = dx >= 0 ? start.x : end.x;
+    element.y = dy >= 0 ? start.y : end.y;
+    element.width = Math.max(1, Math.abs(dx));
+    element.height = Math.max(1, Math.abs(dy));
+    element.content = {
+      ...element.content,
+      sign_x: dx >= 0 ? 1 : -1,
+      sign_y: dy >= 0 ? 1 : -1,
+    };
+  }
+
+  function clearArrowHandles(): void {
+    arrowHandles?.destroy();
+    arrowHandles = null;
+  }
+
+  function clearConnectionPoints(): void {
+    connectionPoints?.destroy();
+    connectionPoints = null;
+    connectionPointsElementId = null;
+  }
+
+  function refreshHoveredConnectionPoints(): void {
+    if (!hoveredConnectionNode) return;
+    const element = renderedElements.get(hoveredConnectionNode.name());
+    if (!element) {
+      hoveredConnectionNode = null;
+      clearConnectionPoints();
+      return;
+    }
+    showConnectionPoints(element, hoveredConnectionNode);
+  }
+
+  function showConnectionPoints(element: BoardElement, node: Konva.Node): void {
+    if (element.type === "arrow") return;
+
+    hoveredConnectionNode = node;
+    if (connectionPoints && connectionPointsElementId !== element.id) {
+      clearConnectionPoints();
+    }
+    const rect = node.getClientRect({ relativeTo: layer });
+    const points = [
+      { x: rect.x, y: rect.y + rect.height / 2 },
+      { x: rect.x + rect.width, y: rect.y + rect.height / 2 },
+      { x: rect.x + rect.width / 2, y: rect.y },
+      { x: rect.x + rect.width / 2, y: rect.y + rect.height },
+    ];
+
+    if (connectionPoints) {
+      connectionPoints.getChildren().forEach((dot, index) => {
+        dot.position(points[index] ?? points[0]);
+        dot.scale({ x: 1, y: 1 });
+      });
+      layer.draw();
+      return;
+    }
+
+    connectionPoints = new Konva.Group({ listening: true });
+    connectionPointsElementId = element.id;
+
+    points.forEach((point) => {
+      const dot = new Konva.Circle({
+        x: point.x,
+        y: point.y,
+        radius: 7 / stage.scaleX(),
+        fill: "#ffffff",
+        stroke: "#9d3328",
+        strokeWidth: 2 / stage.scaleX(),
+        name: "connection-point",
+        listening: true,
+      });
+
+      dot.on("mouseenter", () => {
+        stageContainer?.classList.add("is-connecting");
+        dot.scale({ x: 1.25, y: 1.25 });
+        layer.draw();
+      });
+      dot.on("mouseleave", () => {
+        stageContainer?.classList.remove("is-connecting");
+        dot.scale({ x: 1, y: 1 });
+        layer.draw();
+      });
+      dot.on("mousedown touchstart", (event) => {
+        event.cancelBubble = true;
+        clearConnectionPoints();
+        arrowStart = { x: point.x, y: point.y, id: element.id };
+        arrowPreview = new Konva.Arrow({
+          points: [0, 0, 0, 0],
+          x: point.x,
+          y: point.y,
+          pointerLength: 12,
+          pointerWidth: 12,
+          fill: "#9d3328",
+          stroke: "#9d3328",
+          strokeWidth: 3,
+        });
+        layer.add(arrowPreview);
+        layer.draw();
+      });
+
+      connectionPoints?.add(dot);
+    });
+
+    layer.add(connectionPoints);
+    layer.draw();
+  }
+
   async function deleteSelectedElement(): Promise<void> {
     if (!selectedNode) return;
 
@@ -72,9 +238,25 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     const element = renderedElements.get(elementId);
     if (!element) return;
 
+    if (hoveredConnectionNode === selectedNode) {
+      hoveredConnectionNode = null;
+      clearConnectionPoints();
+    }
+
+    const linkedArrowIds = Array.from(renderedElements.values())
+      .filter((candidate) => candidate.type === "arrow"
+        && (candidate.content.from_id === elementId || candidate.content.to_id === elementId))
+      .map((arrow) => arrow.id);
+
     await apiRequest<void>(`/api/board/elements/${elementId}?session_id=${auth.session.id}`, {
       method: "DELETE",
       headers,
+    });
+
+    linkedArrowIds.forEach((arrowId) => {
+      renderedNodes.get(arrowId)?.destroy();
+      renderedNodes.delete(arrowId);
+      renderedElements.delete(arrowId);
     });
     pushUndo({ kind: "delete", element: cloneElement(element) });
     selectedNode.destroy();
@@ -91,8 +273,15 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   }
 
   async function persistElement(element: BoardElement): Promise<void> {
-    try {
-      const updated = await apiRequest<BoardElement>(
+    pendingPersistence.set(element.id, cloneElement(element));
+
+    const existingQueue = persistenceQueues.get(element.id) ?? Promise.resolve();
+    const queue = existingQueue.catch(() => undefined).then(async () => {
+      try {
+        const latest = pendingPersistence.get(element.id);
+        if (!latest) return;
+
+        const updated = await apiRequest<BoardElement>(
         `/api/board/elements/${element.id}?session_id=${auth.session.id}`,
         {
           method: "PATCH",
@@ -109,12 +298,51 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
             content: element.content,
           }),
         },
-      );
-      element.version = updated.version;
-      element.updated_at = updated.updated_at;
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Conflito ao salvar elemento");
-    }
+        );
+        latest.version = updated.version;
+        latest.updated_at = updated.updated_at;
+        element.version = updated.version;
+        element.updated_at = updated.updated_at;
+        pendingPersistence.delete(element.id);
+      } catch (error) {
+        await new Promise((resolve) => window.setTimeout(resolve, 80));
+        const latest = pendingPersistence.get(element.id);
+        if (latest) {
+          try {
+            const refreshed = await apiRequest<BoardElement>(`/api/board/elements/${latest.id}?session_id=${auth.session.id}`, {
+              headers,
+            });
+            latest.version = refreshed.version;
+            latest.updated_at = refreshed.updated_at;
+            const retried = await apiRequest<BoardElement>(
+              `/api/board/elements/${latest.id}?session_id=${auth.session.id}`,
+              {
+                method: "PATCH",
+                headers,
+                body: JSON.stringify({
+                  version: latest.version,
+                  x: latest.x,
+                  y: latest.y,
+                  width: latest.width,
+                  height: latest.height,
+                  rotation: latest.rotation,
+                  z_index: latest.z_index,
+                  evidence_id: latest.evidence_id,
+                  content: latest.content,
+                }),
+              },
+            );
+            element.version = retried.version;
+            element.updated_at = retried.updated_at;
+            pendingPersistence.delete(element.id);
+          } catch (retryError) {
+            window.alert(retryError instanceof Error ? retryError.message : "Conflito ao salvar elemento");
+          }
+        }
+      }
+    });
+
+    persistenceQueues.set(element.id, queue);
   }
 
   function renderElement(element: BoardElement): Konva.Node {
@@ -144,8 +372,10 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         fill: "#1d2520",
       });
     } else if (element.type === "arrow") {
+      const signX = element.content.sign_x === -1 ? -1 : 1;
+      const signY = element.content.sign_y === -1 ? -1 : 1;
       node = new Konva.Arrow({
-        points: [0, 0, element.width, element.height],
+        points: [0, 0, element.width * signX, element.height * signY],
         pointerLength: 12,
         pointerWidth: 12,
         fill: "#9d3328",
@@ -190,14 +420,40 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     let dragBefore: BoardElement | null = null;
     let transformBefore: BoardElement | null = null;
 
+    node.on("mouseenter", () => {
+      if (activeTool === "select") showConnectionPoints(element, node);
+    });
+
+    node.on("mouseleave", () => {
+      const target = stage.getRelativePointerPosition();
+      if (!target || !hoveredConnectionNode) return;
+      const hoveredRect = hoveredConnectionNode.getClientRect({ relativeTo: layer });
+      const isOverHoveredNode = target.x >= hoveredRect.x && target.x <= hoveredRect.x + hoveredRect.width
+        && target.y >= hoveredRect.y && target.y <= hoveredRect.y + hoveredRect.height;
+      if (!isOverHoveredNode) {
+        hoveredConnectionNode = null;
+        clearConnectionPoints();
+        stageContainer?.classList.remove("is-connecting");
+      }
+    });
+
     node.on("click tap", () => {
       selectedNode = node;
       transformer.nodes([node]);
+      clearArrowHandles();
+      if (element.type === "arrow") showArrowHandles(element, node);
       layer.draw();
     });
 
     node.on("dragstart", () => {
       dragBefore = cloneElement(element);
+    });
+
+    node.on("dragmove", () => {
+      element.x = node.x();
+      element.y = node.y();
+      refreshHoveredConnectionPoints();
+      refreshLinkedArrows(false);
     });
 
     node.on("dragend", () => {
@@ -208,11 +464,16 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       }
       refreshLinkedArrows();
       void persistElement(element);
+      if (hoveredConnectionNode === node) showConnectionPoints(element, node);
       dragBefore = null;
     });
 
     node.on("transformstart", () => {
       transformBefore = cloneElement(element);
+    });
+
+    node.on("transform", () => {
+      refreshHoveredConnectionPoints();
     });
 
     node.on("transformend", () => {
@@ -231,7 +492,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
         node.width(element.width);
         node.height(element.height);
       } else if (node instanceof Konva.Arrow) {
-        node.points([0, 0, element.width, element.height]);
+        const signX = element.content.sign_x === -1 ? -1 : 1;
+        const signY = element.content.sign_y === -1 ? -1 : 1;
+        node.points([0, 0, element.width * signX, element.height * signY]);
       } else if (node instanceof Konva.Circle) {
         node.radius(Math.max(12, Math.max(element.width, element.height) / 2));
       } else if (node instanceof Konva.Line) {
@@ -253,6 +516,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       }
       refreshLinkedArrows();
       void persistElement(element);
+      if (hoveredConnectionNode === node) showConnectionPoints(element, node);
       transformBefore = null;
       layer.draw();
     });
@@ -271,28 +535,168 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     const toId = typeof element.content.to_id === "string" ? element.content.to_id : null;
     const fromNode = fromId ? renderedNodes.get(fromId) : null;
     const toNode = toId ? renderedNodes.get(toId) : null;
-    if (!fromNode || !toNode) return;
 
-    const start = getNodeCenter(fromNode);
-    const end = getNodeCenter(toNode);
-    element.x = start.x;
-    element.y = start.y;
-    element.width = end.x - start.x;
-    element.height = end.y - start.y;
-    node.position({ x: start.x, y: start.y });
-    if (node instanceof Konva.Arrow) node.points([0, 0, element.width, element.height]);
+    const existingSignX = element.content.sign_x === -1 ? -1 : 1;
+    const existingSignY = element.content.sign_y === -1 ? -1 : 1;
+    let start: { x: number; y: number } | null = { x: element.x, y: element.y };
+    let end: { x: number; y: number } | null = {
+      x: element.x + element.width * existingSignX,
+      y: element.y + element.height * existingSignY,
+    };
+
+    if (fromNode) {
+      const targetCenter = toNode ? getNodeCenter(toNode) : getNodeCenter(fromNode);
+      start = getArrowEndpoint(fromNode, targetCenter);
+    }
+    if (toNode) {
+      const sourceCenter = fromNode ? getNodeCenter(fromNode) : getNodeCenter(toNode);
+      end = getArrowEndpoint(toNode, sourceCenter);
+    }
+
+    if (!start || !end) return;
+
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    element.content = {
+      ...element.content,
+      sign_x: dx >= 0 ? 1 : -1,
+      sign_y: dy >= 0 ? 1 : -1,
+    };
+    element.x = dx >= 0 ? start.x : end.x;
+    element.y = dy >= 0 ? start.y : end.y;
+    element.width = Math.max(1, Math.abs(dx));
+    element.height = Math.max(1, Math.abs(dy));
+    node.position({ x: element.x, y: element.y });
+    if (node instanceof Konva.Arrow) {
+      node.points([0, 0, element.width * (element.content.sign_x === -1 ? -1 : 1), element.height * (element.content.sign_y === -1 ? -1 : 1)]);
+    }
   }
 
-  function refreshLinkedArrows(): void {
+  function refreshLinkedArrows(persist = true): void {
     renderedElements.forEach((element) => {
       if (element.type !== "arrow") return;
       const node = renderedNodes.get(element.id);
       if (node) updateLinkedArrow(element, node);
     });
-    renderedElements.forEach((element) => {
-      if (element.type !== "arrow") return;
-      void persistElement(element);
-    });
+    if (persist) {
+      renderedElements.forEach((element) => {
+        if (element.type !== "arrow") return;
+        void persistElement(element);
+      });
+    }
+    layer.draw();
+  }
+
+  function showArrowHandles(element: BoardElement, arrowNode: Konva.Node): void {
+    clearArrowHandles();
+    arrowHandles = new Konva.Group();
+
+    const signX = element.content.sign_x === -1 ? -1 : 1;
+    const signY = element.content.sign_y === -1 ? -1 : 1;
+    let start = signX >= 0
+      ? { x: element.x, y: element.y }
+      : { x: element.x + element.width, y: element.y };
+    let end = signX >= 0
+      ? { x: element.x + element.width, y: element.y + element.height * signY }
+      : { x: element.x, y: element.y + element.height * signY };
+
+    const fromNode = typeof element.content.from_id === "string" ? renderedNodes.get(element.content.from_id) : null;
+    const toNode = typeof element.content.to_id === "string" ? renderedNodes.get(element.content.to_id) : null;
+    if (fromNode) start = getArrowEndpoint(fromNode, toNode ? getNodeCenter(toNode) : end);
+    if (toNode) end = getArrowEndpoint(toNode, fromNode ? getNodeCenter(fromNode) : start);
+
+    const createHandle = (endpoint: "from" | "to", initial: { x: number; y: number }): Konva.Circle => {
+      let handleBefore: BoardElement | null = null;
+      const handle = new Konva.Circle({
+        x: initial.x,
+        y: initial.y,
+        radius: 8,
+        fill: "#ffffff",
+        stroke: "#9d3328",
+        strokeWidth: 3,
+        draggable: true,
+        name: `arrow-${endpoint}-handle`,
+      });
+
+      handle.on("dragstart", () => {
+        handleBefore = cloneElement(element);
+      });
+
+      handle.on("dragmove", () => {
+        const position = getCanvasPosition() ?? { x: handle.x(), y: handle.y() };
+        const snap = findSnapTarget(position, element.id);
+        const point = snap?.point ?? position;
+        handle.position(point);
+
+        if (snapIndicator) snapIndicator.destroy();
+        snapIndicator = new Konva.Circle({
+          x: point.x,
+          y: point.y,
+          radius: 12,
+          fill: "rgba(157,51,40,0.12)",
+          stroke: "#9d3328",
+          strokeWidth: 2,
+          listening: false,
+        });
+        layer.add(snapIndicator);
+
+        if (endpoint === "from") {
+          const currentSignX = element.content.sign_x === -1 ? -1 : 1;
+          const currentSignY = element.content.sign_y === -1 ? -1 : 1;
+          const currentEnd = {
+            x: element.x + element.width * currentSignX,
+            y: element.y + element.height * currentSignY,
+          };
+          normalizeArrowGeometry(element, point, currentEnd);
+          element.content = {
+            ...element.content,
+            from_id: snap?.id ?? null,
+          };
+        } else {
+          const currentSignX = element.content.sign_x === -1 ? -1 : 1;
+          const currentSignY = element.content.sign_y === -1 ? -1 : 1;
+          const currentStart = {
+            x: element.x,
+            y: element.y,
+          };
+          if (currentSignX === -1) currentStart.x += element.width;
+          if (currentSignY === -1) currentStart.y += element.height;
+          normalizeArrowGeometry(element, currentStart, point);
+          element.content = {
+            ...element.content,
+            to_id: snap?.id ?? null,
+          };
+        }
+
+        arrowNode.position({ x: element.x, y: element.y });
+        if (arrowNode instanceof Konva.Arrow) {
+          const signX = element.content.sign_x === -1 ? -1 : 1;
+          const signY = element.content.sign_y === -1 ? -1 : 1;
+          arrowNode.points([0, 0, element.width * signX, element.height * signY]);
+        }
+        layer.draw();
+      });
+
+      handle.on("dragend", () => {
+        snapIndicator?.destroy();
+        snapIndicator = null;
+        if (handleBefore) pushUndo({ kind: "update", before: handleBefore, elementId: element.id });
+        void persistElement(element);
+        clearArrowHandles();
+        showArrowHandles(element, arrowNode);
+        refreshLinkedArrows();
+        clearArrowHandles();
+        showArrowHandles(element, arrowNode);
+      });
+
+      arrowHandles?.add(handle);
+      return handle;
+    };
+
+    normalizeArrowGeometry(element, start, end);
+    createHandle("from", start);
+    createHandle("to", end);
+    layer.add(arrowHandles);
     layer.draw();
   }
 
@@ -303,7 +707,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     width: number;
     height: number;
     content: Record<string, unknown>;
-  }): Promise<void> {
+  }): Promise<BoardElement | null> {
     const element = await apiRequest<BoardElement>(
       `/api/board/elements?session_id=${auth.session.id}`,
       {
@@ -325,6 +729,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     renderElement(element);
     pushUndo({ kind: "create", elementId: element.id });
     layer.draw();
+    return element;
   }
 
   const toolMenuButton = document.querySelector<HTMLButtonElement>("#tool-menu-button");
@@ -343,6 +748,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       stage.draggable(activeTool === "pan");
       transformer.nodes([]);
       selectedNode = null;
+      clearArrowHandles();
+      clearConnectionPoints();
+      hoveredConnectionNode = null;
       if (toolMenu) toolMenu.hidden = true;
       toolMenuButton?.setAttribute("aria-expanded", "false");
       document.querySelectorAll<HTMLElement>(".tool-menu [data-tool]").forEach((item) => {
@@ -361,6 +769,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     const point = { x: (pointer.x - stage.x()) / oldScale, y: (pointer.y - stage.y()) / oldScale };
     stage.scale({ x: newScale, y: newScale });
     stage.position({ x: pointer.x - point.x * newScale, y: pointer.y - point.y * newScale });
+    refreshHoveredConnectionPoints();
     stage.batchDraw();
   });
 
@@ -399,6 +808,11 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     if (event.target !== stage) return;
     transformer.nodes([]);
     selectedNode = null;
+    clearArrowHandles();
+    clearConnectionPoints();
+    hoveredConnectionNode = null;
+    clearConnectionPoints();
+    hoveredConnectionNode = null;
 
     if (activeTool === "drawing") {
       const position = getCanvasPosition();
@@ -418,7 +832,13 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     if (arrowPreview && arrowStart) {
       const position = getCanvasPosition();
       if (!position) return;
-      arrowPreview.points([0, 0, position.x - arrowStart.x, position.y - arrowStart.y]);
+      const snap = findSnapTarget(position, arrowStart.id ?? undefined);
+      let end = snap?.point ?? position;
+      if (snap) {
+        const targetNode = renderedNodes.get(snap.id);
+        if (targetNode) end = getArrowEndpoint(targetNode, arrowStart);
+      }
+      arrowPreview.points([0, 0, end.x - arrowStart.x, end.y - arrowStart.y]);
       layer.batchDraw();
       return;
     }
@@ -436,7 +856,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     stage.batchDraw();
   });
 
-  stage.on("mouseup touchend", (event) => {
+  stage.on("mouseup touchend", () => {
     panStart = null;
     stageContainer.classList.remove("is-panning");
 
@@ -444,28 +864,33 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       const position = getCanvasPosition();
       let toId: string | null = null;
       let end = position ?? arrowStart;
-      if (position && event.target !== stage) {
-        const targetName = event.target.name();
-        if (targetName) {
-          toId = targetName;
-          end = getNodeCenter(event.target);
+      if (position) {
+        const snap = findSnapTarget(position, arrowStart.id ?? undefined);
+        if (snap) {
+          toId = snap.id;
+          const targetNode = renderedNodes.get(snap.id);
+          end = targetNode ? getArrowEndpoint(targetNode, arrowStart) : snap.point;
         }
       }
 
       if (position) {
         const start = arrowStart;
-        const width = end.x - start.x;
-        const height = end.y - start.y;
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const width = Math.max(1, Math.abs(dx));
+        const height = Math.max(1, Math.abs(dy));
         arrowPreview.destroy();
         arrowPreview = null;
+        snapIndicator?.destroy();
+        snapIndicator = null;
         arrowStart = null;
         void createElement({
           type: "arrow",
-          x: start.x,
-          y: start.y,
+          x: dx >= 0 ? start.x : end.x,
+          y: dy >= 0 ? start.y : end.y,
           width,
           height,
-          content: { shape: "arrow", from_id: start.id, to_id: toId },
+          content: { shape: "arrow", from_id: start.id, to_id: toId, sign_x: dx >= 0 ? 1 : -1, sign_y: dy >= 0 ? 1 : -1 },
         });
       }
       return;
@@ -553,7 +978,9 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
       } else if (node instanceof Konva.Line) {
         node.points(Array.isArray(updated.content.points) ? updated.content.points as number[] : []);
       } else if (node instanceof Konva.Arrow) {
-        node.points([0, 0, updated.width, updated.height]);
+        const signX = updated.content.sign_x === -1 ? -1 : 1;
+        const signY = updated.content.sign_y === -1 ? -1 : 1;
+        node.points([0, 0, updated.width * signX, updated.height * signY]);
       }
     }
     refreshLinkedArrows();
@@ -564,9 +991,96 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     void deleteSelectedElement();
   });
 
+  async function pasteBoardClipboard(): Promise<void> {
+    if (boardClipboard.length === 0) return;
+
+    const idMap = new Map<string, string>();
+
+    for (const source of boardClipboard) {
+      if (source.type === "arrow") continue;
+
+      const pasted = await createElement({
+        type: source.type,
+        x: source.x + boardPasteOffset,
+        y: source.y + boardPasteOffset,
+        width: source.width,
+        height: source.height,
+        content: cloneElement(source).content,
+      });
+
+      if (pasted) {
+        const pastedElement = renderedElements.get(pasted.id);
+        if (pastedElement) {
+          pastedElement.rotation = source.rotation;
+          idMap.set(source.id, pasted.id);
+        }
+      }
+    }
+
+    for (const source of boardClipboard) {
+      if (source.type !== "arrow") continue;
+
+      const fromId = typeof source.content.from_id === "string" ? idMap.get(source.content.from_id) ?? source.content.from_id : null;
+      const toId = typeof source.content.to_id === "string" ? idMap.get(source.content.to_id) ?? source.content.to_id : null;
+
+      await createElement({
+        type: "arrow",
+        x: source.x + boardPasteOffset,
+        y: source.y + boardPasteOffset,
+        width: source.width,
+        height: source.height,
+        content: {
+          ...cloneElement(source).content,
+          from_id: fromId,
+          to_id: toId,
+        },
+      });
+    }
+
+    boardPasteOffset += 24;
+  }
+
   window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && arrowPreview) {
+      arrowPreview.destroy();
+      arrowPreview = null;
+      arrowStart = null;
+      snapIndicator?.destroy();
+      snapIndicator = null;
+      clearConnectionPoints();
+      clearArrowHandles();
+      event.preventDefault();
+      layer.draw();
+      return;
+    }
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
+      if (!selectedNode) return;
+      const element = renderedElements.get(selectedNode.name());
+      if (!element) return;
+
+      event.preventDefault();
+      boardClipboard = [cloneElement(element)];
+
+      if (element.type !== "arrow") {
+        renderedElements.forEach((candidate) => {
+          if (candidate.type === "arrow"
+            && (candidate.content.from_id === element.id || candidate.content.to_id === element.id)) {
+            boardClipboard.push(cloneElement(candidate));
+          }
+        });
+      }
+      boardPasteOffset = 24;
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
+      event.preventDefault();
+      void pasteBoardClipboard();
       return;
     }
 
@@ -675,6 +1189,7 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   window.addEventListener("resize", () => {
     stage.width(stageContainer.clientWidth);
     stage.height(stageContainer.clientHeight);
+    refreshHoveredConnectionPoints();
   });
 
   layer.draw();

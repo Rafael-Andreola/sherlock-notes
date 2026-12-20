@@ -50,7 +50,9 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 
 - Konva.js renderiza o stage e os elementos.
 - O botão `Adicionar` abre um menu contextual com seleção, texto, caixa, círculo, seta, desenho e pan.
-- Setas são criadas arrastando da origem até o objeto de destino e permanecem ligadas aos objetos.
+- Setas são criadas arrastando da origem até o objeto de destino e dão snap nas bordas dos objetos.
+- As duas pontas de uma seta selecionada podem ser arrastadas para mudar a direção ou recoligar os objetos.
+- Cada objeto mostra bolinhas de conexão nas bordas ao receber o mouse; arrastar uma bolinha inicia uma seta com snap ao destino.
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto.
 - `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.

@@ -143,6 +143,28 @@ def delete_element(session_id: str, element_id: str) -> bool:
         ).fetchone()
         if row is None:
             return False
+
+        linked_arrows = connection.execute(
+            """
+            SELECT id, content_json
+            FROM board_elements
+            WHERE board_id = ? AND type = 'arrow'
+            """,
+            (board["id"],),
+        ).fetchall()
+
+        arrow_ids = []
+        for arrow in linked_arrows:
+            content = json.loads(arrow["content_json"])
+            if content.get("from_id") == element_id or content.get("to_id") == element_id:
+                arrow_ids.append(arrow["id"])
+
+        if arrow_ids:
+            connection.executemany(
+                "DELETE FROM board_elements WHERE id = ? AND board_id = ?",
+                ((arrow_id, board["id"]) for arrow_id in arrow_ids),
+            )
+
         connection.execute("DELETE FROM board_elements WHERE id = ?", (element_id,))
         connection.commit()
         return True

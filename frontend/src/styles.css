@@ -411,6 +411,10 @@ button {
   cursor: grabbing;
 }
 
+.board-stage.is-connecting {
+  cursor: crosshair;
+}
+
 .board-add-button {
   position: absolute;
   left: 16px;

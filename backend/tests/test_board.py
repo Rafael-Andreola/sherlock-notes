@@ -80,6 +80,38 @@ def test_board_crud_and_version_conflict(client: TestClient) -> None:
     assert deleted.status_code == 204
 
 
+def test_delete_object_removes_linked_arrows(client: TestClient) -> None:
+    session_id, token = create_session(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    origin = client.post(
+        f"/api/board/elements?session_id={session_id}",
+        headers=headers,
+        json={"type": "shape", "x": 10, "y": 10, "width": 100, "height": 80, "content": {"shape": "rect"}},
+    ).json()
+    target = client.post(
+        f"/api/board/elements?session_id={session_id}",
+        headers=headers,
+        json={"type": "shape", "x": 300, "y": 200, "width": 100, "height": 80, "content": {"shape": "rect"}},
+    ).json()
+    arrow = client.post(
+        f"/api/board/elements?session_id={session_id}",
+        headers=headers,
+        json={"type": "arrow", "x": 110, "y": 50, "width": 190, "height": 150, "content": {"from_id": origin["id"], "to_id": target["id"]}},
+    )
+    assert arrow.status_code == 201
+
+    deleted = client.delete(
+        f"/api/board/elements/{origin['id']}?session_id={session_id}",
+        headers=headers,
+    )
+    assert deleted.status_code == 204
+
+    board = client.get(f"/api/board?session_id={session_id}", headers=headers)
+    assert board.status_code == 200
+    assert [element["id"] for element in board.json()["elements"]] == [target["id"]]
+
+
 def test_board_requires_authenticated_player(client: TestClient) -> None:
     session_id, _ = create_session(client)
 
