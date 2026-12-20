@@ -38,6 +38,21 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
   const headers = { Authorization: `Bearer ${auth.token}` };
   const renderedElements = new Map<string, BoardElement>();
 
+  async function deleteSelectedElement(): Promise<void> {
+    if (!selectedNode) return;
+
+    const elementId = selectedNode.name();
+    await apiRequest<void>(`/api/board/elements/${elementId}?session_id=${auth.session.id}`, {
+      method: "DELETE",
+      headers,
+    });
+    selectedNode.destroy();
+    transformer.nodes([]);
+    selectedNode = null;
+    renderedElements.delete(elementId);
+    layer.draw();
+  }
+
   function getCanvasPosition(): { x: number; y: number } | null {
     const position = stage.getRelativePointerPosition();
     return position ? { x: position.x, y: position.y } : null;
@@ -293,15 +308,21 @@ export async function initializeBoard(auth: AuthData): Promise<void> {
     void createElement({ type: "drawing", x: minX, y: minY, width, height, content: { points } });
   });
 
-  document.querySelector("#delete-element")?.addEventListener("click", async () => {
+  document.querySelector("#delete-element")?.addEventListener("click", () => {
+    void deleteSelectedElement();
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Delete" && event.key !== "Backspace") return;
+
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+      return;
+    }
+
     if (!selectedNode) return;
-    const elementId = selectedNode.name();
-    await apiRequest<void>(`/api/board/elements/${elementId}?session_id=${auth.session.id}`, { method: "DELETE", headers });
-    selectedNode.destroy();
-    transformer.nodes([]);
-    selectedNode = null;
-    renderedElements.delete(elementId);
-    layer.draw();
+    event.preventDefault();
+    void deleteSelectedElement();
   });
 
   stage.on("dblclick dbltap", (event) => {
