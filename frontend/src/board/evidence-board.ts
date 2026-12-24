@@ -5,6 +5,7 @@ import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { openTextEditor } from "./text-editor";
+import { attachLongPress, boardFont, createShapeNode, defaultColors, isDarkTheme } from "./nodes";
 
 export interface EvidenceStageCallbacks {
   onCreateElement: (payload: {
@@ -138,8 +139,8 @@ export function createEvidenceStage(
 
   function photoStyle(): PhotoStyle {
     return {
-      fontFamily: "Architects Daughter, cursive",
-      dark: document.documentElement.classList.contains("dark-theme"),
+      fontFamily: boardFont(),
+      dark: isDarkTheme(),
     };
   }
 
@@ -176,31 +177,15 @@ export function createEvidenceStage(
           text: String(element.content.text ?? "Texto"),
           fontSize: Number(element.content.fontSize ?? 18),
           fontStyle,
-          fontFamily: "Architects Daughter, cursive",
-          fill: String(element.content.color ?? "#1d2520"),
+          fontFamily: boardFont(),
+          fill: String(element.content.color ?? defaultColors(isDarkTheme()).ink),
           width: element.width,
           height: element.height,
-        });
-      } else if (element.type === "shape" && element.content.shape === "circle") {
-        node = new Konva.Circle({
-          radius: Math.max(12, element.width / 2),
-          fill: String(element.content.fill ?? "transparent"),
-          stroke: String(element.content.color ?? "#3f6654"),
-          strokeWidth: Number(element.content.strokeWidth ?? 3),
-        });
-      } else if (element.type === "shape") {
-        node = new Konva.Rect({
-          width: element.width,
-          height: element.height,
-          fill: String(element.content.fill ?? "transparent"),
-          stroke: String(element.content.color ?? "#3f6654"),
-          strokeWidth: Number(element.content.strokeWidth ?? 3),
-          cornerRadius: 6,
         });
       } else if (element.type === "arrow") {
         const signX = Number(element.content.sign_x ?? 1) < 0 ? -1 : 1;
         const signY = Number(element.content.sign_y ?? 1) < 0 ? -1 : 1;
-        const color = String(element.content.color ?? "#3f6654");
+        const color = String(element.content.color ?? defaultColors(isDarkTheme()).accent);
         node = new Konva.Arrow({
           points: [
             signX < 0 ? element.width : 0,
@@ -214,18 +199,10 @@ export function createEvidenceStage(
           fill: color,
           strokeWidth: Number(element.content.strokeWidth ?? 3),
         });
-      } else if (element.type === "drawing") {
-        node = new Konva.Line({
-          points: Array.isArray(element.content.points) ? (element.content.points as number[]) : [],
-          stroke: String(element.content.color ?? "#1d2520"),
-          strokeWidth: Number(element.content.strokeWidth ?? 3),
-          lineCap: "round",
-          lineJoin: "round",
-        });
       } else if (element.type === "image") {
         node = createPhoto(element, photoStyle()) as unknown as Konva.Shape;
       } else {
-        node = new Konva.Rect({ width: element.width, height: element.height, fill: "transparent", stroke: "#3f6654" });
+        node = createShapeNode(element, isDarkTheme(), 6);
       }
 
       node.setAttrs({
@@ -309,38 +286,13 @@ export function createEvidenceStage(
         }
       });
 
-      let longPressTimer: number | null = null;
-      let longPressStart: { x: number; y: number } | null = null;
-      node.on("touchstart", (event) => {
-        const touch = event.evt.touches?.[0];
-        if (!touch) return;
-        longPressStart = { x: touch.clientX, y: touch.clientY };
-        longPressTimer = window.setTimeout(() => {
-          longPressTimer = null;
-          if (node.isDragging()) node.stopDrag();
-          if (isMaster) {
-            select(element);
-            callbacks.onOpenObjectContextMenu(element, touch.clientX, touch.clientY);
-          } else {
-            void callbacks.onCopyElement(element);
-          }
-        }, 450);
-      });
-      node.on("touchmove", (event) => {
-        if (longPressTimer === null || !longPressStart) return;
-        const touch = event.evt.touches?.[0];
-        if (!touch) return;
-        if (Math.hypot(touch.clientX - longPressStart.x, touch.clientY - longPressStart.y) > 10) {
-          window.clearTimeout(longPressTimer);
-          longPressTimer = null;
+      attachLongPress(node, (clientX, clientY) => {
+        if (isMaster) {
+          select(element);
+          callbacks.onOpenObjectContextMenu(element, clientX, clientY);
+        } else {
+          void callbacks.onCopyElement(element);
         }
-      });
-      node.on("touchend touchcancel", () => {
-        if (longPressTimer !== null) {
-          window.clearTimeout(longPressTimer);
-          longPressTimer = null;
-        }
-        longPressStart = null;
       });
 
       renderedNodes.set(element.id, node);

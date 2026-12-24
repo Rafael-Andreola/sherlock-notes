@@ -10,6 +10,7 @@ import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
+import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
@@ -251,6 +252,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
             }),
           },
         );
+        adoptStoredImage(element, updated);
+        adoptStoredImage(latest, updated);
         latest.version = updated.version;
         latest.updated_at = updated.updated_at;
         element.version = updated.version;
@@ -286,6 +289,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
                 }),
               },
             );
+            adoptStoredImage(element, retried);
             element.version = retried.version;
             element.updated_at = retried.updated_at;
             pendingPersistence.delete(element.id);
@@ -371,29 +375,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
         strokeWidth: Number(element.content.strokeWidth ?? 3),
       });
-    } else if (element.type === "drawing") {
-      node = new Konva.Line({
-        points: Array.isArray(element.content.points) ? element.content.points as number[] : [],
-        stroke: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
-        strokeWidth: Number(element.content.strokeWidth ?? 3),
-        lineCap: "round",
-        lineJoin: "round",
-      });
-    } else if (element.type === "shape" && element.content.shape === "circle") {
-      node = new Konva.Circle({
-        radius: Math.max(12, element.width / 2),
-        fill: String(element.content.fill ?? "transparent"),
-        stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
-        strokeWidth: Number(element.content.strokeWidth ?? 3),
-      });
     } else {
-      node = new Konva.Rect({
-        width: element.width,
-        height: element.height,
-        fill: String(element.content.fill ?? "transparent"),
-        stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#1d2520")),
-        strokeWidth: Number(element.content.strokeWidth ?? 2),
-      });
+      node = createShapeNode(element, darkTheme);
     }
 
     node.setAttrs({
@@ -419,34 +402,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       openObjectContextMenu(element, event.evt.clientX, event.evt.clientY);
     });
 
-    let longPressTimer: number | null = null;
-    let longPressStart: { x: number; y: number } | null = null;
-    node.on("touchstart", (event) => {
-      const touch = event.evt.touches?.[0];
-      if (!touch) return;
-      longPressStart = { x: touch.clientX, y: touch.clientY };
-      longPressTimer = window.setTimeout(() => {
-        longPressTimer = null;
-        if (node.isDragging()) node.stopDrag();
-        openObjectContextMenu(element, touch.clientX, touch.clientY);
-      }, 450);
-    });
-    node.on("touchmove", (event) => {
-      if (longPressTimer === null || !longPressStart) return;
-      const touch = event.evt.touches?.[0];
-      if (!touch) return;
-      if (Math.hypot(touch.clientX - longPressStart.x, touch.clientY - longPressStart.y) > 10) {
-        window.clearTimeout(longPressTimer);
-        longPressTimer = null;
-      }
-    });
-    node.on("touchend touchcancel", () => {
-      if (longPressTimer !== null) {
-        window.clearTimeout(longPressTimer);
-        longPressTimer = null;
-      }
-      longPressStart = null;
-    });
+    attachLongPress(node, (clientX, clientY) => openObjectContextMenu(element, clientX, clientY));
 
     node.on("dragstart", () => {
       if (!selection.beginDrag(element.id)) dragBefore = cloneElement(element);
@@ -524,8 +480,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     return node;
   }
 
-  let darkTheme = document.documentElement.classList.contains("dark-theme");
-  let boardFontFamily = document.documentElement.style.getPropertyValue("--app-font") || "Architects Daughter, cursive";
+  let darkTheme = isDarkTheme();
+  let boardFontFamily = boardFont();
 
   const pins: PinLayer = createPinLayer<BoardElement>({
     stage,
@@ -582,8 +538,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     renderedNodes.forEach((node, elementId) => {
       const element = renderedElements.get(elementId);
       if (!element) return;
+      const zIndex = node.zIndex();
       node.destroy();
-      renderedNodes.set(elementId, renderElement(element));
+      renderElement(element).zIndex(zIndex);
     });
     refreshLinkedArrows();
     pins.refresh();
@@ -598,7 +555,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   boardThemeCallbacks.add(applyBoardTheme);
   boardFontCallbacks.add(applyBoardFont);
 
+  /** Arrows that followed an item and are not saved yet. */
+  const movedArrows = new Set<string>();
+
   function updateLinkedArrow(element: BoardElement, node: Konva.Node): void {
+    const geometry = (): string => [element.x, element.y, element.width, element.height, element.content.sign_x, element.content.sign_y].join();
+    const before = geometry();
     const fromId = typeof element.content.from_id === "string" ? element.content.from_id : null;
     const toId = typeof element.content.to_id === "string" ? element.content.to_id : null;
     const fromNode = fromId ? renderedNodes.get(fromId) : null;
@@ -634,6 +596,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     element.y = dy >= 0 ? start.y : end.y;
     element.width = Math.max(1, Math.abs(dx));
     element.height = Math.max(1, Math.abs(dy));
+    if (geometry() !== before) movedArrows.add(element.id);
     node.position({ x: element.x, y: element.y });
     if (node instanceof Konva.Arrow) {
       node.points([0, 0, element.width * (element.content.sign_x === -1 ? -1 : 1), element.height * (element.content.sign_y === -1 ? -1 : 1)]);
@@ -647,10 +610,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       if (node) updateLinkedArrow(element, node);
     });
     if (persist) {
-      renderedElements.forEach((element) => {
-        if (element.type !== "arrow") return;
-        void persistElement(element);
+      movedArrows.forEach((id) => {
+        const arrow = renderedElements.get(id);
+        if (arrow) void persistElement(arrow);
       });
+      movedArrows.clear();
     }
     layer.draw();
   }

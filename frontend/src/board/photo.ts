@@ -99,15 +99,29 @@ export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: Ph
   if (text) group.add(text);
 }
 
+/** Decoded images, so that rebuilding the board does not load them again. */
+const images = new Map<string, HTMLImageElement>();
+
+function loadImage(src: string): HTMLImageElement {
+  let image = images.get(src);
+  if (!image) {
+    image = new window.Image();
+    image.src = src;
+    images.set(src, image);
+  }
+  return image;
+}
+
 export function createPhoto(element: PhotoElement, style: PhotoStyle): Konva.Group {
-  const image = new window.Image();
+  const image = loadImage(String(element.content.src ?? ""));
   const group = new Konva.Group({ photo: image });
   layoutPhoto(group, element, style);
-  image.onload = () => {
-    if (!group.getLayer()) return;
-    layoutPhoto(group, element, style);
-    group.getLayer()?.batchDraw();
-  };
-  image.src = String(element.content.src ?? "");
+  if (!image.complete) {
+    image.addEventListener("load", () => {
+      if (!group.getLayer()) return;
+      layoutPhoto(group, element, style);
+      group.getLayer()?.batchDraw();
+    }, { once: true });
+  }
   return group;
 }

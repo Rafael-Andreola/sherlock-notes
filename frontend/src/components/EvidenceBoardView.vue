@@ -4,6 +4,7 @@ import { Trash2 } from "@lucide/vue";
 import ObjectContextToolbar from "./ObjectContextToolbar.vue";
 import PinColorBar from "./PinColorBar.vue";
 import { withDependents } from "../board/pins";
+import { adoptStoredImage } from "../board/nodes";
 import { TOOLS, announceTool, toolForKey, toolHint } from "../board/shortcuts";
 import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
 import type { AuthData, BoardElement, Evidence, EvidenceElement, ObjectAction } from "../models/domain";
@@ -15,6 +16,7 @@ const props = defineProps<{
   evidences: Evidence[];
   active: boolean;
   dark: boolean;
+  font: string;
 }>();
 
 const emit = defineEmits<{
@@ -368,6 +370,8 @@ async function saveElement(evidenceId: string, elementId: string, patch: Record<
     },
   );
   versions.set(elementId, updated.version);
+  const element = elements.value.find((item) => item.id === elementId);
+  if (element) adoptStoredImage(element, updated);
 }
 
 function removeElement(evidenceId: string, elementId: string): Promise<void> {
@@ -529,6 +533,9 @@ onUnmounted(() => {
 });
 
 watch(selectedEvidenceId, () => { undoStack = []; }, { flush: "sync" });
+
+// The canvas does not follow CSS, so it is drawn again with the new colors and font.
+watch(() => [props.dark, props.font], () => controller?.setElements(elements.value));
 
 watch(
   () => props.evidences,

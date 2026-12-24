@@ -190,8 +190,7 @@ onMounted(async () => {
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
   applyFont(selectedFont.value);
-  await loadPlayers();
-  await loadEvidences();
+  await Promise.all([loadPlayers(), loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
   if (unmounted) dispose?.();
   else disposeBoard = dispose;
@@ -381,6 +380,7 @@ onUnmounted(() => {
         :evidences="evidences"
         :active="activeWorkspaceTab === 'evidence'"
         :dark="darkMode"
+        :font="selectedFont"
         @evidence-updated="handleEvidenceUpdated"
         @evidence-deleted="handleEvidenceDeleted"
         @feedback="showFeedback"
