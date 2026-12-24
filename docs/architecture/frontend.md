@@ -15,6 +15,6 @@ O frontend utiliza TypeScript, Vue 3, Konva.js e Vite para compilação.
 
 ## Responsabilidades
 
-`App.vue` abre a lista de casos no app desktop e a tela de entrada no navegador (modo de mesa). Os serviços fazem comunicação HTTP e armazenamento. Os arquivos em `src/pages/` e `legacy-main.ts` são da versão anterior ao Vue.
+`App.vue` abre a lista de casos no app desktop e a tela de entrada no navegador (modo de mesa). Os serviços fazem comunicação HTTP e armazenamento.
 
 A implementação mantém o frontend compilado e servido pelo FastAPI.

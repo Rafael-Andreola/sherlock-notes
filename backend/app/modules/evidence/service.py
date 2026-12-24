@@ -136,26 +136,6 @@ def update_evidence(session_id: str, evidence_id: str, payload: dict) -> dict | 
     return dict(updated)
 
 
-def delete_evidence(session_id: str, evidence_id: str) -> bool:
-    with database_connection() as connection:
-        row = connection.execute(
-            "SELECT id FROM evidences WHERE id = ? AND session_id = ?",
-            (evidence_id, session_id),
-        ).fetchone()
-        if row is None:
-            return False
-        connection.execute(
-            "UPDATE board_elements SET evidence_id = NULL WHERE evidence_id = ?",
-            (evidence_id,),
-        )
-        result = connection.execute(
-            "DELETE FROM evidences WHERE id = ? AND session_id = ?",
-            (evidence_id, session_id),
-        )
-        connection.commit()
-    return result.rowcount > 0
-
-
 def list_evidence_elements(session_id: str, evidence_id: str, role: str) -> list[dict] | None:
     evidence = get_evidence(session_id, evidence_id, role)
     if evidence is None:

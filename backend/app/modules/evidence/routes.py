@@ -89,17 +89,6 @@ def edit_evidence(
     return evidence
 
 
-@router.delete("/{evidence_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_evidence(
-    evidence_id: str,
-    session_id: str,
-    authorization: str | None = Header(default=None),
-) -> None:
-    require_master(authorization, session_id)
-    if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
-
-
 @router.get("/{evidence_id}/elements", response_model=list[EvidenceElementResponse])
 def retrieve_evidence_elements(
     evidence_id: str,
@@ -184,17 +173,6 @@ def reveal_evidence(
     if evidence is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return evidence
-
-
-@router.delete("/{evidence_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_evidence(
-    evidence_id: str,
-    session_id: str,
-    authorization: str | None = Header(default=None),
-) -> None:
-    require_master(authorization, session_id)
-    if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
 
 
 @router.post("/{evidence_id}/hide", response_model=EvidenceResponse)
