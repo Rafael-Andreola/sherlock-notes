@@ -2,6 +2,7 @@ import json
 import secrets
 
 from app.core.database import database_connection
+from app.modules.boards.links import with_dependents
 from app.modules.boards.service import create_element
 
 
@@ -251,12 +252,15 @@ def update_evidence_element(session_id: str, evidence_id: str, element_id: str, 
 
 def delete_evidence_element(evidence_id: str, element_id: str) -> bool:
     with database_connection() as connection:
-        result = connection.execute(
-            "DELETE FROM evidence_elements WHERE id = ? AND evidence_id = ?",
-            (element_id, evidence_id),
-        )
+        rows = connection.execute(
+            "SELECT id, content_json FROM evidence_elements WHERE evidence_id = ?", (evidence_id,)
+        ).fetchall()
+        if element_id not in {row["id"] for row in rows}:
+            return False
+        doomed = with_dependents(((row["id"], json.loads(row["content_json"])) for row in rows), element_id)
+        connection.executemany("DELETE FROM evidence_elements WHERE id = ?", ((doomed_id,) for doomed_id in doomed))
         connection.commit()
-    return result.rowcount > 0
+    return True
 
 
 def copy_evidence_element_to_board(session_id: str, evidence_id: str, element_id: str, created_by: str, role: str) -> dict | None:

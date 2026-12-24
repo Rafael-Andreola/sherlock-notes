@@ -1,14 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket } from "@lucide/vue";
-import type { BoardElement } from "../models/domain";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import type { BoardElement, ObjectAction } from "../models/domain";
+import { photoFrame } from "../board/photo";
+import { PIN_COLORS, isPinOrString } from "../board/pins";
 
 const props = defineProps<{ element: BoardElement; dark: boolean }>();
 const emit = defineEmits<{
   property: [property: string, value: string | number];
-  action: [action: "edit-text" | "duplicate" | "delete"];
+  action: [action: ObjectAction];
 }>();
 
+const frames = [
+  { value: "none", label: "Sem moldura", icon: Image },
+  { value: "polaroid", label: "Polaroid", icon: RectangleVertical },
+  { value: "instant", label: "Instantânea deitada", icon: RectangleHorizontal },
+] as const;
+const pinned = computed(() => isPinOrString(props.element));
 const color = computed(() => {
   if (typeof props.element.content.color === "string") return props.element.content.color;
   if (props.element.type === "text") return props.dark ? "#f7f8f4" : "#1d2520";
@@ -57,7 +65,7 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
 
 <template>
   <input
-    v-if="element.type !== 'shape'"
+    v-if="element.type !== 'shape' && element.type !== 'image'"
     type="color"
     :value="color"
     title="Cor"
@@ -65,7 +73,21 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
     @change="emit('property', 'color', ($event.target as HTMLInputElement).value)"
   />
 
-  <template v-if="element.type === 'text'">
+  <template v-if="pinned">
+    <button
+      v-for="option in PIN_COLORS"
+      :key="option.value"
+      type="button"
+      class="pin-swatch"
+      :class="{ 'is-active': color === option.value }"
+      :style="{ background: option.value }"
+      :title="option.label"
+      :aria-label="option.label"
+      @click="emit('property', 'color', option.value)"
+    ></button>
+  </template>
+
+  <template v-else-if="element.type === 'text'">
     <span class="object-context-divider" aria-hidden="true"></span>
     <button
       type="button"
@@ -114,7 +136,21 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
     />
   </template>
 
-  <template v-else-if="element.type !== 'image'">
+  <template v-else-if="element.type === 'image'">
+    <button
+      v-for="frame in frames"
+      :key="frame.value"
+      type="button"
+      :class="{ 'is-active': photoFrame(element) === frame.value }"
+      :title="frame.label"
+      :aria-label="frame.label"
+      @click="emit('property', 'frame', frame.value)"
+    ><component :is="frame.icon" :size="15" /></button>
+    <span class="object-context-divider" aria-hidden="true"></span>
+    <button type="button" title="Legenda" aria-label="Legenda" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
+  </template>
+
+  <template v-else>
     <span class="object-context-divider" aria-hidden="true"></span>
     <input type="color" :value="color" title="Cor" aria-label="Cor do objeto" @change="emit('property', 'color', ($event.target as HTMLInputElement).value)" />
     <button type="button" title="Linha mais fina" aria-label="Linha mais fina" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
@@ -123,6 +159,6 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
   </template>
 
   <span class="object-context-divider" aria-hidden="true"></span>
-  <button type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
+  <button v-if="!pinned && element.type !== 'arrow'" type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
   <button type="button" class="context-danger" title="Excluir" aria-label="Excluir" @click="emit('action', 'delete')"><Trash2 :size="15" /></button>
 </template>

@@ -1,5 +1,5 @@
 :root {
-  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-family: var(--ui-font);
   color: #1d2520;
   background: #eef1ed;
   font-synthesis: none;
@@ -61,7 +61,7 @@ body {
 
 h1 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--ui-font);
   font-size: clamp(2rem, 8vw, 3.5rem);
   line-height: 1;
 }
@@ -179,7 +179,7 @@ button {
 
 .topbar h1 {
   margin: 0;
-  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-family: var(--ui-font);
   font-size: 1.1rem;
 }
 
@@ -224,7 +224,7 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-family: var(--ui-font);
   font-size: 1.1rem;
 }
 
@@ -1187,6 +1187,8 @@ button {
 
 /* Vue workspace theme */
 :root {
+  --ui-font: "Inter", "Segoe UI", sans-serif;
+  /* Board text only; changed by the "Fonte do quadro" setting. */
   --app-font: "Architects Daughter", cursive;
   --ink: #20251f;
   --muted: #687166;
@@ -1197,7 +1199,7 @@ button {
   --forest-strong: #213a30;
   --red: #9d3328;
   --shadow: 0 18px 48px rgba(31, 40, 33, 0.12);
-  font-family: "Architects Daughter", "Comic Sans MS", cursive;
+  font-family: var(--ui-font);
   color: var(--ink);
   background:
     linear-gradient(rgba(47, 81, 65, 0.045) 1px, transparent 1px),
@@ -1207,7 +1209,7 @@ button {
 }
 
 body {
-  font-family: "Architects Daughter", "Comic Sans MS", cursive;
+  font-family: var(--ui-font);
   background:
     linear-gradient(rgba(47, 81, 65, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(47, 81, 65, 0.045) 1px, transparent 1px),
@@ -1272,7 +1274,7 @@ body {
 
 .brand-block h1 {
   max-width: 520px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--ui-font);
   font-size: clamp(3.2rem, 7vw, 5.8rem);
   line-height: 0.86;
   letter-spacing: 0;
@@ -1359,7 +1361,7 @@ body {
 
 .form-heading h2 {
   margin: 0;
-  font-family: Georgia, serif;
+  font-family: var(--ui-font);
   font-size: 1.8rem;
 }
 
@@ -1433,7 +1435,7 @@ body {
 }
 
 .app-mark span {
-  font-family: Georgia, serif;
+  font-family: var(--ui-font);
   font-size: 1.35rem;
 }
 
@@ -1507,7 +1509,7 @@ body {
 }
 
 .board-heading h2 {
-  font-family: Georgia, serif;
+  font-family: var(--ui-font);
   font-size: 1.05rem;
 }
 
@@ -1698,7 +1700,7 @@ body {
 }
 
 .text-editor-header strong {
-  font-family: Georgia, serif;
+  font-family: var(--ui-font);
   font-size: 0.92rem;
 }
 
@@ -1767,7 +1769,7 @@ body {
   padding: 2px 5px;
   color: #dfe7df;
   background: rgba(255, 255, 255, 0.08);
-  font: 0.68rem "Aptos", sans-serif;
+  font: 0.68rem var(--ui-font);
 }
 
 .inline-text-editor textarea {
@@ -2026,7 +2028,7 @@ body {
   border-radius: 7px;
   background: #ffffff;
   color: #465244;
-  font-family: var(--app-font), "Comic Sans MS", cursive;
+  font-family: var(--ui-font);
   font-size: 1.12rem;
   box-shadow: 0 4px 12px rgba(31, 40, 33, 0.06);
 }
@@ -2370,7 +2372,7 @@ body {
 
 .my-cases-panel header h2 {
   margin: 0;
-  font-family: Georgia, serif;
+  font-family: var(--ui-font);
   font-size: 1.25rem;
 }
 
@@ -2515,4 +2517,74 @@ body {
     color: #f1f4ef;
     caret-color: #f1f4ef;
   }
+}
+
+.case-shell {
+  align-items: start;
+}
+
+.case-home {
+  width: min(720px, 100%);
+  gap: 16px;
+  border: 1px solid rgba(47, 81, 65, 0.16);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.case-home h1 {
+  font-size: 2.2rem;
+}
+
+.case-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.case-home .my-case-row {
+  width: 100%;
+}
+
+.case-home .my-case-row > span {
+  min-width: 0;
+}
+
+.case-archive summary {
+  margin-bottom: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.pin-color-bar {
+  position: absolute;
+  z-index: 12;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 22px rgba(31, 40, 33, 0.14);
+  font-size: 0.82rem;
+  transform: translateX(-50%);
+}
+
+.pin-color-bar .pin-swatch,
+.object-context-menu .pin-swatch {
+  flex: none;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+}
+
+.pin-color-bar .pin-swatch.is-active,
+.object-context-menu .pin-swatch.is-active {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
 }

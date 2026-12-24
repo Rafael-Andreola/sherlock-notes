@@ -187,3 +187,32 @@ def test_hidden_evidence_board_elements_are_filtered_for_players(client: TestCli
     player_board = client.get(f"/api/board?session_id={session_id}", headers=player_headers)
     assert master_board.json()["elements"] == []
     assert player_board.json()["elements"] == []
+
+
+def test_deleting_a_pin_in_a_clue_removes_its_strings(client: TestClient) -> None:
+    payload = client.post(
+        "/api/sessions",
+        json={"name": "Caso", "master_name": "Mestre", "master_password": "senha-mestre"},
+    ).json()
+    query = f"session_id={payload['session']['id']}"
+    headers = {"Authorization": f"Bearer {payload['token']}"}
+    clue = client.post(f"/api/evidence?{query}", headers=headers, json={"title": "Pista"}).json()
+    url = f"/api/evidence/{clue['id']}/elements"
+
+    def create(content: dict) -> str:
+        response = client.post(
+            f"{url}?{query}",
+            headers=headers,
+            json={"type": "shape", "x": 0, "y": 0, "width": 0, "height": 0, "content": content},
+        )
+        assert response.status_code == 201
+        return response.json()["id"]
+
+    first = create({"shape": "pin"})
+    second = create({"shape": "pin"})
+    create({"shape": "string", "from_id": first, "to_id": second})
+
+    assert client.delete(f"{url}/{first}?{query}", headers=headers).status_code == 204
+    left = client.get(f"{url}?{query}", headers=headers).json()
+    assert [element["id"] for element in left] == [second]
+    assert client.delete(f"{url}/{first}?{query}", headers=headers).status_code == 404

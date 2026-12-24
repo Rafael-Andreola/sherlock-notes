@@ -1,0 +1,349 @@
+import Konva from "konva";
+import { reactive } from "vue";
+
+export const PIN_COLORS = [
+  { value: "#d63a2f", label: "Vermelho" },
+  { value: "#2f6fd0", label: "Azul" },
+  { value: "#2f9e58", label: "Verde" },
+  { value: "#e8b321", label: "Amarelo" },
+  { value: "#8a4fc0", label: "Roxo" },
+  { value: "#2b2f2c", label: "Preto" },
+  { value: "#f4f4ef", label: "Branco" },
+] as const;
+
+/** Colors used by the next pin and the next string. */
+export const pinPrefs = reactive({ pin: PIN_COLORS[0].value as string, string: PIN_COLORS[0].value as string });
+
+/**
+ * Pins and strings are stored as `shape` elements, told apart by `content.shape`.
+ * A pin holds `target_id` and its position inside that item (`u`, `v`); a string holds `from_id` and `to_id`.
+ */
+export interface PinnableElement {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  content: Record<string, unknown>;
+}
+
+export interface PinPayload {
+  type: "shape";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  content: Record<string, unknown>;
+}
+
+export interface PinHost<T extends PinnableElement> {
+  stage: Konva.Stage;
+  /** Layer that holds the items a pin can be stuck in. */
+  itemLayer: Konva.Layer;
+  editable: boolean;
+  getElements: () => Iterable<T>;
+  getItemNode: (id: string) => Konva.Node | undefined;
+  onCreate: (payload: PinPayload) => void;
+  onSelect: (element: T) => void;
+  onMove: (element: T, change: { x: number; y: number; content: Record<string, unknown> }) => void;
+  onContextMenu: (element: T, clientX: number, clientY: number) => void;
+}
+
+export interface PinLayer {
+  render: () => void;
+  /** Repositions pins and strings after items move, resize or rotate. */
+  refresh: () => void;
+  setTool: (tool: string) => void;
+  setSelected: (id: string | null) => void;
+  cancelString: () => boolean;
+}
+
+export function isPin(element: PinnableElement): boolean {
+  return element.type === "shape" && element.content.shape === "pin";
+}
+
+export function isString(element: PinnableElement): boolean {
+  return element.type === "shape" && element.content.shape === "string";
+}
+
+export function isPinOrString(element: PinnableElement): boolean {
+  return isPin(element) || isString(element);
+}
+
+/** The element plus everything that goes away with it: its pins, their strings and old linked arrows. */
+export function withDependents<T extends PinnableElement>(elements: Iterable<T>, id: string): T[] {
+  const all = [...elements];
+  const ids = new Set([id]);
+  const found = all.filter((element) => element.id === id);
+  let previousSize = 0;
+  while (ids.size !== previousSize) {
+    previousSize = ids.size;
+    all.forEach((element) => {
+      const { target_id, from_id, to_id } = element.content;
+      if (!ids.has(element.id) && [target_id, from_id, to_id].some((link) => ids.has(link as string))) {
+        ids.add(element.id);
+        found.push(element);
+      }
+    });
+  }
+  return found;
+}
+
+/** Size that scales pin positions. Text keeps its glyph size when resized, so its pins use pixels; photos do scale. */
+function pinBasis(node: Konva.Node): { width: number; height: number } {
+  if (node instanceof Konva.Text || (node instanceof Konva.Group && !node.getAttr("photo"))) return { width: 1, height: 1 };
+  return { width: node.width() || 1, height: node.height() || 1 };
+}
+
+export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): PinLayer {
+  const { stage, itemLayer } = host;
+  const layer = new Konva.Layer();
+  const strings = new Konva.Group();
+  const pins = new Konva.Group();
+  layer.add(strings, pins);
+  stage.add(layer);
+
+  const pinNodes = new Map<string, { element: T; node: Konva.Group }>();
+  const stringNodes = new Map<string, { element: T; node: Konva.Line }>();
+  let tool = "select";
+  let selectedId: string | null = null;
+  let pending: { id: string; preview: Konva.Line } | null = null;
+  let pressedAt: Konva.Vector2d | null = null;
+
+  function pinPosition(element: T): Konva.Vector2d {
+    const target = typeof element.content.target_id === "string" ? host.getItemNode(element.content.target_id) : undefined;
+    if (!target) return { x: element.x, y: element.y };
+    const basis = pinBasis(target);
+    return target.getTransform().point({
+      x: Number(element.content.u ?? 0) * basis.width,
+      y: Number(element.content.v ?? 0) * basis.height,
+    });
+  }
+
+  /** Where a pin lands: stuck in the topmost item under the point, or loose on the board. */
+  function attachmentAt(screen: Konva.Vector2d): { target_id: string | null; u: number; v: number } {
+    let node: Konva.Node | null = itemLayer.getIntersection(screen);
+    while (node && node !== itemLayer && host.getItemNode(node.name()) !== node) node = node.getParent();
+    if (!node || node === itemLayer || node instanceof Konva.Arrow) return { target_id: null, u: 0, v: 0 };
+    const local = node.getAbsoluteTransform().copy().invert().point(screen);
+    const basis = pinBasis(node);
+    return { target_id: node.name(), u: local.x / basis.width, v: local.y / basis.height };
+  }
+
+  function pinAt(screen: Konva.Vector2d | null): string | null {
+    const id = screen ? layer.getIntersection(screen)?.getParent()?.name() : null;
+    return id && pinNodes.has(id) ? id : null;
+  }
+
+  function applyMode(): void {
+    pinNodes.forEach(({ node }) => node.draggable(host.editable && (tool === "select" || tool === "pin")));
+    stage.container().style.cursor = tool === "pin" || tool === "string" ? "crosshair" : "";
+  }
+
+  function applySelection(): void {
+    pinNodes.forEach(({ node }, id) => {
+      node.findOne<Konva.Circle>(".head")?.stroke(id === selectedId ? "#ffffff" : "rgba(0, 0, 0, 0.45)")
+        .strokeWidth(id === selectedId ? 3 : 1);
+    });
+    stringNodes.forEach(({ node }, id) => node.strokeWidth(id === selectedId ? 5 : 2.5));
+    layer.batchDraw();
+  }
+
+  function refresh(): void {
+    pinNodes.forEach(({ element, node }) => {
+      if (node.isDragging()) return;
+      const position = pinPosition(element);
+      element.x = position.x;
+      element.y = position.y;
+      node.position(position);
+    });
+    stringNodes.forEach(({ element, node }) => {
+      const from = pinNodes.get(String(element.content.from_id))?.node;
+      const to = pinNodes.get(String(element.content.to_id))?.node;
+      node.visible(Boolean(from && to));
+      if (from && to) node.points([from.x(), from.y(), to.x(), to.y()]);
+    });
+    layer.batchDraw();
+  }
+
+  function addInteractions(element: T, node: Konva.Node): void {
+    node.on("click tap", (event) => {
+      if (tool === "string" || ("button" in event.evt && event.evt.button > 0)) return;
+      event.cancelBubble = true;
+      host.onSelect(element);
+    });
+    node.on("contextmenu", (event) => {
+      event.evt.preventDefault();
+      event.cancelBubble = true;
+      host.onContextMenu(element, event.evt.clientX, event.evt.clientY);
+    });
+  }
+
+  function createPin(element: T): Konva.Group {
+    const color = String(element.content.color ?? PIN_COLORS[0].value);
+    const node = new Konva.Group({ name: element.id });
+    node.add(
+      new Konva.Circle({
+        name: "head",
+        radius: 9,
+        fill: color,
+        shadowColor: "#000000",
+        shadowOpacity: 0.45,
+        shadowBlur: 5,
+        shadowOffset: { x: 2, y: 4 },
+        hitStrokeWidth: 10,
+      }),
+      new Konva.Circle({ x: -3, y: -3, radius: 2.8, fill: "rgba(255, 255, 255, 0.65)", listening: false }),
+    );
+    if (!host.editable) return node;
+
+    addInteractions(element, node);
+    node.on("mousedown touchstart", (event) => {
+      if (tool !== "string" || ("button" in event.evt && event.evt.button > 0)) return;
+      event.cancelBubble = true;
+      if (pending && pending.id !== element.id) {
+        connect(pending.id, element.id);
+        return;
+      }
+      cancelString();
+      const preview = new Konva.Line({
+        points: [node.x(), node.y(), node.x(), node.y()],
+        stroke: pinPrefs.string,
+        strokeWidth: 2.5,
+        dash: [8, 6],
+        listening: false,
+      });
+      strings.add(preview);
+      pending = { id: element.id, preview };
+    });
+    node.on("dragmove", (event) => {
+      event.cancelBubble = true;
+      refresh();
+    });
+    node.on("dragend", (event) => {
+      event.cancelBubble = true;
+      host.onMove(element, {
+        x: node.x(),
+        y: node.y(),
+        content: { ...element.content, ...attachmentAt(node.getAbsolutePosition()) },
+      });
+    });
+    return node;
+  }
+
+  function createString(element: T): Konva.Line {
+    const node = new Konva.Line({
+      name: element.id,
+      points: [],
+      stroke: String(element.content.color ?? PIN_COLORS[0].value),
+      lineCap: "round",
+      hitStrokeWidth: 14,
+      shadowColor: "#000000",
+      shadowOpacity: 0.35,
+      shadowBlur: 2,
+      shadowOffset: { x: 1, y: 3 },
+    });
+    if (host.editable) addInteractions(element, node);
+    return node;
+  }
+
+  function render(): void {
+    cancelString();
+    strings.destroyChildren();
+    pins.destroyChildren();
+    pinNodes.clear();
+    stringNodes.clear();
+    for (const element of host.getElements()) {
+      if (isPin(element)) {
+        const node = createPin(element);
+        pinNodes.set(element.id, { element, node });
+        pins.add(node);
+      } else if (isString(element)) {
+        const node = createString(element);
+        stringNodes.set(element.id, { element, node });
+        strings.add(node);
+      }
+    }
+    refresh();
+    applyMode();
+    applySelection();
+  }
+
+  function cancelString(): boolean {
+    if (!pending) return false;
+    pending.preview.destroy();
+    pending = null;
+    layer.batchDraw();
+    return true;
+  }
+
+  function connect(fromId: string, toId: string): void {
+    cancelString();
+    const exists = [...stringNodes.values()].some(({ element: { content } }) =>
+      (content.from_id === fromId && content.to_id === toId) || (content.from_id === toId && content.to_id === fromId));
+    if (exists) return;
+    host.onCreate({
+      type: "shape",
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      content: { shape: "string", from_id: fromId, to_id: toId, color: pinPrefs.string },
+    });
+  }
+
+  if (host.editable) {
+    stage.on("mousedown touchstart", () => {
+      pressedAt = stage.getPointerPosition();
+      // Presses on a pin do not reach the stage, so this one abandons the string.
+      cancelString();
+    });
+
+    stage.on("mousemove touchmove", () => {
+      const position = stage.getRelativePointerPosition();
+      const from = pending && pinNodes.get(pending.id)?.node;
+      if (!pending || !from || !position) return;
+      pending.preview.points([from.x(), from.y(), position.x, position.y]);
+      layer.batchDraw();
+    });
+
+    // Works by dragging from pin to pin or by clicking one and then the other.
+    stage.on("mouseup touchend", () => {
+      if (!pending) return;
+      const id = pinAt(stage.getPointerPosition());
+      if (id === pending.id) return;
+      if (id) connect(pending.id, id);
+      else cancelString();
+    });
+
+    stage.on("click tap", (event) => {
+      if (tool !== "pin" || ("button" in event.evt && event.evt.button > 0)) return;
+      const screen = stage.getPointerPosition();
+      const position = stage.getRelativePointerPosition();
+      if (!screen || !position || !pressedAt) return;
+      if (Math.hypot(screen.x - pressedAt.x, screen.y - pressedAt.y) > 5) return;
+      host.onCreate({
+        type: "shape",
+        x: position.x,
+        y: position.y,
+        width: 0,
+        height: 0,
+        content: { shape: "pin", color: pinPrefs.pin, ...attachmentAt(screen) },
+      });
+    });
+  }
+
+  return {
+    render,
+    refresh,
+    setTool: (next) => {
+      tool = next;
+      cancelString();
+      applyMode();
+    },
+    setSelected: (id) => {
+      selectedId = id;
+      applySelection();
+    },
+    cancelString,
+  };
+}

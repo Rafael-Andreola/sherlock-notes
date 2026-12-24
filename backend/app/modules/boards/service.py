@@ -2,6 +2,7 @@ import json
 import secrets
 
 from app.core.database import database_connection
+from app.modules.boards.links import with_dependents
 
 
 ELEMENT_TYPES = {"text", "image", "document", "arrow", "shape", "drawing"}
@@ -95,7 +96,7 @@ def create_element(session_id: str, created_by: str, payload: dict) -> dict:
     if payload["type"] not in ELEMENT_TYPES:
         raise ValueError("Tipo de elemento inválido")
 
-    element_id = secrets.token_urlsafe(12)
+    element_id = payload.get("id") or secrets.token_urlsafe(12)
     with database_connection() as connection:
         connection.execute(
             """
@@ -184,27 +185,10 @@ def delete_element(session_id: str, element_id: str) -> bool:
         if row is None:
             return False
 
-        linked_arrows = connection.execute(
-            """
-            SELECT id, content_json
-            FROM board_elements
-            WHERE board_id = ? AND type = 'arrow'
-            """,
-            (board["id"],),
+        rows = connection.execute(
+            "SELECT id, content_json FROM board_elements WHERE board_id = ?", (board["id"],)
         ).fetchall()
-
-        arrow_ids = []
-        for arrow in linked_arrows:
-            content = json.loads(arrow["content_json"])
-            if content.get("from_id") == element_id or content.get("to_id") == element_id:
-                arrow_ids.append(arrow["id"])
-
-        if arrow_ids:
-            connection.executemany(
-                "DELETE FROM board_elements WHERE id = ? AND board_id = ?",
-                ((arrow_id, board["id"]) for arrow_id in arrow_ids),
-            )
-
-        connection.execute("DELETE FROM board_elements WHERE id = ?", (element_id,))
+        doomed = with_dependents(((row["id"], json.loads(row["content_json"])) for row in rows), element_id)
+        connection.executemany("DELETE FROM board_elements WHERE id = ?", ((doomed_id,) for doomed_id in doomed))
         connection.commit()
         return True

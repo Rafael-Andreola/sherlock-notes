@@ -46,7 +46,7 @@ def retrieve_evidence(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A sessão não está ativa")
     evidence = get_evidence(session_id, evidence_id, player["role"])
     if evidence is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return evidence
 
 
@@ -58,7 +58,7 @@ def remove_evidence(
 ) -> None:
     require_master(authorization, session_id)
     if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
 
 
 @router.post("", response_model=EvidenceResponse, status_code=status.HTTP_201_CREATED)
@@ -83,7 +83,7 @@ def edit_evidence(
     require_master(authorization, session_id)
     evidence = update_evidence(session_id, evidence_id, payload.model_dump())
     if evidence is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return evidence
 
 
@@ -95,7 +95,7 @@ def remove_evidence(
 ) -> None:
     require_master(authorization, session_id)
     if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
 
 
 @router.get("/{evidence_id}/elements", response_model=list[EvidenceElementResponse])
@@ -107,7 +107,7 @@ def retrieve_evidence_elements(
     player = require_player(authorization, session_id)
     elements = list_evidence_elements(session_id, evidence_id, player["role"])
     if elements is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return elements
 
 
@@ -121,7 +121,7 @@ def add_evidence_element(
     master = require_master(authorization, session_id)
     element = create_evidence_element(session_id, evidence_id, master["id"], payload.model_dump())
     if element is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return element
 
 
@@ -177,7 +177,7 @@ def reveal_evidence(
     require_master(authorization, session_id)
     evidence = set_evidence_visibility(session_id, evidence_id, "revealed")
     if evidence is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return evidence
 
 
@@ -189,7 +189,7 @@ def remove_evidence(
 ) -> None:
     require_master(authorization, session_id)
     if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
 
 
 @router.post("/{evidence_id}/hide", response_model=EvidenceResponse)
@@ -201,7 +201,7 @@ def hide_evidence(
     require_master(authorization, session_id)
     evidence = set_evidence_visibility(session_id, evidence_id, "hidden")
     if evidence is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return evidence
 
 
@@ -213,4 +213,4 @@ def remove_evidence(
 ) -> None:
     require_master(authorization, session_id)
     if not delete_evidence(session_id, evidence_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")

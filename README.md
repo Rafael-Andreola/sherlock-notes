@@ -6,24 +6,24 @@ O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade à parte, par
 
 ## Estado atual
 
-O foco mudou na especificação 2.0. O código ainda abre no fluxo de sessões da versão anterior.
+A etapa 1 da especificação 2.0 (modo solo) está implementada: o app abre na lista de casos e entra em um caso sem pedir credenciais.
 
 Já existe:
 
 - App Electron que inicia o backend FastAPI em `127.0.0.1`.
-- Lista "Meus casos".
-- Quadro Konva.js com texto, formas, setas, desenho livre, zoom, pan e desfazer.
-- Imagens coladas com `Ctrl+V`.
-- Evidências com mesa própria, ocultas ou reveladas, copiáveis para o quadro.
-- Sessões, participantes e permissões de mestre e jogador.
+- Lista de casos como tela inicial, com criar, abrir, arquivar e reabrir.
+- Perfil local criado automaticamente em cada caso.
+- Quadro Konva.js com texto, formas, alfinetes ligados por linhas, desenho livre, zoom, pan e desfazer.
+- Imagens coladas com `Ctrl+V`, com moldura e legenda.
+- Pistas com mesa própria, copiáveis para o quadro.
+- Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
 - Persistência em SQLite com conflito por versão.
 
 Próximas etapas:
 
-1. Modo solo, sem login.
-2. Captura rápida por atalho global.
-3. Status, etiquetas, busca, perguntas e hipóteses.
-4. Extras, backup e instalador.
+1. Captura rápida por atalho global.
+2. Status, etiquetas, busca, perguntas e hipóteses.
+3. Extras, backup e instalador.
 
 ## Tecnologias
 
@@ -62,7 +62,9 @@ Set-Location ..
 
 ## Executar
 
-### Navegador local
+### Navegador local (modo de mesa)
+
+Iniciado assim, o backend não oferece a entrada sem senha.
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
@@ -90,7 +92,7 @@ Para desenvolvimento com Vue HMR e atualização ao vivo:
 npm run electron:dev
 ```
 
-Mantém o backend disponível em `http://127.0.0.1:8000`; o Electron abre `http://127.0.0.1:5173` e o Vite encaminha `/api` para o backend.
+O Electron inicia o backend em `http://127.0.0.1:8000`, que precisa estar livre, abre `http://127.0.0.1:5173` e o Vite encaminha `/api` para o backend. Mudanças no backend exigem reiniciar o comando.
 
 ### Instalador Windows
 
@@ -99,6 +101,15 @@ npm run electron:build
 ```
 
 O instalador já está configurado pelo electron-builder. Antes da distribuição, o runtime Python portável deve ser publicado em `resources/python/` com `python.exe` na raiz desse diretório; o backend e o frontend já são incluídos como recursos do aplicativo.
+
+## APIs de casos
+
+Disponíveis somente para o app desktop:
+
+- `GET /api/cases`: lista os casos, do mais recente para o mais antigo.
+- `POST /api/cases`: cria um caso com perfil local.
+- `POST /api/cases/{case_id}/open`: abre um caso sem credenciais.
+- `POST /api/cases/{case_id}/restore`: reabre um caso arquivado.
 
 ## APIs de sessão
 
@@ -135,7 +146,7 @@ backend/     Backend FastAPI, configurações e testes
 frontend/    Interface TypeScript e compilação Vite
   src/models/   Tipos de sessão, participante e quadro
   src/services/ API HTTP e armazenamento de autenticação
-  src/pages/    Telas de entrada e sessão
+  src/views/    Lista de casos, caso e entrada do modo de mesa
   src/board/    Integração Konva e editor inline de texto
 data/        Banco SQLite e arquivos enviados
 docs/        Arquitetura, features e documento principal
@@ -150,6 +161,7 @@ tools/       Ferramentas portáteis locais
 - [Arquitetura](docs/architecture/overview.md)
 - [Configuração](docs/development/setup.md)
 - [Feature de fundação](docs/features/foundation/README.md)
+- [Modo solo](docs/features/solo-mode/README.md)
 - [Gerenciamento de sessões](docs/features/session-management/README.md)
 - [Quadro de investigação](docs/features/investigation-board/README.md)
 - [Documento principal](docs/InvestigationApp.docx)
@@ -163,6 +175,6 @@ Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos pers
 
 ## Limitações atuais
 
-- O app ainda pede sessão e senha para entrar.
+- Ainda não é possível excluir um caso.
 - Não há captura de tela por atalho.
 - O instalador depende de um Python portátil ainda não preparado.

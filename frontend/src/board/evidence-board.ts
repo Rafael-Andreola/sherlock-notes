@@ -1,5 +1,7 @@
 import Konva from "konva";
 import type { EvidenceElement } from "../models/domain";
+import { createPinLayer, isPinOrString } from "./pins";
+import { createPhoto, keepsPhotoRatio, layoutPhoto, type PhotoStyle } from "./photo";
 import { openTextEditor } from "./text-editor";
 
 export interface EvidenceStageCallbacks {
@@ -24,6 +26,7 @@ export interface EvidenceStageController {
   setTool: (tool: string) => void;
   getSelectedElement: () => EvidenceElement | null;
   editTextElement: (element: EvidenceElement) => void;
+  editCaption: (element: EvidenceElement) => void;
   resize: () => void;
   destroy: () => void;
 }
@@ -62,9 +65,40 @@ export function createEvidenceStage(
   let activeTool = "select";
   let selectedElement: EvidenceElement | null = null;
   let drawingLine: Konva.Line | null = null;
-  let arrowStart: Konva.Vector2d | null = null;
-  let arrowPreview: Konva.Arrow | null = null;
   const renderedNodes = new Map<string, Konva.Node>();
+  let currentElements: EvidenceElement[] = [];
+
+  function select(element: EvidenceElement | null): void {
+    selectedElement = element;
+    const node = element ? renderedNodes.get(element.id) : undefined;
+    transformer.keepRatio(keepsPhotoRatio(element ?? undefined));
+    transformer.nodes(node ? [node] : []);
+    transformer.moveToTop();
+    pins.setSelected(element?.id ?? null);
+    layer.draw();
+  }
+
+  const pins = createPinLayer<EvidenceElement>({
+    stage,
+    itemLayer: layer,
+    editable: isMaster,
+    getElements: () => currentElements,
+    getItemNode: (id) => renderedNodes.get(id),
+    onCreate: (payload) => void callbacks.onCreateElement(payload),
+    onSelect: (element) => {
+      callbacks.onCloseMenus();
+      select(element);
+    },
+    onMove: (element, change) => {
+      Object.assign(element, change);
+      pins.refresh();
+      void callbacks.onUpdateElement(element, change);
+    },
+    onContextMenu: (element, clientX, clientY) => {
+      select(element);
+      callbacks.onOpenObjectContextMenu(element, clientX, clientY);
+    },
+  });
 
   function editTextElement(element: EvidenceElement): void {
     if (!isMaster) return;
@@ -86,15 +120,39 @@ export function createEvidenceStage(
     );
   }
 
+  function photoStyle(): PhotoStyle {
+    return {
+      fontFamily: "Architects Daughter, cursive",
+      dark: document.documentElement.classList.contains("dark-theme"),
+    };
+  }
+
+  function editCaption(element: EvidenceElement): void {
+    const node = renderedNodes.get(element.id);
+    if (!isMaster || !node) return;
+    const position = node.getAbsoluteTransform().point({ x: 0, y: element.height });
+    openTextEditor(
+      String(element.content.caption ?? ""),
+      position,
+      (text) => {
+        if (text.trim() === String(element.content.caption ?? "")) return;
+        element.content = { ...element.content, caption: text.trim() };
+        setElements(currentElements);
+        void callbacks.onUpdateElement(element, { content: element.content });
+      },
+      editorContainer,
+    );
+  }
+
   function setElements(elements: EvidenceElement[]): void {
-    selectedElement = null;
-    transformer.nodes([]);
+    currentElements = elements;
+    select(null);
     renderedNodes.clear();
     layer.getChildren().forEach((child) => {
       if (child !== transformer) child.destroy();
     });
 
-    elements.forEach((element) => {
+    elements.filter((element) => !isPinOrString(element)).forEach((element) => {
       let node: Konva.Shape;
       if (element.type === "text") {
         const bold = element.content.bold === true;
@@ -151,14 +209,7 @@ export function createEvidenceStage(
           lineJoin: "round",
         });
       } else if (element.type === "image") {
-        const image = new window.Image();
-        const imageNode = new Konva.Image({ image: undefined, width: element.width, height: element.height });
-        image.onload = () => {
-          imageNode.image(image);
-          layer.draw();
-        };
-        image.src = String(element.content.src ?? "");
-        node = imageNode;
+        node = createPhoto(element, photoStyle()) as unknown as Konva.Shape;
       } else {
         node = new Konva.Rect({ width: element.width, height: element.height, fill: "transparent", stroke: "#3f6654" });
       }
@@ -175,10 +226,7 @@ export function createEvidenceStage(
         if (!isMaster || activeTool !== "select") return;
         event.cancelBubble = true;
         callbacks.onCloseMenus();
-        selectedElement = element;
-        transformer.nodes([node]);
-        transformer.moveToTop();
-        layer.draw();
+        select(element);
       });
 
       if (element.type === "text" && isMaster) {
@@ -187,6 +235,16 @@ export function createEvidenceStage(
           editTextElement(element);
         });
       }
+
+      if (element.type === "image" && isMaster) {
+        node.on("dblclick dbltap", (event) => {
+          if (activeTool !== "select") return;
+          event.cancelBubble = true;
+          editCaption(element);
+        });
+      }
+
+      node.on("dragmove transform", () => pins.refresh());
 
       node.on("dragend", () => {
         void callbacks.onUpdateElement(element, { x: node.x(), y: node.y() });
@@ -201,10 +259,13 @@ export function createEvidenceStage(
         const height = Math.max(12, Math.round(node.height() * scaleY));
         if (element.type === "shape" && element.content.shape === "circle") {
           (node as Konva.Circle).radius(Math.max(12, width / 2));
+        } else if (element.type === "image") {
+          layoutPhoto(node as unknown as Konva.Group, { ...element, width, height }, photoStyle());
         } else {
           node.width(width);
           node.height(height);
         }
+        pins.refresh();
         void callbacks.onUpdateElement(element, {
           x: node.x(),
           y: node.y(),
@@ -218,10 +279,7 @@ export function createEvidenceStage(
         event.evt.preventDefault();
         event.cancelBubble = true;
         if (isMaster) {
-          selectedElement = element;
-          transformer.nodes([node]);
-          transformer.moveToTop();
-          layer.draw();
+          select(element);
           callbacks.onOpenObjectContextMenu(element, event.evt.clientX, event.evt.clientY);
         } else {
           void callbacks.onCopyElement(element);
@@ -238,10 +296,7 @@ export function createEvidenceStage(
           longPressTimer = null;
           if (node.isDragging()) node.stopDrag();
           if (isMaster) {
-            selectedElement = element;
-            transformer.nodes([node]);
-            transformer.moveToTop();
-            layer.draw();
+            select(element);
             callbacks.onOpenObjectContextMenu(element, touch.clientX, touch.clientY);
           } else {
             void callbacks.onCopyElement(element);
@@ -271,10 +326,11 @@ export function createEvidenceStage(
 
     transformer.moveToTop();
     layer.draw();
+    pins.render();
   }
 
   const handleStageContextMenu = (event: MouseEvent): void => {
-    if (!isMaster) return;
+    if (!isMaster || event.defaultPrevented) return; // An element already opened its own menu.
     event.preventDefault();
     callbacks.onOpenToolContextMenu(event.clientX, event.clientY);
   };
@@ -283,9 +339,7 @@ export function createEvidenceStage(
   stage.on("click tap", (event) => {
     if (event.target === stage) {
       callbacks.onCloseMenus();
-      selectedElement = null;
-      transformer.nodes([]);
-      layer.draw();
+      select(null);
     }
   });
 
@@ -335,19 +389,6 @@ export function createEvidenceStage(
         lineJoin: "round",
       });
       layer.add(drawingLine);
-    } else if (activeTool === "arrow") {
-      arrowStart = position;
-      arrowPreview = new Konva.Arrow({
-        points: [0, 0, 0, 0],
-        x: position.x,
-        y: position.y,
-        pointerLength: 12,
-        pointerWidth: 12,
-        stroke: "#3f6654",
-        fill: "#3f6654",
-        strokeWidth: 3,
-      });
-      layer.add(arrowPreview);
     }
   });
 
@@ -356,9 +397,6 @@ export function createEvidenceStage(
     if (!position) return;
     if (drawingLine) {
       drawingLine.points([...drawingLine.points(), position.x, position.y]);
-      layer.draw();
-    } else if (arrowPreview && arrowStart) {
-      arrowPreview.points([0, 0, position.x - arrowStart.x, position.y - arrowStart.y]);
       layer.draw();
     }
   });
@@ -381,26 +419,11 @@ export function createEvidenceStage(
         height: Math.max(1, Math.max(...ys) - minY),
         content: { points: normalized },
       });
-    } else if (arrowPreview && arrowStart) {
-      const position = stage.getRelativePointerPosition();
-      const start = arrowStart;
-      arrowPreview.destroy();
-      arrowPreview = null;
-      arrowStart = null;
-      if (position) {
-        void callbacks.onCreateElement({
-          type: "arrow",
-          x: Math.min(start.x, position.x),
-          y: Math.min(start.y, position.y),
-          width: Math.max(1, Math.abs(position.x - start.x)),
-          height: Math.max(1, Math.abs(position.y - start.y)),
-          content: { sign_x: position.x >= start.x ? 1 : -1, sign_y: position.y >= start.y ? 1 : -1 },
-        });
-      }
     }
   });
 
   const handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") pins.cancelString();
     if (!isMaster || !selectedElement) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -428,14 +451,12 @@ export function createEvidenceStage(
     setTool: (tool: string) => {
       activeTool = tool;
       stage.draggable(isMaster && activeTool === "pan");
-      if (tool !== "select") {
-        selectedElement = null;
-        transformer.nodes([]);
-        layer.draw();
-      }
+      pins.setTool(tool);
+      if (tool !== "select") select(null);
     },
     getSelectedElement: () => selectedElement,
     editTextElement,
+    editCaption,
     resize,
     destroy: () => {
       stageContainer.removeEventListener("contextmenu", handleStageContextMenu);

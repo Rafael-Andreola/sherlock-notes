@@ -117,3 +117,54 @@ def test_board_requires_authenticated_player(client: TestClient) -> None:
 
     response = client.get(f"/api/board?session_id={session_id}")
     assert response.status_code == 401
+
+
+def test_pins_and_strings_follow_deletion_and_can_be_restored(client: TestClient) -> None:
+    payload = client.post(
+        "/api/sessions",
+        json={"name": "Caso", "master_name": "Mestre", "master_password": "senha-mestre"},
+    ).json()
+    session_id = payload["session"]["id"]
+    headers = {"Authorization": f"Bearer {payload['token']}"}
+    url = f"/api/board/elements?session_id={session_id}"
+
+    def create(content: dict, kind: str = "shape", **extra) -> dict:
+        response = client.post(
+            url, headers=headers, json={"type": kind, "x": 0, "y": 0, "width": 0, "height": 0, "content": content, **extra}
+        )
+        assert response.status_code == 201
+        return response.json()
+
+    def remaining() -> set[str]:
+        board = client.get(f"/api/board?session_id={session_id}", headers=headers).json()
+        return {element["id"] for element in board["elements"]}
+
+    def delete(element_id: str) -> None:
+        response = client.delete(f"/api/board/elements/{element_id}?session_id={session_id}", headers=headers)
+        assert response.status_code == 204
+
+    item = create({"text": "Foto"}, "text")
+    stuck = create({"shape": "pin", "target_id": item["id"]})
+    loose = create({"shape": "pin", "target_id": None})
+    string = create({"shape": "string", "from_id": stuck["id"], "to_id": loose["id"]})
+    everything = {item["id"], stuck["id"], loose["id"], string["id"]}
+
+    delete(string["id"])
+    assert remaining() == everything - {string["id"]}
+    assert create(string["content"], id=string["id"])["id"] == string["id"]
+
+    delete(loose["id"])
+    assert remaining() == {item["id"], stuck["id"]}
+    create(loose["content"], id=loose["id"])
+    create(string["content"], id=string["id"])
+    assert remaining() == everything
+
+    delete(item["id"])
+    assert remaining() == {loose["id"]}
+
+    duplicate = client.post(
+        url,
+        headers=headers,
+        json={"id": loose["id"], "type": "shape", "x": 0, "y": 0, "width": 0, "height": 0},
+    )
+    assert duplicate.status_code == 409

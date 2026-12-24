@@ -3,8 +3,10 @@ import { onMounted, onUnmounted, ref } from "vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
+import { isSolo } from "../services/desktop";
 import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
+import PinColorBar from "../components/PinColorBar.vue";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
@@ -14,10 +16,13 @@ const evidences = ref<Evidence[]>([]);
 const evidenceTitle = ref("");
 const evidenceDescription = ref("");
 const activeWorkspaceTab = ref<"board" | "evidence">("board");
+const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
 const feedbackMessage = ref("");
 const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
+let disposeBoard: (() => void) | undefined;
+let unmounted = false;
 const fontOptions = [
   { id: "architects", label: "Architects Daughter", family: "Architects Daughter, cursive" },
   { id: "courier", label: "Courier Prime", family: "Courier Prime, Courier New, monospace" },
@@ -26,13 +31,18 @@ const fontOptions = [
 ] as const;
 const selectedFont = ref(localStorage.getItem("sherlock-notes-font") || "architects");
 
+function trackBoardTool(event: Event): void {
+  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-tool]");
+  if (button?.dataset.tool) boardTool.value = button.dataset.tool;
+}
+
 async function loadEvidences(): Promise<void> {
   try {
     evidences.value = await apiRequest<Evidence[]>(`/api/evidence?session_id=${props.auth.session.id}`, {
       headers: { Authorization: `Bearer ${props.auth.token}` },
     });
   } catch (caught) {
-    showFeedback(caught instanceof Error ? caught.message : "Não foi possível carregar evidências");
+    showFeedback(caught instanceof Error ? caught.message : "Não foi possível carregar as pistas");
   }
 }
 
@@ -55,7 +65,7 @@ async function createEvidence(event: Event): Promise<void> {
     evidenceDescription.value = "";
     await loadEvidences();
   } catch (caught) {
-    showFeedback(caught instanceof Error ? caught.message : "Não foi possível criar evidência");
+    showFeedback(caught instanceof Error ? caught.message : "Não foi possível criar a pista");
   }
 }
 
@@ -68,7 +78,7 @@ function handleEvidenceDeleted(evidenceId: string): void {
 }
 
 async function loadPlayers(): Promise<void> {
-  if (props.auth.player.role !== "master") return;
+  if (isSolo || props.auth.player.role !== "master") return;
 
   try {
     players.value = await apiRequest<Player[]>(`/api/sessions/${props.auth.session.id}/players`, {
@@ -128,14 +138,14 @@ async function renameSession(event: Event): Promise<void> {
       body: JSON.stringify({ name }),
     });
     props.auth.session.name = updated.name;
-    window.alert("Nome da sessão atualizado.");
+    showFeedback("Nome do caso atualizado");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao renomear a sessão");
+    window.alert(caught instanceof Error ? caught.message : "Falha ao renomear o caso");
   }
 }
 
 async function removePlayer(playerId: string): Promise<void> {
-  if (!window.confirm("Remover este participante da sessão?")) return;
+  if (!window.confirm("Remover este participante do caso?")) return;
 
   try {
     await apiRequest<void>(`/api/sessions/${props.auth.session.id}/players/${playerId}`, {
@@ -149,7 +159,7 @@ async function removePlayer(playerId: string): Promise<void> {
 }
 
 async function closeSession(): Promise<void> {
-  if (!window.confirm("Encerrar a sessão atual?")) return;
+  if (!window.confirm(isSolo ? "Arquivar este caso? Você pode reabri-lo pela lista de casos." : "Encerrar o caso atual?")) return;
 
   try {
     await apiRequest(`/api/sessions/${props.auth.session.id}/close`, {
@@ -160,7 +170,7 @@ async function closeSession(): Promise<void> {
     clearAuth();
     emit("loggedOut");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao encerrar a sessão");
+    window.alert(caught instanceof Error ? caught.message : isSolo ? "Falha ao arquivar o caso" : "Falha ao encerrar o caso");
   }
 }
 
@@ -181,10 +191,15 @@ onMounted(async () => {
   applyFont(selectedFont.value);
   await loadPlayers();
   await loadEvidences();
-  void initializeBoard(props.auth);
+  const dispose = await initializeBoard(props.auth);
+  if (unmounted) dispose?.();
+  else disposeBoard = dispose;
 });
 
 onUnmounted(() => {
+  unmounted = true;
+  disposeBoard?.();
+  if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
   window.removeEventListener("app-feedback", handleAppFeedback);
   window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
 });
@@ -202,7 +217,7 @@ onUnmounted(() => {
           aria-controls="session-menu"
           @click="sessionMenuOpen = !sessionMenuOpen"
         >
-          <span class="eyebrow">{{ auth.player.role === "master" ? "Mestre · Sessão" : "Jogador · Sessão" }}</span>
+          <span class="eyebrow">{{ isSolo ? "Caso" : auth.player.role === "master" ? "Mestre · Caso" : "Jogador · Caso" }}</span>
           <strong id="session-name-label">{{ auth.session.name }}</strong>
           <span class="selector-chevron" aria-hidden="true">⌄</span>
         </button>
@@ -210,36 +225,36 @@ onUnmounted(() => {
 
       <div class="topbar-actions">
         <button
-          v-if="auth.session.access_code"
+          v-if="!isSolo && auth.session.access_code"
           id="copy-access-code"
           type="button"
           class="access-code-button"
           title="Copiar código"
           @click="copyAccessCode"
         >{{ auth.session.access_code }}</button>
-        <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">Encerrar</button>
-        <button id="logout-button" type="button" class="secondary-button" @click="logout">Sair</button>
+        <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">{{ isSolo ? "Arquivar" : "Encerrar" }}</button>
+        <button id="logout-button" type="button" class="secondary-button" @click="logout">{{ isSolo ? "Meus casos" : "Sair" }}</button>
         <button
           type="button"
           class="settings-button"
           :aria-expanded="sessionMenuOpen"
           aria-controls="session-menu"
-          aria-label="Configurações da sessão"
-          title="Configurações da sessão"
+          aria-label="Configurações do caso"
+          title="Configurações do caso"
           @click="sessionMenuOpen = !sessionMenuOpen"
         >⚙</button>
       </div>
 
-      <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" aria-label="Administrar sessão">
+      <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" aria-label="Configurações do caso">
         <form v-if="auth.player.role === 'master'" id="rename-session-form" class="session-name-form" @submit.prevent="renameSession">
-          <label for="session-name-input">Nome da sessão</label>
+          <label for="session-name-input">Nome do caso</label>
           <div class="session-name-row">
-            <input id="session-name-input" name="name" :value="auth.session.name" maxlength="120" required />
+            <input id="session-name-input" name="name" :value="auth.session.name" maxlength="100" required />
             <button type="submit" class="primary-button">Salvar</button>
           </div>
         </form>
 
-        <div class="participant-heading">
+        <div v-if="!isSolo" class="participant-heading">
           <p class="eyebrow">Participantes</p>
           <span id="participant-count">{{ players.length }}</span>
         </div>
@@ -277,7 +292,7 @@ onUnmounted(() => {
           <p class="font-preview">The quick brown fox · 123456</p>
         </div>
 
-        <ul id="participant-list" class="participant-list">
+        <ul v-if="!isSolo" id="participant-list" class="participant-list">
           <li v-for="player in players" :key="player.id">
             <div>
               <strong>{{ player.display_name }}</strong>
@@ -303,7 +318,7 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <div class="workspace-tabs" role="tablist" aria-label="Área da sessão">
+    <div class="workspace-tabs" role="tablist" aria-label="Área do caso">
       <button
         type="button"
         role="tab"
@@ -317,13 +332,13 @@ onUnmounted(() => {
         :class="{ active: activeWorkspaceTab === 'evidence' }"
         :aria-selected="activeWorkspaceTab === 'evidence'"
         @click="activeWorkspaceTab = 'evidence'"
-      >Evidências <span v-if="evidences.length">{{ evidences.length }}</span></button>
+      >Pistas <span v-if="evidences.length">{{ evidences.length }}</span></button>
     </div>
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-heading">
         <div>
-          <p class="eyebrow">Quadro compartilhado</p>
+          <p class="eyebrow">{{ isSolo ? "Quadro do caso" : "Quadro compartilhado" }}</p>
           <h2>Investigação em andamento</h2>
         </div>
       </div>
@@ -338,23 +353,25 @@ onUnmounted(() => {
           aria-expanded="false"
           aria-controls="tool-menu"
         ><span aria-hidden="true">+</span></button>
-        <div id="tool-menu" class="tool-menu" role="menu" hidden>
+        <div id="tool-menu" class="tool-menu" role="menu" hidden @click="trackBoardTool">
           <button type="button" role="menuitem" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span></button>
           <button type="button" role="menuitem" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span></button>
           <button type="button" role="menuitem" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span></button>
           <button type="button" role="menuitem" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span></button>
-          <button type="button" role="menuitem" data-tool="arrow"><span class="tool-symbol">→</span><span>Seta</span></button>
+          <button type="button" role="menuitem" data-tool="pin"><span class="tool-symbol">●</span><span>Alfinete</span></button>
+          <button type="button" role="menuitem" data-tool="string"><span class="tool-symbol">╱</span><span>Linha</span></button>
           <button type="button" role="menuitem" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
           <button type="button" role="menuitem" data-tool="pan"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
         </div>
+        <PinColorBar :tool="boardTool" />
         <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
       </div>
     </section>
 
     <section v-show="activeWorkspaceTab === 'evidence'" class="evidence-section" role="tabpanel">
       <form v-if="auth.player.role === 'master'" class="evidence-form evidence-form-page" @submit="createEvidence">
-        <input v-model="evidenceTitle" maxlength="200" required placeholder="Título da evidência" />
-        <input v-model="evidenceDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
+        <input v-model="evidenceTitle" maxlength="200" required placeholder="Título da pista" />
+        <input v-model="evidenceDescription" type="text" maxlength="5000" placeholder="Descrição da pista" />
         <button type="submit" class="primary-button">Adicionar</button>
       </form>
 

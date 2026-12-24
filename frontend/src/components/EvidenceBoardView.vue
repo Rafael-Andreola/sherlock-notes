@@ -2,9 +2,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Trash2 } from "@lucide/vue";
 import ObjectContextToolbar from "./ObjectContextToolbar.vue";
+import PinColorBar from "./PinColorBar.vue";
 import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
-import type { AuthData, BoardElement, Evidence, EvidenceElement } from "../models/domain";
+import type { AuthData, BoardElement, Evidence, EvidenceElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
+import { isSolo } from "../services/desktop";
 
 const props = defineProps<{
   auth: AuthData;
@@ -110,7 +112,7 @@ async function toggleVisibility(evidence: Evidence): Promise<void> {
     );
     emit("evidenceUpdated", updated);
   } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível alterar evidência");
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível alterar a pista");
   }
 }
 
@@ -135,9 +137,9 @@ async function confirmRemoveEvidence(): Promise<void> {
       { method: "DELETE", headers: headers.value },
     );
     emit("evidenceDeleted", evidence.id);
-    emit("feedback", "Evidência excluída");
+    emit("feedback", "Pista excluída");
   } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível excluir evidência");
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível excluir a pista");
   }
 }
 
@@ -155,9 +157,9 @@ async function saveEvidenceMeta(): Promise<void> {
       },
     );
     emit("evidenceUpdated", updated);
-    emit("feedback", "Evidência atualizada");
+    emit("feedback", "Pista atualizada");
   } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível salvar a evidência");
+    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível salvar a pista");
   }
 }
 
@@ -179,7 +181,7 @@ function toggleToolMenu(): void {
 function openToolContextMenu(clientX: number, clientY: number): void {
   contextMenuElement.value = null;
   const menuWidth = 232;
-  const menuHeight = 8 * 44 + 12;
+  const menuHeight = 9 * 44 + 12;
   const left = Math.max(8, Math.min(clientX, window.innerWidth - menuWidth - 8));
   const top = Math.max(8, Math.min(clientY - menuHeight / 2, window.innerHeight - menuHeight - 8));
   toolMenuAsContext.value = true;
@@ -362,12 +364,14 @@ function handleContextProperty(property: string, value: string | number): void {
   void updateElement(element, { content: updatedContent });
 }
 
-function handleContextAction(action: "edit-text" | "duplicate" | "delete"): void {
+function handleContextAction(action: ObjectAction): void {
   const element = contextMenuElement.value;
   if (!element) return;
   closeMenus();
   if (action === "edit-text") {
     controller?.editTextElement(element);
+  } else if (action === "edit-caption") {
+    controller?.editCaption(element);
   } else if (action === "duplicate") {
     void createElement({
       type: element.type,
@@ -454,11 +458,11 @@ watch(
     id="evidence-stage"
     class="evidence-stage evidence-board-layout"
     :class="{ 'is-list-collapsed': !listOpen }"
-    aria-label="Mesa de evidências"
+    aria-label="Mesa de pistas"
   >
     <aside v-show="listOpen" id="evidence-list" class="evidence-list-panel">
       <div class="evidence-list-header">
-        <strong>Evidências</strong>
+        <strong>Pistas</strong>
         <button type="button" class="quiet-button evidence-list-close" @click="toggleList">Ocultar</button>
       </div>
       <div v-for="evidence in evidences" :key="evidence.id" class="evidence-list-row">
@@ -469,10 +473,10 @@ watch(
           @click="selectEvidence(evidence)"
         >
           <strong>{{ evidence.title }}</strong>
-          <span v-if="isMaster">{{ evidence.visibility_status === "revealed" ? "Revelada" : "Oculta" }}</span>
+          <span v-if="isMaster && !isSolo">{{ evidence.visibility_status === "revealed" ? "Revelada" : "Oculta" }}</span>
         </button>
         <button
-          v-if="isMaster"
+          v-if="isMaster && !isSolo"
           type="button"
           class="evidence-toggle"
           @click="toggleVisibility(evidence)"
@@ -486,7 +490,7 @@ watch(
           @click="requestRemoveEvidence(evidence)"
         ><Trash2 :size="15" /></button>
       </div>
-      <div v-if="evidences.length === 0" class="evidence-list-empty">Nenhuma evidência cadastrada.</div>
+      <div v-if="evidences.length === 0" class="evidence-list-empty">Nenhuma pista cadastrada.</div>
     </aside>
 
     <div class="evidence-board-workspace">
@@ -497,10 +501,10 @@ watch(
           :aria-expanded="listOpen"
           aria-controls="evidence-list"
           @click="toggleList"
-        >{{ listOpen ? "Ocultar lista" : `Evidências (${evidences.length})` }}</button>
+        >{{ listOpen ? "Ocultar lista" : `Pistas (${evidences.length})` }}</button>
         <form v-if="isMaster && selectedEvidence" class="evidence-meta-bar" @submit.prevent="saveEvidenceMeta">
-          <input v-model="editTitle" type="text" maxlength="200" required placeholder="Título da evidência" />
-          <input v-model="editDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
+          <input v-model="editTitle" type="text" maxlength="200" required placeholder="Título da pista" />
+          <input v-model="editDescription" type="text" maxlength="5000" placeholder="Descrição da pista" />
           <button type="submit" class="primary-button">Salvar</button>
         </form>
       </div>
@@ -533,10 +537,13 @@ watch(
             <button type="button" role="menuitem" @click="selectTool('image')"><span class="tool-symbol">🖼</span><span>Imagem</span></button>
             <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'rect' }" @click="selectTool('rect')"><span class="tool-symbol">▭</span><span>Caixa</span></button>
             <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'circle' }" @click="selectTool('circle')"><span class="tool-symbol">○</span><span>Círculo</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'arrow' }" @click="selectTool('arrow')"><span class="tool-symbol">→</span><span>Seta</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'pin' }" @click="selectTool('pin')"><span class="tool-symbol">●</span><span>Alfinete</span></button>
+            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'string' }" @click="selectTool('string')"><span class="tool-symbol">╱</span><span>Linha</span></button>
             <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'drawing' }" @click="selectTool('drawing')"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
             <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'pan' }" @click="selectTool('pan')"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
           </div>
+
+          <PinColorBar :tool="activeTool" />
 
           <div
             v-if="contextMenuElement"
@@ -559,8 +566,8 @@ watch(
 
     <div v-if="pendingDeleteEvidence" class="confirm-backdrop" role="presentation" @click.self="cancelRemoveEvidence">
       <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
-        <h3 id="confirm-delete-title">Excluir evidência</h3>
-        <p>Deseja excluir a evidência <strong>"{{ pendingDeleteEvidence.title }}"</strong>?</p>
+        <h3 id="confirm-delete-title">Excluir pista</h3>
+        <p>Deseja excluir a pista <strong>"{{ pendingDeleteEvidence.title }}"</strong>?</p>
         <div class="confirm-actions">
           <button type="button" class="secondary-button" @click="cancelRemoveEvidence">Cancelar</button>
           <button type="button" class="confirm-danger-button" @click="confirmRemoveEvidence">Excluir</button>

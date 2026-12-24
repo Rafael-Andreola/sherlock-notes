@@ -1,3 +1,5 @@
+import sqlite3
+
 from fastapi import APIRouter, Header, HTTPException, status
 
 from app.modules.boards.schemas import BoardElementCreate, BoardElementUpdate, BoardResponse
@@ -49,8 +51,11 @@ def add_element(
     if data.get("evidence_id"):
         evidence = get_evidence(session_id, data["evidence_id"], player["role"])
         if evidence is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada ou não revelada")
-    return create_element(session_id, player["id"], data)
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada ou não revelada")
+    try:
+        return create_element(session_id, player["id"], data)
+    except sqlite3.IntegrityError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Elemento já existe") from error
 
 
 @router.patch("/elements/{element_id}")
@@ -68,7 +73,7 @@ def edit_element(
     if data.get("evidence_id"):
         evidence = get_evidence(session_id, data["evidence_id"], player["role"])
         if evidence is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Evidência não encontrada ou não revelada")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada ou não revelada")
 
     outcome, element = update_element(session_id, element_id, data)
     if outcome == "not_found":

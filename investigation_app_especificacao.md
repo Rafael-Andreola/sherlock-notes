@@ -38,7 +38,7 @@ O sherlock-notes é um **caderno de detetive para desktop**, usado ao lado de um
 | Caso | Um jogo ou um mistério. É a unidade que se abre, retoma e arquiva. |
 | Pista | Informação coletada: print, texto, imagem ou documento, com recortes e anotações. |
 | Caixa de entrada | Capturas do caso ainda não organizadas. |
-| Quadro | Plano visual do caso, onde pistas são posicionadas e ligadas por setas. |
+| Quadro | Plano visual do caso, onde pistas são posicionadas e ligadas por alfinetes e linhas. |
 | Pergunta | Algo em aberto ("qual é o código do cofre?"), ligado às pistas relacionadas. |
 | Hipótese | Resposta possível a uma pergunta: aberta, confirmada ou refutada. |
 | Nota | Texto livre do caso. |
@@ -70,7 +70,8 @@ Status de uma pista: **nova**, **em análise**, **usada** ou **descartada**.
 
 ### 3.4 Quadro
 
-- Texto, formas, setas com encaixe nas bordas, desenho livre e imagens.
+- Texto, formas, desenho livre e imagens com moldura e legenda.
+- Alfinetes coloridos ligados por linhas coloridas.
 - Mover, redimensionar, rotacionar, zoom, pan e desfazer.
 - Levar uma pista para o quadro mantendo o vínculo com ela.
 

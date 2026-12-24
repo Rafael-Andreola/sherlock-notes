@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import type { AuthData, CaseSummary } from "../models/domain";
+import { apiRequest } from "../services/api";
+
+const emit = defineEmits<{ opened: [auth: AuthData] }>();
+
+const cases = ref<CaseSummary[]>([]);
+const loading = ref(true);
+const busy = ref(false);
+const error = ref("");
+const newCaseName = ref("");
+const activeCases = computed(() => cases.value.filter((item) => item.status === "active"));
+const archivedCases = computed(() => cases.value.filter((item) => item.status !== "active"));
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" });
+
+function describe(item: CaseSummary): string {
+  const clues = item.clue_count === 1 ? "1 pista" : `${item.clue_count} pistas`;
+  return `${clues} · ${dateFormat.format(new Date(item.last_activity_at))}`;
+}
+
+async function run(action: () => Promise<void>, fallback: string): Promise<void> {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
+  try {
+    await action();
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : fallback;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function loadCases(): Promise<void> {
+  cases.value = await apiRequest<CaseSummary[]>("/api/cases");
+}
+
+function createCase(): Promise<void> {
+  return run(async () => {
+    const name = newCaseName.value.trim();
+    if (!name) return;
+    emit("opened", await apiRequest<AuthData>("/api/cases", { method: "POST", body: JSON.stringify({ name }) }));
+  }, "Não foi possível criar o caso");
+}
+
+function openCase(item: CaseSummary): Promise<void> {
+  return run(async () => {
+    emit("opened", await apiRequest<AuthData>(`/api/cases/${item.id}/open`, { method: "POST" }));
+  }, "Não foi possível abrir o caso");
+}
+
+function restoreCase(item: CaseSummary): Promise<void> {
+  return run(async () => {
+    await apiRequest(`/api/cases/${item.id}/restore`, { method: "POST" });
+    await loadCases();
+  }, "Não foi possível reabrir o caso");
+}
+
+onMounted(async () => {
+  await run(loadCases, "Não foi possível carregar os casos");
+  loading.value = false;
+});
+</script>
+
+<template>
+  <main class="shell case-shell">
+    <section class="entry-card case-home">
+      <header class="form-heading">
+        <p class="eyebrow">sherlock-notes</p>
+        <h1>Meus casos</h1>
+      </header>
+
+      <form class="auth-form case-form" @submit.prevent="createCase">
+        <input v-model="newCaseName" aria-label="Nome do novo caso" required maxlength="100" placeholder="Nome do novo caso" />
+        <button type="submit" class="primary-button" :disabled="busy">Criar caso</button>
+      </form>
+
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="loading" class="my-cases-empty">Carregando casos...</p>
+
+      <template v-else>
+        <div v-if="activeCases.length" class="my-cases-list">
+          <button
+            v-for="item in activeCases"
+            :key="item.id"
+            type="button"
+            class="my-case-row"
+            :disabled="busy"
+            @click="openCase(item)"
+          >
+            <span>
+              <strong>{{ item.name }}</strong>
+              <small>{{ describe(item) }}</small>
+            </span>
+            <b>Abrir</b>
+          </button>
+        </div>
+        <p v-else-if="!error" class="my-cases-empty">Nenhum caso em aberto. Crie um para começar.</p>
+
+        <details v-if="archivedCases.length" class="case-archive">
+          <summary>Arquivados ({{ archivedCases.length }})</summary>
+          <div class="my-cases-list">
+            <button
+              v-for="item in archivedCases"
+              :key="item.id"
+              type="button"
+              class="my-case-row"
+              :disabled="busy"
+              @click="restoreCase(item)"
+            >
+              <span>
+                <strong>{{ item.name }}</strong>
+                <small>{{ describe(item) }}</small>
+              </span>
+              <b>Reabrir</b>
+            </button>
+          </div>
+        </details>
+      </template>
+    </section>
+  </main>
+</template>

@@ -19,6 +19,14 @@ export interface AuthData {
   player: Player;
 }
 
+export interface CaseSummary {
+  id: string;
+  name: string;
+  status: string;
+  clue_count: number;
+  last_activity_at: string;
+}
+
 export interface BoardElement {
   id: string;
   board_id: string;
@@ -36,6 +44,8 @@ export interface BoardElement {
   created_at: string;
   updated_at: string;
 }
+
+export type ObjectAction = "edit-text" | "edit-caption" | "duplicate" | "delete";
 
 export interface EvidenceElement {
   id: string;

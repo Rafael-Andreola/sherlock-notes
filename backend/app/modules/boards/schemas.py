@@ -7,6 +7,8 @@ ElementType = Literal["text", "image", "document", "arrow", "shape", "drawing"]
 
 
 class BoardElementCreate(BaseModel):
+    # Sent when undoing a deletion, so that links between elements stay valid.
+    id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{16}$")
     type: ElementType
     x: float
     y: float

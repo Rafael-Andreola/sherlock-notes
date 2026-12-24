@@ -22,7 +22,7 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 
 - A criação da sessão cria um quadro associado.
 - Mestre e jogador autenticados podem consultar e alterar o quadro ativo.
-- Suporte inicial a texto, retângulo, círculo, seta e desenho livre.
+- Suporte a texto, imagem, retângulo, círculo, desenho livre, alfinetes e linhas.
 - Elementos podem ser movidos, selecionados, redimensionados e rotacionados.
 - Zoom por roda do mouse e navegação por arrastar no modo mover quadro.
 - Atualizações persistem no SQLite.
@@ -31,14 +31,20 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 ## Endpoints HTTP
 
 - `GET /api/board?session_id={id}` — obtém o quadro.
-- `POST /api/board/elements?session_id={id}` — cria elemento.
+- `POST /api/board/elements?session_id={id}` — cria elemento; aceita `id` para desfazer uma exclusão.
 - `PATCH /api/board/elements/{element_id}?session_id={id}` — atualiza elemento.
-- `DELETE /api/board/elements/{element_id}?session_id={id}` — exclui elemento.
+- `DELETE /api/board/elements/{element_id}?session_id={id}` — exclui elemento e o que depende dele.
 
 ## Entidades
 
 - `investigation_boards`: quadro único por sessão.
 - `board_elements`: elementos estruturados com posição, tamanho, rotação, camada, conteúdo JSON e versão.
+
+Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no esquema:
+
+- Alfinete: tipo `shape` com `shape: "pin"`, `color`, `target_id` e a posição no item (`u`, `v`).
+- Linha: tipo `shape` com `shape: "string"`, `color`, `from_id` e `to_id`.
+- Imagem: `frame` (`none`, `polaroid` ou `instant`) e `caption`. A largura e a altura são da foto, sem a moldura.
 
 ## Permissões
 
@@ -49,10 +55,17 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 ## Frontend
 
 - Konva.js renderiza o stage e os elementos.
-- O botão `Adicionar` abre um menu contextual com seleção, texto, caixa, círculo, seta, desenho e pan.
-- Setas são criadas arrastando da origem até o objeto de destino e dão snap nas bordas dos objetos.
-- As duas pontas de uma seta selecionada podem ser arrastadas para mudar a direção ou recoligar os objetos.
-- Cada objeto mostra bolinhas de conexão nas bordas ao receber o mouse; arrastar uma bolinha inicia uma seta com snap ao destino.
+- O botão `Adicionar` abre um menu contextual com seleção, texto, caixa, círculo, alfinete, linha, desenho e pan.
+- Com a ferramenta Alfinete, um clique crava um alfinete da cor escolhida, preso ao item embaixo dele ou solto no quadro.
+- O alfinete acompanha o item ao mover, redimensionar e rotacionar. Arrastar o alfinete o prende em outro item ou o solta.
+- Com a ferramenta Linha, arraste de um alfinete a outro ou clique em um e depois no outro. Um alfinete aceita várias linhas.
+- O botão direito em um alfinete ou linha permite mudar a cor ou excluir.
+- Excluir um alfinete exclui suas linhas; excluir um item exclui os alfinetes cravados nele. `Ctrl+Z` traz tudo de volta.
+- Alfinetes e linhas ficam sempre por cima dos itens.
+- A ferramenta de seta foi retirada. Setas antigas continuam visíveis e podem ser excluídas.
+- O botão direito em uma imagem oferece as molduras polaroid e instantânea deitada, além da legenda.
+- Dois cliques em uma imagem editam a legenda, que fica logo abaixo dela. Legenda vazia é removida.
+- Imagens com moldura ou legenda mantêm a proporção ao redimensionar.
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto.
 - `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.
@@ -72,11 +85,14 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 - Atualização por versão.
 - Conflito para versão antiga.
 - Rejeição sem autenticação.
+- Exclusão em cadeia de alfinetes e linhas, e restauração com o mesmo identificador.
 
 ## Limitações conhecidas
 
 - Não há WebSocket nesta fase; os clientes não recebem alterações colaborativas em tempo real.
 - Imagens e documentos independentes ainda não possuem upload.
+- A mesa da pista tem as mesmas ferramentas, mas ainda não tem desfazer.
+- Copiar um item não copia os alfinetes cravados nele.
 - Evidências têm entidade e mesa própria; copiar um item para o quadro não mantém o vínculo com a evidência.
 - A resolução visual de desenho não preserva todos os metadados de estilo avançado.
 

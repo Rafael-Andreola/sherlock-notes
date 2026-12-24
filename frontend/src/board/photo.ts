@@ -1,0 +1,104 @@
+import Konva from "konva";
+
+export type PhotoFrame = "none" | "polaroid" | "instant";
+
+export interface PhotoElement {
+  type: string;
+  width: number;
+  height: number;
+  content: Record<string, unknown>;
+}
+
+export interface PhotoStyle {
+  fontFamily: string;
+  dark: boolean;
+}
+
+export function photoFrame(element: PhotoElement): PhotoFrame {
+  const frame = element.content.frame;
+  return frame === "polaroid" || frame === "instant" ? frame : "none";
+}
+
+function photoCaption(element: PhotoElement): string {
+  return String(element.content.caption ?? "").trim();
+}
+
+/** Frame and caption scale with the photo, so these photos keep their proportions when resized. */
+export function keepsPhotoRatio(element: PhotoElement | undefined): boolean {
+  return element?.type === "image" && (photoFrame(element) !== "none" || photoCaption(element) !== "");
+}
+
+/**
+ * Draws photo, frame and caption. The element size is the photo itself and the group origin is its
+ * top left corner, so changing the frame does not move the photo or the pins stuck in it.
+ */
+export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: PhotoStyle): void {
+  const { width, height } = element;
+  const frame = photoFrame(element);
+  const caption = photoCaption(element);
+  const image = group.getAttr("photo") as HTMLImageElement;
+  const unit = Math.min(width, height);
+  const margin = unit * 0.07;
+
+  group.destroyChildren();
+  group.setAttrs({ width, height, scaleX: 1, scaleY: 1 });
+
+  const text = caption
+    ? new Konva.Text({
+      x: 0,
+      width,
+      text: caption,
+      align: "center",
+      fontSize: Math.max(9, unit * 0.1),
+      lineHeight: 1.2,
+      fontFamily: style.fontFamily,
+      fill: frame === "none" && style.dark ? "#f7f8f4" : "#1d2520",
+    })
+    : null;
+  const captionBand = text ? text.height() + margin * 1.6 : 0;
+
+  if (frame !== "none") {
+    const right = frame === "instant" ? unit * 0.3 : margin;
+    const bottom = Math.max(frame === "polaroid" ? unit * 0.28 : margin, captionBand);
+    group.add(new Konva.Rect({
+      x: -margin,
+      y: -margin,
+      width: width + margin + right,
+      height: height + margin + bottom,
+      cornerRadius: unit * 0.012,
+      fill: "#fdfdfa",
+      stroke: "#dcdcd4",
+      strokeWidth: 1,
+      shadowColor: "#000000",
+      shadowOpacity: 0.28,
+      shadowBlur: 10,
+      shadowOffset: { x: 2, y: 5 },
+    }));
+    text?.y(height + (bottom - text.height()) / 2);
+  } else {
+    text?.y(height + margin * 0.8);
+  }
+
+  // A framed photo is fitted whole, never stretched or cropped.
+  let box = { x: 0, y: 0, width, height };
+  if (keepsPhotoRatio(element) && image.naturalWidth > 0) {
+    const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+    const fitted = { width: image.naturalWidth * scale, height: image.naturalHeight * scale };
+    box = { x: (width - fitted.width) / 2, y: (height - fitted.height) / 2, ...fitted };
+  }
+  group.add(new Konva.Image({ image, ...box }));
+  if (text) group.add(text);
+}
+
+export function createPhoto(element: PhotoElement, style: PhotoStyle): Konva.Group {
+  const image = new window.Image();
+  const group = new Konva.Group({ photo: image });
+  layoutPhoto(group, element, style);
+  image.onload = () => {
+    if (!group.getLayer()) return;
+    layoutPhoto(group, element, style);
+    group.getLayer()?.batchDraw();
+  };
+  image.src = String(element.content.src ?? "");
+  return group;
+}
