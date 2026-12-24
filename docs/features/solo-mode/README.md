@@ -1,0 +1,47 @@
+---
+id: solo-mode
+name: Solo Mode
+description: Lista de casos e entrada sem credenciais no aplicativo desktop.
+module: cases
+tags:
+  - case
+  - desktop
+  - security
+status: implemented
+version: 1.0
+---
+
+# Modo solo
+
+## Objetivo
+
+Abrir o app e entrar em um caso sem criar sessão nem digitar senha.
+
+## Comportamento esperado
+
+- O app desktop sempre abre na lista de casos, ordenada pela atividade mais recente.
+- Criar um caso cria também o seu perfil local.
+- Casos feitos no fluxo antigo aparecem na lista e são abertos com o perfil do mestre original.
+- Sessões encerradas aparecem como casos arquivados e podem ser reabertas.
+- Código de acesso, participantes e ocultar/revelar não aparecem no modo solo.
+
+## Dados
+
+Não há mudança no esquema do banco. Um caso é um registro de `sessions` e o perfil local é o registro de `players` com papel `master`.
+
+## Segurança
+
+- As rotas `/api/cases` só existem quando o backend recebe `DESKTOP_TOKEN`, gerado pelo Electron a cada início.
+- O Electron inclui o token no cabeçalho `X-Desktop-Token` das chamadas à API do app. A página não tem acesso a ele.
+- Conexões de outras máquinas são recusadas mesmo com o token.
+- O app inicia o backend em `127.0.0.1`.
+- Não defina `DESKTOP_TOKEN` no `.env`.
+
+## Testes
+
+`backend/tests/test_cases.py` cobre criação, abertura, preservação de casos antigos, ordenação, arquivamento e recusa fora do app desktop.
+
+## Limitações conhecidas
+
+- Ainda não é possível excluir um caso.
+- Tema e fonte voltam ao padrão ao reiniciar o app instalado ou compilado, porque a porta muda e o navegador guarda as preferências por endereço.

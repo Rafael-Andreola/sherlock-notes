@@ -14,6 +14,8 @@ version: 1.0
 
 # Sessões e participantes
 
+> Modo de mesa, guardado para o futuro. No app desktop a entrada é pelo [modo solo](../solo-mode/README.md).
+
 ## Objetivo
 
 Permitir que o mestre crie uma sessão, distribua um código de acesso e gerencie os participantes autorizados.

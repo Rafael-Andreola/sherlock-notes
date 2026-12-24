@@ -1,9 +1,16 @@
 const { app, BrowserWindow, clipboard, ipcMain, shell } = require("electron");
 const { spawn } = require("node:child_process");
+const { randomBytes } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+
+// Backend port used by the Vite proxy in development.
+const DEV_BACKEND_PORT = 8000;
+
+// Proves to the backend that a request comes from this app, which allows solo mode without a password.
+const desktopToken = randomBytes(32).toString("hex");
 
 let backendProcess;
 let mainWindow;
@@ -17,6 +24,16 @@ function reservePort() {
       const port = typeof address === "object" && address ? address.port : null;
       server.close(() => resolve(port));
     });
+  });
+}
+
+function ensurePortIsFree(port) {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", () => {
+      reject(new Error(`A porta ${port} está em uso. Feche o backend iniciado à parte: o app desktop inicia o próprio.`));
+    });
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(port)));
   });
 }
 
@@ -99,8 +116,8 @@ function resolvePaths() {
   };
 }
 
-async function startBackend() {
-  const port = await reservePort();
+async function startBackend(isDevelopment) {
+  const port = isDevelopment ? await ensurePortIsFree(DEV_BACKEND_PORT) : await reservePort();
   const locations = resolvePaths();
   const databaseDir = path.join(locations.dataDir, "database");
   const uploadsDir = path.join(locations.dataDir, "uploads");
@@ -125,6 +142,7 @@ async function startBackend() {
         DATABASE_PATH: path.join(databaseDir, "investigation.db"),
         UPLOADS_PATH: uploadsDir,
         FRONTEND_DIST_PATH: locations.frontendDir,
+        DESKTOP_TOKEN: desktopToken,
         CORS_ORIGINS: '["http://127.0.0.1:' + port + '"]',
       },
       windowsHide: true,
@@ -140,7 +158,8 @@ async function startBackend() {
 
 async function createWindow() {
   const isDevelopment = process.env.ELECTRON_DEV === "1";
-  const port = isDevelopment ? null : await startBackend();
+  const port = await startBackend(isDevelopment);
+  const appOrigin = isDevelopment ? "http://127.0.0.1:5173" : `http://127.0.0.1:${port}`;
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -155,8 +174,21 @@ async function createWindow() {
     },
   });
 
+  // The page never sees the token: it is added only to requests to the app's own API.
+  mainWindow.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
+    const requestHeaders = { ...details.requestHeaders };
+    if (details.url.startsWith(`${appOrigin}/api/`)) {
+      requestHeaders["X-Desktop-Token"] = desktopToken;
+    }
+    callback({ requestHeaders });
+  });
+
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (new URL(url).origin !== appOrigin) event.preventDefault();
+  });
+
   if (isDevelopment) {
-    await waitForUrl("http://127.0.0.1:5173/");
+    await waitForUrl(`${appOrigin}/`);
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -164,7 +196,7 @@ async function createWindow() {
     return { action: "deny" };
   });
 
-  await mainWindow.loadURL(isDevelopment ? "http://127.0.0.1:5173/" : `http://127.0.0.1:${port}/`);
+  await mainWindow.loadURL(`${appOrigin}/`);
 }
 
 const IMAGE_MIME_BY_EXT = {

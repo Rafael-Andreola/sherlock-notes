@@ -17,6 +17,15 @@ npm run build
 cd ..
 ```
 
+## App desktop
+
+```powershell
+npm install
+npm run electron
+```
+
+O modo solo só funciona pelo app desktop, que inicia o próprio backend.
+
 ## Testes
 
 ```powershell

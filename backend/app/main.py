@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import initialize_database
+from app.modules.cases.routes import router as cases_router
 from app.modules.sessions.routes import router as sessions_router
 from app.modules.boards.routes import router as boards_router
 from app.modules.evidence.routes import router as evidence_router
@@ -20,6 +21,7 @@ async def lifespan(application: FastAPI):
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 app.include_router(sessions_router)
+app.include_router(cases_router)
 app.include_router(boards_router)
 app.include_router(evidence_router)
 

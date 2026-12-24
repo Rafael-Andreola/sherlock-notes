@@ -8,6 +8,8 @@ Electron -> FastAPI HTTP (127.0.0.1) -> SQLite
 FastAPI -> frontend compilado
 ```
 
+A entrada sem senha depende de um token que o Electron gera a cada início. Veja [Modo solo](../features/solo-mode/README.md).
+
 ## Decisões da Fase 1
 
 - FastAPI para HTTP.

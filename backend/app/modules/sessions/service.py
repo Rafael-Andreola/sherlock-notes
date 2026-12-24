@@ -40,9 +40,14 @@ def create_session(name: str, master_name: str, master_password: str) -> tuple[d
     return session, master, access_code, token, expires_at
 
 
-def issue_token(connection: sqlite3.Connection | None, session_id: str, player_id: str) -> tuple[str, str]:
+def issue_token(
+    connection: sqlite3.Connection | None,
+    session_id: str,
+    player_id: str,
+    lifetime: timedelta = TOKEN_LIFETIME,
+) -> tuple[str, str]:
     token = secrets.token_urlsafe(32)
-    expires_at = (datetime.now(timezone.utc) + TOKEN_LIFETIME).isoformat()
+    expires_at = (datetime.now(timezone.utc) + lifetime).isoformat()
 
     owns_connection = connection is None
     if owns_connection:
