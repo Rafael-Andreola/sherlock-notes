@@ -2,6 +2,7 @@ import json
 import secrets
 
 from app.core.database import database_connection
+from app.core.media import store_inline_image
 from app.modules.boards.links import with_dependents
 from app.modules.boards.service import create_element
 
@@ -180,7 +181,7 @@ def create_evidence_element(session_id: str, evidence_id: str, created_by: str, 
                 payload["height"],
                 payload["rotation"],
                 payload["z_index"],
-                json.dumps(payload["content"], ensure_ascii=False),
+                json.dumps(store_inline_image(payload["content"]), ensure_ascii=False),
                 created_by,
             ),
         )
@@ -213,7 +214,7 @@ def update_evidence_element(session_id: str, evidence_id: str, element_id: str, 
             if payload[field] is not None:
                 if field == "content":
                     updates.append("content_json = ?")
-                    values.append(json.dumps(payload[field], ensure_ascii=False))
+                    values.append(json.dumps(store_inline_image(payload[field]), ensure_ascii=False))
                 else:
                     updates.append(f"{field} = ?")
                     values.append(payload[field])

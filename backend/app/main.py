@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import initialize_database
+from app.core.media import router as media_router
 from app.modules.cases.routes import router as cases_router
 from app.modules.sessions.routes import router as sessions_router
 from app.modules.boards.routes import router as boards_router
@@ -24,6 +25,7 @@ app.include_router(sessions_router)
 app.include_router(cases_router)
 app.include_router(boards_router)
 app.include_router(evidence_router)
+app.include_router(media_router)
 
 app.add_middleware(
     CORSMiddleware,
