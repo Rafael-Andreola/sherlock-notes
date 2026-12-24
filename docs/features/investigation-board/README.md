@@ -77,9 +77,9 @@ Permitir que participantes autorizados organizem elementos visuais em um quadro 
 
 - Não há WebSocket nesta fase; os clientes não recebem alterações colaborativas em tempo real.
 - Imagens e documentos independentes ainda não possuem upload.
-- Evidências ainda não possuem entidade ou vínculo real.
+- Evidências têm entidade e mesa própria; copiar um item para o quadro não mantém o vínculo com a evidência.
 - A resolução visual de desenho não preserva todos os metadados de estilo avançado.
 
 ## Estado de implementação
 
-Implementado na Fase 3, com persistência HTTP e elementos básicos no canvas. Comunicação em tempo real será adicionada na Fase 4 junto das evidências.
+Implementado na Fase 3, com persistência HTTP e elementos básicos no canvas. Comunicação em tempo real fica para o modo de mesa futuro.

@@ -1,52 +1,29 @@
 # sherlock-notes
 
-Aplicação local para RPG de mesa e jogos de investigação. O computador do mestre hospeda um único backend FastAPI, o banco SQLite e os arquivos da sessão.
+Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas. Tudo fica no seu computador: pistas, quadro de ligações e anotações.
+
+O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade à parte, para depois.
 
 ## Estado atual
 
-Fases 1, 2 e 3 concluídas: fundação, sessões e quadro de investigação.
+O foco mudou na especificação 2.0. O código ainda abre no fluxo de sessões da versão anterior.
 
-Implementado:
+Já existe:
 
-- Backend FastAPI.
-- SQLite local.
-- Endpoints `GET /api/health` e `GET /api/info`.
-- Frontend TypeScript compilado pelo Vite.
-- Frontend estático servido pelo FastAPI.
-- Estrutura inicial de documentação.
-- Testes HTTP iniciais.
-- Documento consolidado em `docs/InvestigationApp.docx`.
-- Criação e encerramento de sessões.
-- Entrada de participantes por código de acesso.
-- Login e tokens Bearer com expiração.
-- Permissões mestre/jogador no backend.
-- Listagem e remoção de participantes pelo mestre.
-- Interface inicial para criar sessão, entrar e gerenciar participantes.
-- Menu superior da sessão para renomear a sessão e visualizar/remover participantes como mestre.
-- Quadro Konva.js com texto, retângulo, círculo, seta e desenho livre.
-- Movimentação, seleção, transformação, zoom e pan.
-- Textos editados em editor inline responsivo, sem caixas nativas do navegador.
-- Menu contextual de ferramentas acionado por botão no quadro.
-- Coordenadas relativas ao plano do Konva, corretas durante zoom e pan.
-- Setas podem ser arrastadas entre objetos, dão snap nas bordas e permanecem ligadas ao mover os objetos.
-- Cada ponta de uma seta selecionada pode ser arrastada para mudar a direção ou recoligar a outro objeto.
-- Ao passar o mouse sobre caixas, imagens, textos e desenhos, aparecem bolinhas nas quatro bordas para iniciar setas por arraste.
-- Desenhos livres podem ser selecionados, movidos, transformados e apagados.
-- `Ctrl+Z` desfaz a última criação, exclusão, movimento, transformação ou edição.
-- Imagens podem ser inseridas no board com `Ctrl+V` a partir da área de transferência.
-- Um clique seleciona um objeto.
-- Dois cliques em área vazia criam o objeto da ferramenta selecionada.
-- Arrastar área vazia move a visão do quadro sem alterar objetos.
-- Layout amplo de superfície infinita, com controles compactos inspirados em Miro.
-- Persistência HTTP dos elementos no SQLite.
-- Detecção de conflito por versão de elemento.
+- App Electron que inicia o backend FastAPI em `127.0.0.1`.
+- Lista "Meus casos".
+- Quadro Konva.js com texto, formas, setas, desenho livre, zoom, pan e desfazer.
+- Imagens coladas com `Ctrl+V`.
+- Evidências com mesa própria, ocultas ou reveladas, copiáveis para o quadro.
+- Sessões, participantes e permissões de mestre e jogador.
+- Persistência em SQLite com conflito por versão.
 
-Ainda não implementado:
+Próximas etapas:
 
-- Evidências ocultas e reveladas.
-- Cadernos privados.
-- WebSockets em tempo real.
-- IndexedDB e sincronização offline.
+1. Modo solo, sem login.
+2. Captura rápida por atalho global.
+3. Status, etiquetas, busca, perguntas e hipóteses.
+4. Extras, backup e instalador.
 
 ## Tecnologias
 
@@ -123,7 +100,7 @@ npm run electron:build
 
 O instalador já está configurado pelo electron-builder. Antes da distribuição, o runtime Python portável deve ser publicado em `resources/python/` com `python.exe` na raiz desse diretório; o backend e o frontend já são incluídos como recursos do aplicativo.
 
-## APIs da Fase 2
+## APIs de sessão
 
 - `POST /api/sessions`: cria sessão e mestre.
 - `POST /api/sessions/join`: entra em uma sessão.
@@ -169,6 +146,7 @@ tools/       Ferramentas portáteis locais
 ## Documentação
 
 - [Especificação](investigation_app_especificacao.md)
+- [Modo de mesa (futuro)](docs/features/table-mode/especificacao.md)
 - [Arquitetura](docs/architecture/overview.md)
 - [Configuração](docs/development/setup.md)
 - [Feature de fundação](docs/features/foundation/README.md)
@@ -185,8 +163,6 @@ Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos pers
 
 ## Limitações atuais
 
-- O servidor deve permanecer executando no computador do mestre.
-- A Fase 2 não inclui WebSockets ou presença em tempo real.
-- Os cadernos privados ainda não estão implementados.
-- Alterações do quadro não chegam por WebSocket nesta fase.
-- HTTP local pode limitar recursos PWA; HTTPS continua pendente de avaliação.
+- O app ainda pede sessão e senha para entrar.
+- Não há captura de tela por atalho.
+- O instalador depende de um Python portátil ainda não preparado.
