@@ -228,6 +228,43 @@ export function createEvidenceStage(
         }
       });
 
+      let longPressTimer: number | null = null;
+      let longPressStart: { x: number; y: number } | null = null;
+      node.on("touchstart", (event) => {
+        const touch = event.evt.touches?.[0];
+        if (!touch) return;
+        longPressStart = { x: touch.clientX, y: touch.clientY };
+        longPressTimer = window.setTimeout(() => {
+          longPressTimer = null;
+          if (node.isDragging()) node.stopDrag();
+          if (isMaster) {
+            selectedElement = element;
+            transformer.nodes([node]);
+            transformer.moveToTop();
+            layer.draw();
+            callbacks.onOpenObjectContextMenu(element, touch.clientX, touch.clientY);
+          } else {
+            void callbacks.onCopyElement(element);
+          }
+        }, 450);
+      });
+      node.on("touchmove", (event) => {
+        if (longPressTimer === null || !longPressStart) return;
+        const touch = event.evt.touches?.[0];
+        if (!touch) return;
+        if (Math.hypot(touch.clientX - longPressStart.x, touch.clientY - longPressStart.y) > 10) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+      });
+      node.on("touchend touchcancel", () => {
+        if (longPressTimer !== null) {
+          window.clearTimeout(longPressTimer);
+          longPressTimer = null;
+        }
+        longPressStart = null;
+      });
+
       renderedNodes.set(element.id, node);
       layer.add(node);
     });

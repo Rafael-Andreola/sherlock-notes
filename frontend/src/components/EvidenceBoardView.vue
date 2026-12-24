@@ -28,6 +28,7 @@ const imageInputRef = ref<HTMLInputElement | null>(null);
 
 const selectedEvidenceId = ref<string | null>(null);
 const pendingDeleteEvidence = ref<Evidence | null>(null);
+const listOpen = ref(typeof window !== "undefined" ? window.innerWidth > 760 : true);
 const elements = ref<EvidenceElement[]>([]);
 const editTitle = ref("");
 const editDescription = ref("");
@@ -90,8 +91,14 @@ function selectEvidence(evidence: Evidence): void {
   selectedEvidenceId.value = evidence.id;
   editTitle.value = evidence.title;
   editDescription.value = evidence.description;
+  if (window.innerWidth <= 760) listOpen.value = false;
   closeMenus();
   void loadElements();
+}
+
+function toggleList(): void {
+  listOpen.value = !listOpen.value;
+  void nextTick().then(() => controller?.resize());
 }
 
 async function toggleVisibility(evidence: Evidence): Promise<void> {
@@ -443,8 +450,17 @@ watch(
 </script>
 
 <template>
-  <div id="evidence-stage" class="evidence-stage evidence-board-layout" aria-label="Mesa de evidências">
-    <aside id="evidence-list" class="evidence-list-panel">
+  <div
+    id="evidence-stage"
+    class="evidence-stage evidence-board-layout"
+    :class="{ 'is-list-collapsed': !listOpen }"
+    aria-label="Mesa de evidências"
+  >
+    <aside v-show="listOpen" id="evidence-list" class="evidence-list-panel">
+      <div class="evidence-list-header">
+        <strong>Evidências</strong>
+        <button type="button" class="quiet-button evidence-list-close" @click="toggleList">Ocultar</button>
+      </div>
       <div v-for="evidence in evidences" :key="evidence.id" class="evidence-list-row">
         <button
           type="button"
@@ -474,11 +490,20 @@ watch(
     </aside>
 
     <div class="evidence-board-workspace">
-      <form v-if="isMaster && selectedEvidence" class="evidence-meta-bar" @submit.prevent="saveEvidenceMeta">
-        <input v-model="editTitle" type="text" maxlength="200" required placeholder="Título da evidência" />
-        <input v-model="editDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
-        <button type="submit" class="primary-button">Salvar</button>
-      </form>
+      <div class="evidence-workspace-bar">
+        <button
+          type="button"
+          class="quiet-button evidence-list-toggle"
+          :aria-expanded="listOpen"
+          aria-controls="evidence-list"
+          @click="toggleList"
+        >{{ listOpen ? "Ocultar lista" : `Evidências (${evidences.length})` }}</button>
+        <form v-if="isMaster && selectedEvidence" class="evidence-meta-bar" @submit.prevent="saveEvidenceMeta">
+          <input v-model="editTitle" type="text" maxlength="200" required placeholder="Título da evidência" />
+          <input v-model="editDescription" type="text" maxlength="5000" placeholder="Descrição da evidência" />
+          <button type="submit" class="primary-button">Salvar</button>
+        </form>
+      </div>
 
       <div ref="canvasWrapRef" class="board-canvas-wrap evidence-canvas-wrap">
         <div ref="stageContainerRef" id="evidence-inner-stage" class="board-stage evidence-inner-stage"></div>
