@@ -27,6 +27,8 @@ export interface EvidenceStageCallbacks {
 export interface EvidenceStageController {
   setElements: (elements: EvidenceElement[]) => void;
   setTool: (tool: string) => void;
+  /** Abandons the string being linked; false when there was none. */
+  cancelString: () => boolean;
   editTextElement: (element: EvidenceElement) => void;
   editCaption: (element: EvidenceElement) => void;
   resize: () => void;
@@ -444,7 +446,6 @@ export function createEvidenceStage(
   });
 
   const handleKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") pins.cancelString();
     if (!isMaster || stageContainer.getClientRects().length === 0) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -477,6 +478,7 @@ export function createEvidenceStage(
       pins.setTool(tool);
       if (tool !== "select") select(null);
     },
+    cancelString: pins.cancelString,
     editTextElement,
     editCaption,
     resize,

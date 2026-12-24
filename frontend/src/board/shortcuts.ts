@@ -17,7 +17,7 @@ export function toolHint(tool: string): string {
   return `${TOOLS[tool].label} (${TOOLS[tool].key})`;
 }
 
-/** The tool a key press asks for, or null while typing, dragging or using another shortcut. */
+/** The tool a key press asks for (Esc goes back to selecting), or null while typing, dragging or using another shortcut. */
 export function toolForKey(event: KeyboardEvent): string | null {
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return null;
   if (event.repeat || event.isComposing || event.defaultPrevented) return null;
@@ -25,6 +25,7 @@ export function toolForKey(event: KeyboardEvent): string | null {
   const target = event.target;
   if (target instanceof HTMLElement
     && (target.isContentEditable || target.closest("input, textarea, select, [role=dialog]"))) return null;
+  if (event.key === "Escape") return "select";
   const key = event.key.toUpperCase();
   return Object.keys(TOOLS).find((tool) => TOOLS[tool].key === key) ?? null;
 }

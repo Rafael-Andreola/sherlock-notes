@@ -484,7 +484,10 @@ const handleGlobalKeydown = (event: KeyboardEvent): void => {
     return;
   }
   if (event.key === "Escape") {
+    // The first press only cancels what is open; the next one leaves the tool.
+    const menuOpen = toolMenuOpen.value || contextMenuElement.value !== null;
     closeMenus();
+    if (controller?.cancelString() || menuOpen || activeTool.value === "select") return;
   }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && props.active && isMaster.value) {
     const target = event.target;

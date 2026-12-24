@@ -992,12 +992,16 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   window.addEventListener("keydown", (event) => {
     if (stageContainer.getClientRects().length === 0) return;
     if (event.key === "Escape") {
+      // The first press only cancels what is open; the next one leaves the tool.
+      const menuOpen = objectContextMenu?.hidden === false || toolMenu?.hidden === false;
       closeObjectContextMenu();
-    }
-
-    if (event.key === "Escape" && pins.cancelString()) {
-      event.preventDefault();
-      return;
+      if (toolMenu) toolMenu.hidden = true;
+      toolMenuButton?.setAttribute("aria-expanded", "false");
+      if (pins.cancelString() || menuOpen) {
+        event.preventDefault();
+        return;
+      }
+      if (activeTool === "select") return;
     }
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
