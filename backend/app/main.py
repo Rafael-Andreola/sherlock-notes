@@ -51,7 +51,9 @@ if settings.frontend_dist_path.exists():
     def frontend(full_path: str) -> FileResponse:
         if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Rota da API não encontrada")
-        requested_file = settings.frontend_dist_path / full_path
-        if full_path and requested_file.is_file():
+        dist = settings.frontend_dist_path.resolve()
+        requested_file = (dist / full_path).resolve()
+        # "../" in the URL must not reach files outside the built frontend, such as the database.
+        if full_path and requested_file.is_relative_to(dist) and requested_file.is_file():
             return FileResponse(requested_file)
         return FileResponse(settings.frontend_dist_path / "index.html")

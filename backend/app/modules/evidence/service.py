@@ -250,7 +250,9 @@ def update_evidence_element(session_id: str, evidence_id: str, element_id: str, 
     return "updated", item
 
 
-def delete_evidence_element(evidence_id: str, element_id: str) -> bool:
+def delete_evidence_element(session_id: str, evidence_id: str, element_id: str) -> bool:
+    if get_evidence(session_id, evidence_id, "master") is None:
+        return False
     with database_connection() as connection:
         rows = connection.execute(
             "SELECT id, content_json FROM evidence_elements WHERE evidence_id = ?", (evidence_id,)

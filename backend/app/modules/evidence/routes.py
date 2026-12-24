@@ -155,7 +155,7 @@ def remove_evidence_element(
     authorization: str | None = Header(default=None),
 ) -> None:
     require_master(authorization, session_id)
-    if not delete_evidence_element(evidence_id, element_id):
+    if not delete_evidence_element(session_id, evidence_id, element_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Elemento não encontrado")
 
 
