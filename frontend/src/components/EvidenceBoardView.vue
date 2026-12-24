@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Trash2 } from "@lucide/vue";
 import ObjectContextToolbar from "./ObjectContextToolbar.vue";
 import PinColorBar from "./PinColorBar.vue";
+import { withDependents } from "../board/pins";
 import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
 import type { AuthData, BoardElement, Evidence, EvidenceElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
@@ -45,6 +46,44 @@ const objectContextStyle = ref<Record<string, string>>({});
 
 let controller: EvidenceStageController | null = null;
 
+type UndoAction =
+  | { kind: "create"; elementId: string }
+  | { kind: "delete"; elements: EvidenceElement[] }
+  | { kind: "update"; befores: EvidenceElement[] };
+
+/** Undo history of the clue on screen. */
+let undoStack: UndoAction[] = [];
+let openUpdates: EvidenceElement[] | null = null;
+/** Last version of each element known to the server. */
+const versions = new Map<string, number>();
+let queue: Promise<void> = Promise.resolve();
+
+/** Runs requests one at a time, so each one uses the version left by the previous one. */
+function enqueue(task: () => Promise<void>): Promise<void> {
+  queue = queue.then(task).catch(() => undefined);
+  return queue;
+}
+
+function cloneElement(element: EvidenceElement): EvidenceElement {
+  return { ...element, content: { ...element.content } };
+}
+
+function pushUndo(evidenceId: string, action: UndoAction): void {
+  if (evidenceId !== selectedEvidenceId.value) return;
+  undoStack.push(action);
+  if (undoStack.length > 50) undoStack.shift();
+}
+
+/** Changes made in the same tick, such as a group move, are undone together. */
+function recordUpdate(before: EvidenceElement): void {
+  if (!openUpdates) {
+    openUpdates = [];
+    pushUndo(before.evidence_id, { kind: "update", befores: openUpdates });
+    queueMicrotask(() => { openUpdates = null; });
+  }
+  openUpdates.push(before);
+}
+
 const selectedEvidence = computed<Evidence | null>(() => {
   return props.evidences.find((item) => item.id === selectedEvidenceId.value) ?? null;
 });
@@ -82,6 +121,8 @@ async function loadElements(): Promise<void> {
       `/api/evidence/${evidence.id}/elements?session_id=${props.auth.session.id}`,
       { headers: headers.value },
     );
+    loaded.forEach(({ id, version }) => versions.set(id, version));
+    if (evidence.id !== selectedEvidenceId.value) return; // Another clue was opened meanwhile.
     elements.value = loaded;
     controller?.setElements(loaded);
   } catch (caught) {
@@ -95,7 +136,7 @@ function selectEvidence(evidence: Evidence): void {
   editDescription.value = evidence.description;
   if (window.innerWidth <= 760) listOpen.value = false;
   closeMenus();
-  void loadElements();
+  void enqueue(loadElements);
 }
 
 function toggleList(): void {
@@ -271,7 +312,15 @@ const handlePaste = (event: ClipboardEvent): void => {
   }
 };
 
-async function createElement(payload: {
+function postElement(evidenceId: string, payload: Record<string, unknown>): Promise<EvidenceElement> {
+  return apiRequest<EvidenceElement>(`/api/evidence/${evidenceId}/elements?session_id=${props.auth.session.id}`, {
+    method: "POST",
+    headers: headers.value,
+    body: JSON.stringify(payload),
+  });
+}
+
+function createElement(payload: {
   type: EvidenceElement["type"];
   x: number;
   y: number;
@@ -280,60 +329,98 @@ async function createElement(payload: {
   content: Record<string, unknown>;
 }): Promise<void> {
   const evidence = selectedEvidence.value;
-  if (!evidence || !isMaster.value) return;
-  try {
-    await apiRequest(`/api/evidence/${evidence.id}/elements?session_id=${props.auth.session.id}`, {
-      method: "POST",
+  if (!evidence || !isMaster.value) return Promise.resolve();
+  return enqueue(async () => {
+    try {
+      const created = await postElement(evidence.id, payload);
+      pushUndo(evidence.id, { kind: "create", elementId: created.id });
+      await loadElements();
+    } catch (caught) {
+      emit("feedback", caught instanceof Error ? caught.message : "Não foi possível adicionar o elemento");
+    }
+  });
+}
+
+/** Shows the change at once and saves it in order with the others. */
+function updateElement(element: EvidenceElement, patch: Record<string, unknown>): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence || !isMaster.value) return Promise.resolve();
+  recordUpdate(cloneElement(element));
+  Object.assign(element, patch);
+  return enqueue(async () => {
+    try {
+      await saveElement(evidence.id, element.id, patch);
+    } catch (caught) {
+      emit("feedback", caught instanceof Error ? caught.message : "Não foi possível atualizar o elemento");
+      await loadElements();
+    }
+  });
+}
+
+async function saveElement(evidenceId: string, elementId: string, patch: Record<string, unknown>): Promise<void> {
+  const updated = await apiRequest<EvidenceElement>(
+    `/api/evidence/${evidenceId}/elements/${elementId}?session_id=${props.auth.session.id}`,
+    {
+      method: "PATCH",
       headers: headers.value,
-      body: JSON.stringify({
-        type: payload.type,
-        x: Number(payload.x),
-        y: Number(payload.y),
-        width: Number(payload.width),
-        height: Number(payload.height),
-        rotation: 0,
-        z_index: 0,
-        content: payload.content,
-      }),
-    });
-    await loadElements();
-  } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível adicionar o elemento");
-  }
+      body: JSON.stringify({ version: versions.get(elementId), ...patch }),
+    },
+  );
+  versions.set(elementId, updated.version);
 }
 
-async function updateElement(element: EvidenceElement, patch: Record<string, unknown>): Promise<void> {
-  const evidence = selectedEvidence.value;
-  if (!evidence || !isMaster.value) return;
-  try {
-    const updated = await apiRequest<EvidenceElement>(
-      `/api/evidence/${evidence.id}/elements/${element.id}?session_id=${props.auth.session.id}`,
-      {
-        method: "PATCH",
-        headers: headers.value,
-        body: JSON.stringify({ version: element.version, ...patch }),
-      },
-    );
-    Object.assign(element, updated);
-  } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível atualizar o elemento");
-    await loadElements();
-  }
+function removeElement(evidenceId: string, elementId: string): Promise<void> {
+  return apiRequest<void>(
+    `/api/evidence/${evidenceId}/elements/${elementId}?session_id=${props.auth.session.id}`,
+    { method: "DELETE", headers: headers.value },
+  );
 }
 
-async function deleteElement(element: EvidenceElement): Promise<void> {
+function deleteElements(doomed: EvidenceElement[]): Promise<void> {
   const evidence = selectedEvidence.value;
-  if (!evidence || !isMaster.value) return;
-  try {
-    await apiRequest<void>(
-      `/api/evidence/${evidence.id}/elements/${element.id}?session_id=${props.auth.session.id}`,
-      { method: "DELETE", headers: headers.value },
-    );
-    if (contextMenuElement.value?.id === element.id) contextMenuElement.value = null;
+  if (!evidence || !isMaster.value) return Promise.resolve();
+  return enqueue(async () => {
+    const removed = new Map<string, EvidenceElement>();
+    try {
+      for (const { id } of doomed) {
+        if (removed.has(id)) continue; // Already gone together with an earlier one.
+        const gone = withDependents(elements.value, id).map(cloneElement);
+        await removeElement(evidence.id, id);
+        gone.forEach((element) => removed.set(element.id, element));
+      }
+    } catch (caught) {
+      emit("feedback", caught instanceof Error ? caught.message : "Não foi possível remover o elemento");
+    }
+    if (removed.size > 0) pushUndo(evidence.id, { kind: "delete", elements: [...removed.values()] });
+    if (contextMenuElement.value && removed.has(contextMenuElement.value.id)) contextMenuElement.value = null;
     await loadElements();
-  } catch (caught) {
-    emit("feedback", caught instanceof Error ? caught.message : "Não foi possível remover o elemento");
-  }
+  });
+}
+
+function undoLastAction(): Promise<void> {
+  return enqueue(async () => {
+    const evidence = selectedEvidence.value;
+    const action = evidence && undoStack.pop();
+    if (!action) return;
+    closeMenus();
+    try {
+      if (action.kind === "create") {
+        await removeElement(evidence.id, action.elementId);
+      } else if (action.kind === "delete") {
+        // Same ids, so pins and strings find each other again.
+        for (const { id, type, x, y, width, height, rotation, z_index, content } of action.elements) {
+          await postElement(evidence.id, { id, type, x, y, width, height, rotation, z_index, content });
+        }
+      } else {
+        for (const { id, x, y, width, height, rotation, z_index, content } of [...action.befores].reverse()) {
+          await saveElement(evidence.id, id, { x, y, width, height, rotation, z_index, content });
+        }
+      }
+    } catch (caught) {
+      emit("feedback", caught instanceof Error ? caught.message : "Não foi possível desfazer");
+    }
+    await loadElements();
+  });
 }
 
 async function copyElementToBoard(element: EvidenceElement): Promise<void> {
@@ -358,10 +445,8 @@ function asBoardElement(element: EvidenceElement): BoardElement {
 function handleContextProperty(property: string, value: string | number): void {
   const element = contextMenuElement.value;
   if (!element) return;
-  const updatedContent = { ...element.content, [property]: value };
-  element.content = updatedContent;
+  void updateElement(element, { content: { ...element.content, [property]: value } });
   controller?.setElements(elements.value);
-  void updateElement(element, { content: updatedContent });
 }
 
 function handleContextAction(action: ObjectAction): void {
@@ -382,7 +467,7 @@ function handleContextAction(action: ObjectAction): void {
       content: { ...element.content },
     });
   } else if (action === "delete") {
-    void deleteElement(element);
+    void deleteElements([element]);
   }
 }
 
@@ -400,6 +485,12 @@ const handleGlobalKeydown = (event: KeyboardEvent): void => {
   if (event.key === "Escape") {
     closeMenus();
   }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && props.active && isMaster.value) {
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+    event.preventDefault();
+    void undoLastAction();
+  }
 };
 
 onMounted(() => {
@@ -409,7 +500,7 @@ onMounted(() => {
     controller = createEvidenceStage(stageContainerRef.value, canvasWrapRef.value, isMaster.value, {
       onCreateElement: createElement,
       onUpdateElement: updateElement,
-      onDeleteElement: deleteElement,
+      onDeleteElements: deleteElements,
       onOpenToolContextMenu: openToolContextMenu,
       onOpenObjectContextMenu: openObjectContextMenu,
       onCloseMenus: closeMenus,
@@ -417,7 +508,7 @@ onMounted(() => {
     });
   }
   syncSelectedEvidence();
-  void loadElements();
+  void enqueue(loadElements);
 });
 
 onUnmounted(() => {
@@ -427,13 +518,15 @@ onUnmounted(() => {
   controller = null;
 });
 
+watch(selectedEvidenceId, () => { undoStack = []; }, { flush: "sync" });
+
 watch(
   () => props.evidences,
   () => {
     const previousId = selectedEvidenceId.value;
     syncSelectedEvidence();
     if (selectedEvidenceId.value !== previousId) {
-      void loadElements();
+      void enqueue(loadElements);
     }
   },
   { deep: true },
@@ -448,7 +541,7 @@ watch(
     }
     await nextTick();
     controller?.resize();
-    void loadElements();
+    void enqueue(loadElements);
   },
 );
 </script>

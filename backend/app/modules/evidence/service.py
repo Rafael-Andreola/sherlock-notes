@@ -181,7 +181,7 @@ def create_evidence_element(session_id: str, evidence_id: str, created_by: str, 
     evidence = get_evidence(session_id, evidence_id, "master")
     if evidence is None:
         return None
-    element_id = secrets.token_urlsafe(12)
+    element_id = payload.get("id") or secrets.token_urlsafe(12)
     with database_connection() as connection:
         connection.execute(
             """

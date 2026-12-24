@@ -5,7 +5,8 @@ import type { AuthData, Board, BoardElement, ObjectAction } from "../models/doma
 import { apiRequest } from "../services/api";
 import { boardFontsReady } from "../services/fonts";
 import { createPinLayer, isPinOrString, withDependents, type PinLayer } from "./pins";
-import { createPhoto, keepsPhotoRatio, layoutPhoto, type PhotoStyle } from "./photo";
+import { createSelection, type Selection } from "./selection";
+import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openTextEditor } from "./text-editor";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
@@ -61,7 +62,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   layer.add(transformer);
 
   let activeTool = "select";
-  let selectedId: string | null = null;
   let drawingLine: Konva.Line | null = null;
   let panStart: { screenX: number; screenY: number; stageX: number; stageY: number } | null = null;
   const headers = { Authorization: `Bearer ${auth.token}` };
@@ -76,15 +76,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const element = (event as CustomEvent<BoardElement>).detail;
     if (!element) return;
     addElement(element);
-    pushUndo({ kind: "create", elementId: element.id });
+    pushUndo({ kind: "create", elementIds: [element.id] });
   };
   const listeners = new AbortController();
   window.addEventListener("evidence-taken", handleEvidenceTaken, { signal: listeners.signal });
 
   type UndoAction =
-    | { kind: "create"; elementId: string }
+    | { kind: "create"; elementIds: string[] }
     | { kind: "delete"; elements: BoardElement[] }
-    | { kind: "update"; before: BoardElement; elementId: string };
+    | { kind: "update"; befores: BoardElement[] };
 
   const undoStack: UndoAction[] = [];
 
@@ -98,6 +98,18 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   function pushUndo(action: UndoAction): void {
     undoStack.push(action);
     if (undoStack.length > 50) undoStack.shift();
+  }
+
+  let openUpdates: BoardElement[] | null = null;
+
+  /** Changes made in the same tick, such as a group move, are undone together. */
+  function recordUpdate(before: BoardElement): void {
+    if (!openUpdates) {
+      openUpdates = [];
+      pushUndo({ kind: "update", befores: openUpdates });
+      queueMicrotask(() => { openUpdates = null; });
+    }
+    openUpdates.push(before);
   }
 
   function getNodeCenter(node: Konva.Node): { x: number; y: number } {
@@ -122,12 +134,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   function select(id: string | null): void {
-    selectedId = id;
-    const node = id ? renderedNodes.get(id) : undefined;
-    transformer.keepRatio(keepsPhotoRatio(id ? renderedElements.get(id) : undefined));
-    transformer.nodes(node ? [node] : []);
-    pins.setSelected(id);
-    layer.draw();
+    selection.set(id ? [id] : []);
   }
 
   function addElement(element: BoardElement): void {
@@ -146,12 +153,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       renderElement(element).zIndex(zIndex);
     }
     pins.render();
-    select(selectedId);
+    selection.refresh();
   }
 
-  async function deleteElement(elementId: string): Promise<void> {
+  async function rechangeElement(elementId: string): Promise<BoardElement[]> {
     const removed = withDependents(renderedElements.values(), elementId);
-    if (removed.length === 0) return;
+    if (removed.length === 0) return [];
     // Queued saves of removed elements would fail.
     removed.forEach(({ id }) => pendingPersistence.delete(id));
     await apiRequest<void>(`/api/board/elements/${elementId}?session_id=${auth.session.id}`, {
@@ -163,9 +170,19 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       renderedNodes.delete(id);
       renderedElements.delete(id);
     });
-    pushUndo({ kind: "delete", elements: removed.map(cloneElement) });
-    pins.render();
-    select(null);
+    return removed.map(cloneElement);
+  }
+
+  async function deleteElements(elementIds: string[]): Promise<void> {
+    const removed: BoardElement[] = [];
+    try {
+      // An element may already be gone together with an earlier one.
+      for (const id of elementIds) removed.push(...await rechangeElement(id));
+    } finally {
+      if (removed.length > 0) pushUndo({ kind: "delete", elements: removed.sort((a, b) => a.z_index - b.z_index) });
+      pins.render();
+      select(null);
+    }
   }
 
   function estimateTextSize(text: string, width = 220, fontSize = 18): { width: number; height: number } {
@@ -386,8 +403,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     let dragBefore: BoardElement | null = null;
     let transformBefore: BoardElement | null = null;
 
-    node.on("click tap", () => {
-      if (activeTool !== "pin" && activeTool !== "string") select(element.id);
+    node.on("click tap", (event) => {
+      if (activeTool !== "pin" && activeTool !== "string") selection.click(element.id, event.evt);
     });
 
     node.on("contextmenu", (event) => {
@@ -426,10 +443,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
 
     node.on("dragstart", () => {
-      dragBefore = cloneElement(element);
+      if (!selection.beginDrag(element.id)) dragBefore = cloneElement(element);
     });
 
     node.on("dragmove", () => {
+      if (selection.moveDrag()) return;
       element.x = node.x();
       element.y = node.y();
       refreshLinkedArrows(false);
@@ -437,11 +455,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
 
     node.on("dragend", () => {
+      if (selection.endDrag() || !dragBefore) return;
       element.x = node.x();
       element.y = node.y();
-      if (dragBefore && (dragBefore.x !== element.x || dragBefore.y !== element.y)) {
-        pushUndo({ kind: "update", before: dragBefore, elementId: element.id });
-      }
+      if (dragBefore.x !== element.x || dragBefore.y !== element.y) recordUpdate(dragBefore);
       refreshLinkedArrows();
       void persistElement(element);
       dragBefore = null;
@@ -488,7 +505,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           || transformBefore.width !== element.width
           || transformBefore.height !== element.height
           || transformBefore.rotation !== element.rotation;
-        if (changed) pushUndo({ kind: "update", before: transformBefore, elementId: element.id });
+        if (changed) recordUpdate(transformBefore);
       }
       refreshLinkedArrows();
       pins.refresh();
@@ -511,15 +528,39 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     getElements: () => renderedElements.values(),
     getItemNode: (id) => renderedNodes.get(id),
     onCreate: (payload) => void createElement(payload),
-    onSelect: (element) => select(element.id),
+    onSelect: (element, event) => selection.click(element.id, event),
+    onDragStart: (element) => selection.beginDrag(element.id),
+    onDragMove: () => selection.moveDrag(),
+    onDragEnd: () => selection.endDrag(),
     onMove: (element, change) => {
-      pushUndo({ kind: "update", before: cloneElement(element), elementId: element.id });
-      Object.assign(element, change);
+      changeElement(element, change);
       pins.refresh();
-      void persistElement(element);
     },
     onContextMenu: openObjectContextMenu,
   });
+
+  const selection: Selection = createSelection<BoardElement>({
+    stage,
+    itemLayer: layer,
+    transformer,
+    isActive: () => activeTool === "select",
+    getElements: () => renderedElements.values(),
+    getItemNode: (id) => renderedNodes.get(id),
+    getPinNode: (id) => pins.getPinNode(id),
+    attachmentAt: (screen) => pins.attachmentAt(screen),
+    onChange: (ids) => pins.setSelected(ids),
+    onDrag: (done) => {
+      refreshLinkedArrows(done);
+      pins.refresh();
+    },
+    onMove: changeElement,
+  });
+
+  function changeElement(element: BoardElement, change: Partial<BoardElement>): void {
+    recordUpdate(cloneElement(element));
+    Object.assign(element, change);
+    void persistElement(element);
+  }
 
   board.elements.forEach((element) => {
     renderedElements.set(element.id, element);
@@ -540,7 +581,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
     refreshLinkedArrows();
     pins.refresh();
-    select(selectedId);
+    selection.refresh();
   };
 
   const applyBoardFont = (fontFamily: string): void => {
@@ -615,7 +656,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     width: number;
     height: number;
     content: Record<string, unknown>;
-  }): Promise<BoardElement | null> {
+  }, undoable = true): Promise<BoardElement | null> {
     const element = await apiRequest<BoardElement>(
       `/api/board/elements?session_id=${auth.session.id}`,
       {
@@ -634,7 +675,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       },
     );
     addElement(element);
-    pushUndo({ kind: "create", elementId: element.id });
+    if (undoable) pushUndo({ kind: "create", elementIds: [element.id] });
     return element;
   }
 
@@ -673,7 +714,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   function rerenderObjectElement(element: BoardElement, before: BoardElement = cloneElement(element)): void {
     redrawElement(element);
-    pushUndo({ kind: "update", before, elementId: element.id });
+    recordUpdate(before);
     void persistElement(element);
     refreshLinkedArrows();
   }
@@ -723,7 +764,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           return;
         }
         closeObjectContextMenu();
-        void deleteElement(element.id);
+        void deleteElements([element.id]);
       },
     });
     objectContextApp.mount(objectContextMenu);
@@ -839,8 +880,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   });
 
   stage.on("mousedown touchstart", (event) => {
-    if (event.target !== stage) return;
-    select(null);
+    if (event.target !== stage || selection.isMarqueeActive()) return;
+    if (!event.evt.ctrlKey && !event.evt.metaKey) select(null);
 
     if (activeTool === "drawing") {
       const position = getCanvasPosition();
@@ -895,9 +936,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (!action) return;
 
     if (action.kind === "create") {
-      if (!renderedElements.has(action.elementId)) return;
-      await deleteElement(action.elementId);
-      undoStack.pop();
+      for (const id of action.elementIds) await rechangeElement(id);
+      pins.render();
+      selection.refresh();
       return;
     }
 
@@ -906,18 +947,21 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
-    const element = renderedElements.get(action.elementId);
-    if (!element) return;
-    const { x, y, width, height, rotation, z_index, content } = action.before;
-    Object.assign(element, { x, y, width, height, rotation, z_index, content });
-    redrawElement(element);
-    void persistElement(element);
+    [...action.befores].reverse().forEach((before) => {
+      const element = renderedElements.get(before.id);
+      if (!element) return;
+      const { x, y, width, height, rotation, z_index, content } = before;
+      Object.assign(element, { x, y, width, height, rotation, z_index, content });
+      redrawElement(element);
+      void persistElement(element);
+    });
     refreshLinkedArrows();
   }
 
   async function pasteBoardClipboard(): Promise<void> {
     if (boardClipboard.length === 0) return;
 
+    const pastedIds: string[] = [];
     for (const source of boardClipboard) {
       const pasted = await createElement({
         type: source.type,
@@ -926,7 +970,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         width: source.width,
         height: source.height,
         content: cloneElement(source).content,
-      });
+      }, false);
+      if (pasted) pastedIds.push(pasted.id);
       if (pasted && source.rotation) {
         pasted.rotation = source.rotation;
         redrawElement(pasted);
@@ -934,6 +979,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       }
     }
 
+    pushUndo({ kind: "create", elementIds: pastedIds });
     boardPasteOffset += 24;
   }
 
@@ -953,11 +999,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
 
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
-      const element = selectedId ? renderedElements.get(selectedId) : undefined;
-      if (!element || element.type === "arrow" || isPinOrString(element)) return;
+      const copied = selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
+        .filter((element) => element.type !== "arrow" && !isPinOrString(element));
+      if (copied.length === 0) return;
 
       event.preventDefault();
-      boardClipboard = [cloneElement(element)];
+      boardClipboard = copied.map(cloneElement);
       boardPasteOffset = 24;
       return;
     }
@@ -978,9 +1025,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
     if (event.key !== "Delete" && event.key !== "Backspace") return;
 
-    if (!selectedId) return;
+    if (selection.ids().length === 0) return;
     event.preventDefault();
-    void deleteElement(selectedId);
+    void deleteElements(selection.ids());
   }, { signal: listeners.signal });
 
   stage.on("dblclick dbltap", (event) => {
@@ -1047,7 +1094,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
             renderedNodes.set(element.id, replacement);
           }
         }
-        pushUndo({ kind: "update", before, elementId: element.id });
+        recordUpdate(before);
         void persistElement(element);
         layer.draw();
       });

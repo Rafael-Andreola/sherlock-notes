@@ -1,3 +1,5 @@
+import sqlite3
+
 from fastapi import APIRouter, Header, HTTPException, status
 
 from app.modules.evidence.schemas import (
@@ -119,7 +121,10 @@ def add_evidence_element(
     authorization: str | None = Header(default=None),
 ) -> dict:
     master = require_master(authorization, session_id)
-    element = create_evidence_element(session_id, evidence_id, master["id"], payload.model_dump())
+    try:
+        element = create_evidence_element(session_id, evidence_id, master["id"], payload.model_dump())
+    except sqlite3.IntegrityError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Elemento já existe") from error
     if element is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pista não encontrada")
     return element

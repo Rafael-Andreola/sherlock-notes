@@ -67,16 +67,20 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Dois cliques em uma imagem editam a legenda, que fica logo abaixo dela. Legenda vazia é removida.
 - Imagens com moldura ou legenda mantêm a proporção ao redimensionar.
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
-- `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto.
+- `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto, também na mesa da pista. Uma ação em grupo é desfeita de uma vez.
 - `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.
 - Cliques são convertidos para coordenadas relativas do plano, preservando o ponto clicado durante zoom e pan.
 - Um clique em um objeto seleciona o objeto e exibe o Transformer.
+- `Ctrl+clique` adiciona ou remove um objeto da seleção, inclusive alfinetes e linhas.
+- `Shift+arrastar` desenha um retângulo que seleciona tudo o que ele tocar, mesmo começando sobre um objeto. Linhas entram só por `Ctrl+clique`.
+- Objetos selecionados juntos são movidos, redimensionados, rotacionados, excluídos e, no quadro, copiados juntos. Os alfinetes cravados neles acompanham.
+- O botão direito em um objeto reduz a seleção a ele.
 - Dois cliques em área vazia criam a ferramenta ativa no ponto relativo clicado.
 - Um clique seguido de arraste em área vazia move a visão do quadro.
 - O layout ocupa a área principal da tela, com cabeçalho compacto e fundo pontilhado tipo quadro infinito.
 - Texto novo ou existente é editado em painel HTML inline no próprio canvas.
 - Elementos arrastados ou transformados são enviados por PATCH.
-- Exclusão usa o elemento selecionado.
+- Exclusão usa os elementos selecionados.
 
 ## Testes
 
@@ -91,7 +95,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 
 - Não há WebSocket nesta fase; os clientes não recebem alterações colaborativas em tempo real.
 - Imagens e documentos independentes ainda não possuem upload.
-- A mesa da pista tem as mesmas ferramentas, mas ainda não tem desfazer.
+- O histórico de desfazer da mesa da pista recomeça ao abrir outra pista.
 - Copiar um item não copia os alfinetes cravados nele.
 - Evidências têm entidade e mesa própria; copiar um item para o quadro não mantém o vínculo com a evidência.
 - A resolução visual de desenho não preserva todos os metadados de estilo avançado.

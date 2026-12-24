@@ -21,6 +21,7 @@ class EvidenceUpdate(BaseModel):
 
 
 class EvidenceElementCreate(BaseModel):
+    id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{16}$")
     type: Literal["text", "image", "document", "arrow", "shape", "drawing"]
     x: float
     y: float

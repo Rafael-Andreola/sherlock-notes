@@ -216,3 +216,21 @@ def test_deleting_a_pin_in_a_clue_removes_its_strings(client: TestClient) -> Non
     left = client.get(f"{url}?{query}", headers=headers).json()
     assert [element["id"] for element in left] == [second]
     assert client.delete(f"{url}/{first}?{query}", headers=headers).status_code == 404
+
+
+def test_undo_restores_a_deleted_clue_element_with_its_id(client: TestClient) -> None:
+    session_id, master_token, _, _ = create_session(client)
+    headers = {"Authorization": f"Bearer {master_token}"}
+    query = f"session_id={session_id}"
+    clue = client.post(f"/api/evidence?{query}", headers=headers, json={"title": "Pista"}).json()
+    url = f"/api/evidence/{clue['id']}/elements"
+    payload = {"type": "shape", "x": 1, "y": 2, "width": 3, "height": 4, "content": {"shape": "pin"}}
+
+    created = client.post(f"{url}?{query}", headers=headers, json=payload).json()
+    again = {**payload, "id": created["id"]}
+    assert client.post(f"{url}?{query}", headers=headers, json=again).status_code == 409
+    assert client.delete(f"{url}/{created['id']}?{query}", headers=headers).status_code == 204
+    restored = client.post(f"{url}?{query}", headers=headers, json=again)
+    assert restored.status_code == 201
+    assert restored.json()["id"] == created["id"]
+    assert client.post(f"{url}?{query}", headers=headers, json={**payload, "id": "curto"}).status_code == 422

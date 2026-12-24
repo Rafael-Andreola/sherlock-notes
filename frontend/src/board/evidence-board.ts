@@ -1,7 +1,8 @@
 import Konva from "konva";
 import type { EvidenceElement } from "../models/domain";
 import { createPinLayer, isPinOrString } from "./pins";
-import { createPhoto, keepsPhotoRatio, layoutPhoto, type PhotoStyle } from "./photo";
+import { createSelection, type Selection } from "./selection";
+import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openTextEditor } from "./text-editor";
 
 export interface EvidenceStageCallbacks {
@@ -13,8 +14,9 @@ export interface EvidenceStageCallbacks {
     height: number;
     content: Record<string, unknown>;
   }) => Promise<void>;
+  /** Applies the patch to the element at once, then saves it. */
   onUpdateElement: (element: EvidenceElement, patch: Record<string, unknown>) => Promise<void>;
-  onDeleteElement: (element: EvidenceElement) => Promise<void>;
+  onDeleteElements: (elements: EvidenceElement[]) => Promise<void>;
   onOpenToolContextMenu: (clientX: number, clientY: number) => void;
   onOpenObjectContextMenu: (element: EvidenceElement, clientX: number, clientY: number) => void;
   onCloseMenus: () => void;
@@ -24,7 +26,6 @@ export interface EvidenceStageCallbacks {
 export interface EvidenceStageController {
   setElements: (elements: EvidenceElement[]) => void;
   setTool: (tool: string) => void;
-  getSelectedElement: () => EvidenceElement | null;
   editTextElement: (element: EvidenceElement) => void;
   editCaption: (element: EvidenceElement) => void;
   resize: () => void;
@@ -63,19 +64,12 @@ export function createEvidenceStage(
   layer.add(transformer);
 
   let activeTool = "select";
-  let selectedElement: EvidenceElement | null = null;
   let drawingLine: Konva.Line | null = null;
   const renderedNodes = new Map<string, Konva.Node>();
   let currentElements: EvidenceElement[] = [];
 
   function select(element: EvidenceElement | null): void {
-    selectedElement = element;
-    const node = element ? renderedNodes.get(element.id) : undefined;
-    transformer.keepRatio(keepsPhotoRatio(element ?? undefined));
-    transformer.nodes(node ? [node] : []);
-    transformer.moveToTop();
-    pins.setSelected(element?.id ?? null);
-    layer.draw();
+    selection.set(element ? [element.id] : []);
   }
 
   const pins = createPinLayer<EvidenceElement>({
@@ -85,19 +79,38 @@ export function createEvidenceStage(
     getElements: () => currentElements,
     getItemNode: (id) => renderedNodes.get(id),
     onCreate: (payload) => void callbacks.onCreateElement(payload),
-    onSelect: (element) => {
+    onSelect: (element, event) => {
       callbacks.onCloseMenus();
-      select(element);
+      selection.click(element.id, event);
     },
+    onDragStart: (element) => selection.beginDrag(element.id),
+    onDragMove: () => selection.moveDrag(),
+    onDragEnd: () => selection.endDrag(),
     onMove: (element, change) => {
-      Object.assign(element, change);
-      pins.refresh();
       void callbacks.onUpdateElement(element, change);
+      pins.refresh();
     },
     onContextMenu: (element, clientX, clientY) => {
       select(element);
       callbacks.onOpenObjectContextMenu(element, clientX, clientY);
     },
+  });
+
+  const selection: Selection = createSelection<EvidenceElement>({
+    stage,
+    itemLayer: layer,
+    transformer,
+    isActive: () => isMaster && activeTool === "select",
+    getElements: () => currentElements,
+    getItemNode: (id) => renderedNodes.get(id),
+    getPinNode: (id) => pins.getPinNode(id),
+    attachmentAt: (screen) => pins.attachmentAt(screen),
+    onChange: (ids) => {
+      transformer.moveToTop();
+      pins.setSelected(ids);
+    },
+    onDrag: () => pins.refresh(),
+    onMove: (element, change) => void callbacks.onUpdateElement(element, { ...change }),
   });
 
   function editTextElement(element: EvidenceElement): void {
@@ -136,9 +149,8 @@ export function createEvidenceStage(
       position,
       (text) => {
         if (text.trim() === String(element.content.caption ?? "")) return;
-        element.content = { ...element.content, caption: text.trim() };
+        void callbacks.onUpdateElement(element, { content: { ...element.content, caption: text.trim() } });
         setElements(currentElements);
-        void callbacks.onUpdateElement(element, { content: element.content });
       },
       editorContainer,
     );
@@ -226,7 +238,7 @@ export function createEvidenceStage(
         if (!isMaster || activeTool !== "select") return;
         event.cancelBubble = true;
         callbacks.onCloseMenus();
-        select(element);
+        selection.click(element.id, event.evt);
       });
 
       if (element.type === "text" && isMaster) {
@@ -244,9 +256,18 @@ export function createEvidenceStage(
         });
       }
 
-      node.on("dragmove transform", () => pins.refresh());
+      let draggedAlone = false;
+      node.on("dragstart", () => {
+        draggedAlone = !selection.beginDrag(element.id);
+      });
+
+      node.on("dragmove transform", () => {
+        if (!selection.moveDrag()) pins.refresh();
+      });
 
       node.on("dragend", () => {
+        if (selection.endDrag() || !draggedAlone) return;
+        draggedAlone = false;
         void callbacks.onUpdateElement(element, { x: node.x(), y: node.y() });
       });
 
@@ -339,7 +360,7 @@ export function createEvidenceStage(
   stage.on("click tap", (event) => {
     if (event.target === stage) {
       callbacks.onCloseMenus();
-      select(null);
+      selection.click(null, event.evt);
     }
   });
 
@@ -424,12 +445,14 @@ export function createEvidenceStage(
 
   const handleKeyDown = (event: KeyboardEvent): void => {
     if (event.key === "Escape") pins.cancelString();
-    if (!isMaster || !selectedElement) return;
+    if (!isMaster || stageContainer.getClientRects().length === 0) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
     if (event.key === "Delete" || event.key === "Backspace") {
+      const ids = new Set(selection.ids());
+      if (ids.size === 0) return;
       event.preventDefault();
-      void callbacks.onDeleteElement(selectedElement);
+      void callbacks.onDeleteElements(currentElements.filter(({ id }) => ids.has(id)));
     }
   };
   window.addEventListener("keydown", handleKeyDown);
@@ -454,7 +477,6 @@ export function createEvidenceStage(
       pins.setTool(tool);
       if (tool !== "select") select(null);
     },
-    getSelectedElement: () => selectedElement,
     editTextElement,
     editCaption,
     resize,

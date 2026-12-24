@@ -43,7 +43,11 @@ export interface PinHost<T extends PinnableElement> {
   getElements: () => Iterable<T>;
   getItemNode: (id: string) => Konva.Node | undefined;
   onCreate: (payload: PinPayload) => void;
-  onSelect: (element: T) => void;
+  onSelect: (element: T, event: MouseEvent | TouchEvent) => void;
+  /** Group drags take over from the pin's own drag by returning true. */
+  onDragStart: (element: T) => boolean;
+  onDragMove: () => boolean;
+  onDragEnd: () => boolean;
   onMove: (element: T, change: { x: number; y: number; content: Record<string, unknown> }) => void;
   onContextMenu: (element: T, clientX: number, clientY: number) => void;
 }
@@ -53,8 +57,10 @@ export interface PinLayer {
   /** Repositions pins and strings after items move, resize or rotate. */
   refresh: () => void;
   setTool: (tool: string) => void;
-  setSelected: (id: string | null) => void;
+  setSelected: (ids: ReadonlySet<string>) => void;
   cancelString: () => boolean;
+  getPinNode: (id: string) => Konva.Node | undefined;
+  attachmentAt: (screen: Konva.Vector2d) => { target_id: string | null; u: number; v: number };
 }
 
 export function isPin(element: PinnableElement): boolean {
@@ -105,7 +111,7 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
   const pinNodes = new Map<string, { element: T; node: Konva.Group }>();
   const stringNodes = new Map<string, { element: T; node: Konva.Line }>();
   let tool = "select";
-  let selectedId: string | null = null;
+  let selectedIds: ReadonlySet<string> = new Set();
   let pending: { id: string; preview: Konva.Line } | null = null;
   let pressedAt: Konva.Vector2d | null = null;
 
@@ -141,10 +147,10 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
 
   function applySelection(): void {
     pinNodes.forEach(({ node }, id) => {
-      node.findOne<Konva.Circle>(".head")?.stroke(id === selectedId ? "#ffffff" : "rgba(0, 0, 0, 0.45)")
-        .strokeWidth(id === selectedId ? 3 : 1);
+      node.findOne<Konva.Circle>(".head")?.stroke(selectedIds.has(id) ? "#ffffff" : "rgba(0, 0, 0, 0.45)")
+        .strokeWidth(selectedIds.has(id) ? 3 : 1);
     });
-    stringNodes.forEach(({ node }, id) => node.strokeWidth(id === selectedId ? 5 : 2.5));
+    stringNodes.forEach(({ node }, id) => node.strokeWidth(selectedIds.has(id) ? 5 : 2.5));
     layer.batchDraw();
   }
 
@@ -169,7 +175,7 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
     node.on("click tap", (event) => {
       if (tool === "string" || ("button" in event.evt && event.evt.button > 0)) return;
       event.cancelBubble = true;
-      host.onSelect(element);
+      host.onSelect(element, event.evt);
     });
     node.on("contextmenu", (event) => {
       event.evt.preventDefault();
@@ -215,12 +221,19 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
       strings.add(preview);
       pending = { id: element.id, preview };
     });
+    let draggedAlone = false;
+    node.on("dragstart", () => {
+      draggedAlone = !host.onDragStart(element);
+    });
     node.on("dragmove", (event) => {
       event.cancelBubble = true;
-      refresh();
+      if (!host.onDragMove()) refresh();
     });
     node.on("dragend", (event) => {
       event.cancelBubble = true;
+      // Also fires for a press that never became a drag.
+      if (host.onDragEnd() || !draggedAlone) return;
+      draggedAlone = false;
       host.onMove(element, {
         x: node.x(),
         y: node.y(),
@@ -340,10 +353,12 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
       cancelString();
       applyMode();
     },
-    setSelected: (id) => {
-      selectedId = id;
+    setSelected: (ids) => {
+      selectedIds = ids;
       applySelection();
     },
     cancelString,
+    getPinNode: (id) => pinNodes.get(id)?.node,
+    attachmentAt,
   };
 }
