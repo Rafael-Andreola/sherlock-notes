@@ -7,6 +7,7 @@ import { isSolo } from "../services/desktop";
 import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
+import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
@@ -354,14 +355,14 @@ onUnmounted(() => {
           aria-controls="tool-menu"
         ><span aria-hidden="true">+</span></button>
         <div id="tool-menu" class="tool-menu" role="menu" hidden @click="trackBoardTool">
-          <button type="button" role="menuitem" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span></button>
-          <button type="button" role="menuitem" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span></button>
-          <button type="button" role="menuitem" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span></button>
-          <button type="button" role="menuitem" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span></button>
-          <button type="button" role="menuitem" data-tool="pin"><span class="tool-symbol">●</span><span>Alfinete</span></button>
-          <button type="button" role="menuitem" data-tool="string"><span class="tool-symbol">╱</span><span>Linha</span></button>
-          <button type="button" role="menuitem" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
-          <button type="button" role="menuitem" data-tool="pan"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
+          <button type="button" role="menuitem" :title="toolHint('select')" :aria-keyshortcuts="TOOLS.select.key" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span><kbd aria-hidden="true">{{ TOOLS.select.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('text')" :aria-keyshortcuts="TOOLS.text.key" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span><kbd aria-hidden="true">{{ TOOLS.text.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('rect')" :aria-keyshortcuts="TOOLS.rect.key" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span><kbd aria-hidden="true">{{ TOOLS.rect.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('circle')" :aria-keyshortcuts="TOOLS.circle.key" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span><kbd aria-hidden="true">{{ TOOLS.circle.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('pin')" :aria-keyshortcuts="TOOLS.pin.key" data-tool="pin"><span class="tool-symbol">●</span><span>Alfinete</span><kbd aria-hidden="true">{{ TOOLS.pin.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('string')" :aria-keyshortcuts="TOOLS.string.key" data-tool="string"><span class="tool-symbol">╱</span><span>Linha</span><kbd aria-hidden="true">{{ TOOLS.string.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('drawing')" :aria-keyshortcuts="TOOLS.drawing.key" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span><kbd aria-hidden="true">{{ TOOLS.drawing.key }}</kbd></button>
+          <button type="button" role="menuitem" :title="toolHint('pan')" :aria-keyshortcuts="TOOLS.pan.key" data-tool="pan"><span class="tool-symbol">✥</span><span>Mover quadro</span><kbd aria-hidden="true">{{ TOOLS.pan.key }}</kbd></button>
         </div>
         <PinColorBar :tool="boardTool" />
         <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>

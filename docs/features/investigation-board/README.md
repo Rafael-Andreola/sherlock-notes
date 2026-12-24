@@ -56,6 +56,8 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 
 - Konva.js renderiza o stage e os elementos.
 - O botão `Adicionar` abre um menu contextual com seleção, texto, caixa, círculo, alfinete, linha, desenho e pan.
+- Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.
+- Os atalhos ficam na dica e ao lado de cada botão do menu. Não valem enquanto se digita nem com `Ctrl`, `Alt` ou `Shift` pressionados.
 - Com a ferramenta Alfinete, um clique crava um alfinete da cor escolhida, preso ao item embaixo dele ou solto no quadro.
 - O alfinete acompanha o item ao mover, redimensionar e rotacionar. Arrastar o alfinete o prende em outro item ou o solta.
 - Com a ferramenta Linha, arraste de um alfinete a outro ou clique em um e depois no outro. Um alfinete aceita várias linhas.

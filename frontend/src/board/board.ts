@@ -8,6 +8,7 @@ import { createPinLayer, isPinOrString, withDependents, type PinLayer } from "./
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
+import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
@@ -1025,6 +1026,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
       event.preventDefault();
       void undoLastAction();
+      return;
+    }
+
+    const tool = toolForKey(event);
+    const toolButton = tool ? toolMenu?.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`) : null;
+    if (tool && toolButton) {
+      event.preventDefault();
+      toolButton.click();
+      announceTool(tool);
       return;
     }
 

@@ -4,6 +4,7 @@ import { Trash2 } from "@lucide/vue";
 import ObjectContextToolbar from "./ObjectContextToolbar.vue";
 import PinColorBar from "./PinColorBar.vue";
 import { withDependents } from "../board/pins";
+import { TOOLS, announceTool, toolForKey, toolHint } from "../board/shortcuts";
 import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
 import type { AuthData, BoardElement, Evidence, EvidenceElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
@@ -491,6 +492,12 @@ const handleGlobalKeydown = (event: KeyboardEvent): void => {
     event.preventDefault();
     void undoLastAction();
   }
+  const tool = props.active && isMaster.value && selectedEvidence.value ? toolForKey(event) : null;
+  if (tool) {
+    event.preventDefault();
+    selectTool(tool);
+    if (tool !== "image") announceTool(tool);
+  }
 };
 
 onMounted(() => {
@@ -625,15 +632,15 @@ watch(
             role="menu"
             :hidden="!toolMenuOpen"
           >
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'select' }" @click="selectTool('select')"><span class="tool-symbol">S</span><span>Selecionar</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'text' }" @click="selectTool('text')"><span class="tool-symbol">T</span><span>Texto</span></button>
-            <button type="button" role="menuitem" @click="selectTool('image')"><span class="tool-symbol">🖼</span><span>Imagem</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'rect' }" @click="selectTool('rect')"><span class="tool-symbol">▭</span><span>Caixa</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'circle' }" @click="selectTool('circle')"><span class="tool-symbol">○</span><span>Círculo</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'pin' }" @click="selectTool('pin')"><span class="tool-symbol">●</span><span>Alfinete</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'string' }" @click="selectTool('string')"><span class="tool-symbol">╱</span><span>Linha</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'drawing' }" @click="selectTool('drawing')"><span class="tool-symbol">~</span><span>Desenho livre</span></button>
-            <button type="button" role="menuitem" :class="{ 'is-active': activeTool === 'pan' }" @click="selectTool('pan')"><span class="tool-symbol">P</span><span>Mover quadro</span></button>
+            <button type="button" role="menuitem" :title="toolHint('select')" :aria-keyshortcuts="TOOLS.select.key" :class="{ 'is-active': activeTool === 'select' }" @click="selectTool('select')"><span class="tool-symbol">S</span><span>Selecionar</span><kbd aria-hidden="true">{{ TOOLS.select.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('text')" :aria-keyshortcuts="TOOLS.text.key" :class="{ 'is-active': activeTool === 'text' }" @click="selectTool('text')"><span class="tool-symbol">T</span><span>Texto</span><kbd aria-hidden="true">{{ TOOLS.text.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('image')" :aria-keyshortcuts="TOOLS.image.key" @click="selectTool('image')"><span class="tool-symbol">🖼</span><span>Imagem</span><kbd aria-hidden="true">{{ TOOLS.image.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('rect')" :aria-keyshortcuts="TOOLS.rect.key" :class="{ 'is-active': activeTool === 'rect' }" @click="selectTool('rect')"><span class="tool-symbol">▭</span><span>Caixa</span><kbd aria-hidden="true">{{ TOOLS.rect.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('circle')" :aria-keyshortcuts="TOOLS.circle.key" :class="{ 'is-active': activeTool === 'circle' }" @click="selectTool('circle')"><span class="tool-symbol">○</span><span>Círculo</span><kbd aria-hidden="true">{{ TOOLS.circle.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('pin')" :aria-keyshortcuts="TOOLS.pin.key" :class="{ 'is-active': activeTool === 'pin' }" @click="selectTool('pin')"><span class="tool-symbol">●</span><span>Alfinete</span><kbd aria-hidden="true">{{ TOOLS.pin.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('string')" :aria-keyshortcuts="TOOLS.string.key" :class="{ 'is-active': activeTool === 'string' }" @click="selectTool('string')"><span class="tool-symbol">╱</span><span>Linha</span><kbd aria-hidden="true">{{ TOOLS.string.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('drawing')" :aria-keyshortcuts="TOOLS.drawing.key" :class="{ 'is-active': activeTool === 'drawing' }" @click="selectTool('drawing')"><span class="tool-symbol">~</span><span>Desenho livre</span><kbd aria-hidden="true">{{ TOOLS.drawing.key }}</kbd></button>
+            <button type="button" role="menuitem" :title="toolHint('pan')" :aria-keyshortcuts="TOOLS.pan.key" :class="{ 'is-active': activeTool === 'pan' }" @click="selectTool('pan')"><span class="tool-symbol">✥</span><span>Mover quadro</span><kbd aria-hidden="true">{{ TOOLS.pan.key }}</kbd></button>
           </div>
 
           <PinColorBar :tool="activeTool" />
