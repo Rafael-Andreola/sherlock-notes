@@ -7,6 +7,7 @@ import { boardFontsReady } from "../services/fonts";
 import { createPinLayer, isPinOrString, withDependents, type PinLayer } from "./pins";
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
+import { openCaptionEditor } from "./caption-editor";
 import { openTextEditor } from "./text-editor";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
@@ -303,13 +304,17 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   function editCaption(element: BoardElement): void {
     const node = renderedNodes.get(element.id);
-    if (!node) return;
-    const position = node.getAbsoluteTransform().point({ x: 0, y: element.height });
-    openTextEditor(String(element.content.caption ?? ""), position, (text) => {
-      if (text.trim() === String(element.content.caption ?? "")) return;
-      const before = cloneElement(element);
-      element.content = { ...element.content, caption: text.trim() };
-      rerenderObjectElement(element, before);
+    const container = stage.container().parentElement;
+    if (!node || !container) return;
+    openCaptionEditor({
+      group: node as Konva.Group,
+      element,
+      style: photoStyle(),
+      container,
+      onSave: (caption) => {
+        changeElement(element, { content: { ...element.content, caption } });
+        selection.refresh();
+      },
     });
   }
 

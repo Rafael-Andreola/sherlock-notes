@@ -34,6 +34,9 @@ export function keepsPhotoRatio(element: PhotoElement | undefined): boolean {
  */
 export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: PhotoStyle): void {
   const { width, height } = element;
+  // Set while the caption is being typed: the text field shows it, so here it only takes up its space.
+  const draft = group.getAttr("captionDraft") as string | undefined;
+  if (draft !== undefined) element = { ...element, content: { ...element.content, caption: draft } };
   const frame = photoFrame(element);
   const caption = photoCaption(element);
   const image = group.getAttr("photo") as HTMLImageElement;
@@ -43,11 +46,13 @@ export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: Ph
   group.destroyChildren();
   group.setAttrs({ width, height, scaleX: 1, scaleY: 1 });
 
-  const text = caption
+  const text = caption || draft !== undefined
     ? new Konva.Text({
+      name: "caption",
+      visible: draft === undefined,
       x: 0,
       width,
-      text: caption,
+      text: draft || caption || " ",
       align: "center",
       fontSize: Math.max(9, unit * 0.1),
       lineHeight: 1.2,

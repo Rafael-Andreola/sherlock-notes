@@ -3,6 +3,7 @@ import type { EvidenceElement } from "../models/domain";
 import { createPinLayer, isPinOrString } from "./pins";
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
+import { openCaptionEditor } from "./caption-editor";
 import { openTextEditor } from "./text-editor";
 
 export interface EvidenceStageCallbacks {
@@ -143,17 +144,16 @@ export function createEvidenceStage(
   function editCaption(element: EvidenceElement): void {
     const node = renderedNodes.get(element.id);
     if (!isMaster || !node) return;
-    const position = node.getAbsoluteTransform().point({ x: 0, y: element.height });
-    openTextEditor(
-      String(element.content.caption ?? ""),
-      position,
-      (text) => {
-        if (text.trim() === String(element.content.caption ?? "")) return;
-        void callbacks.onUpdateElement(element, { content: { ...element.content, caption: text.trim() } });
-        setElements(currentElements);
+    openCaptionEditor({
+      group: node as Konva.Group,
+      element,
+      style: photoStyle(),
+      container: editorContainer,
+      onSave: (caption) => {
+        void callbacks.onUpdateElement(element, { content: { ...element.content, caption } });
+        selection.refresh();
       },
-      editorContainer,
-    );
+    });
   }
 
   function setElements(elements: EvidenceElement[]): void {

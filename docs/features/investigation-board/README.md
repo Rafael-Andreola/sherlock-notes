@@ -64,7 +64,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Alfinetes e linhas ficam sempre por cima dos itens.
 - A ferramenta de seta foi retirada. Setas antigas continuam visíveis e podem ser excluídas.
 - O botão direito em uma imagem oferece as molduras polaroid e instantânea deitada, além da legenda.
-- Dois cliques em uma imagem editam a legenda, que fica logo abaixo dela. Legenda vazia é removida.
+- Dois cliques em uma imagem editam a legenda no próprio lugar, logo abaixo dela, acompanhando zoom e rotação. `Enter` ou clicar fora salva, `Shift+Enter` quebra a linha e `Esc` cancela. Legenda vazia é removida.
 - Imagens com moldura ou legenda mantêm a proporção ao redimensionar.
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto, também na mesa da pista. Uma ação em grupo é desfeita de uma vez.
