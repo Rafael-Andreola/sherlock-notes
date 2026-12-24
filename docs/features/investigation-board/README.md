@@ -44,7 +44,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 
 - Alfinete: tipo `shape` com `shape: "pin"`, `color`, `target_id` e a posição no item (`u`, `v`).
 - Linha: tipo `shape` com `shape: "string"`, `color`, `from_id` e `to_id`.
-- Imagem: `frame` (`none`, `polaroid` ou `instant`) e `caption`. A largura e a altura são da foto, sem a moldura.
+- Imagem: `frame` (`none`, `polaroid` ou `instant`), `caption` e `crossed` (X vermelho sobre a foto). A largura e a altura são da foto, sem a moldura.
 
 ## Permissões
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
@@ -148,6 +148,13 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
     ><component :is="frame.icon" :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
     <button type="button" title="Legenda" aria-label="Legenda" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
+    <button
+      type="button"
+      :class="{ 'is-active': element.content.crossed === true }"
+      title="X vermelho"
+      aria-label="X vermelho"
+      @click="emit('property', 'crossed', element.content.crossed !== true)"
+    ><CircleX :size="15" /></button>
   </template>
 
   <template v-else>

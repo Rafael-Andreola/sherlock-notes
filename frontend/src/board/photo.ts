@@ -1,4 +1,5 @@
 import Konva from "konva";
+import { createCrossMark } from "./cross-mark";
 
 export type PhotoFrame = "none" | "polaroid" | "instant";
 
@@ -92,6 +93,9 @@ export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: Ph
     box = { x: (width - fitted.width) / 2, y: (height - fitted.height) / 2, ...fitted };
   }
   group.add(new Konva.Image({ image, ...box }));
+  if (element.content.crossed === true) {
+    group.add(createCrossMark(box.width, box.height).move({ x: box.x, y: box.y }));
+  }
   if (text) group.add(text);
 }
 
