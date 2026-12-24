@@ -7,13 +7,17 @@ from app.modules.sessions.security import hash_secret, hash_token, verify_secret
 
 
 TOKEN_LIFETIME = timedelta(hours=12)
+# Writing on every request would take the SQLite write lock even for reads.
+LAST_SEEN_INTERVAL = timedelta(seconds=60)
+# Matches no secret: verify_secret rejects it.
+NO_SECRET = "disabled"
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def create_session(name: str, master_name: str, master_password: str) -> tuple[dict, dict, str, str, str]:
+def create_session(name: str, master_name: str, master_password: str | None) -> tuple[dict, dict, str, str, str]:
     session_id = secrets.token_urlsafe(12)
     master_id = secrets.token_urlsafe(12)
     access_code = "".join(str(secrets.randbelow(10)) for _ in range(6))
@@ -22,11 +26,11 @@ def create_session(name: str, master_name: str, master_password: str) -> tuple[d
         connection.execute("BEGIN")
         connection.execute(
             "INSERT INTO sessions (id, name, access_code_hash, status) VALUES (?, ?, ?, 'active')",
-            (session_id, name.strip(), hash_secret(access_code)),
+            (session_id, name.strip(), NO_SECRET if master_password is None else hash_secret(access_code)),
         )
         connection.execute(
             "INSERT INTO players (id, session_id, display_name, role, credential_hash) VALUES (?, ?, ?, 'master', ?)",
-            (master_id, session_id, master_name.strip(), hash_secret(master_password)),
+            (master_id, session_id, master_name.strip(), NO_SECRET if master_password is None else hash_secret(master_password)),
         )
         connection.execute(
             "INSERT INTO investigation_boards (id, session_id, name) VALUES (?, ?, 'Quadro de investigação')",
@@ -77,7 +81,7 @@ def authenticate_token(token: str, session_id: str) -> dict | None:
         row = connection.execute(
             """
             SELECT p.id, p.session_id, p.display_name, p.role,
-                   p.last_seen_at, s.status
+                   p.last_seen_at, s.status, t.expires_at
             FROM auth_tokens t
             JOIN players p ON p.id = t.player_id
             JOIN sessions s ON s.id = t.session_id
@@ -89,22 +93,20 @@ def authenticate_token(token: str, session_id: str) -> dict | None:
         if row is None:
             return None
 
-        expires_row = connection.execute(
-            "SELECT expires_at FROM auth_tokens WHERE token_hash = ?",
-            (hash_token(token),),
-        ).fetchone()
-        if expires_row is None:
-            return None
-
-        expires_at = datetime.fromisoformat(expires_row["expires_at"])
-        if expires_at <= datetime.now(timezone.utc):
+        now = datetime.now(timezone.utc)
+        if datetime.fromisoformat(row["expires_at"]) <= now:
             connection.execute("DELETE FROM auth_tokens WHERE token_hash = ?", (hash_token(token),))
             connection.commit()
             return None
 
-        connection.execute("UPDATE players SET last_seen_at = ? WHERE id = ?", (now_iso(), row["id"]))
-        connection.commit()
-        return dict(row)
+        last_seen = row["last_seen_at"]
+        if last_seen is None or now - datetime.fromisoformat(last_seen) >= LAST_SEEN_INTERVAL:
+            connection.execute("UPDATE players SET last_seen_at = ? WHERE id = ?", (now.isoformat(), row["id"]))
+            connection.commit()
+
+        player = dict(row)
+        del player["expires_at"]
+        return player
 
 
 def login(session_id: str, display_name: str, password: str) -> tuple[dict, dict, str, str] | None:

@@ -40,8 +40,8 @@ def get_case(case_id: str) -> dict | None:
 
 
 def create_case(name: str) -> dict:
-    # The generated password is never shown: solo access does not use it.
-    session, *_ = create_session(name, LOCAL_PROFILE_NAME, secrets.token_urlsafe(32))
+    # Solo access uses neither password nor access code, so none is hashed.
+    session, *_ = create_session(name, LOCAL_PROFILE_NAME, None)
     return open_case(session["id"])
 
 

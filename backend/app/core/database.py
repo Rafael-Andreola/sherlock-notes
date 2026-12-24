@@ -153,6 +153,17 @@ def initialize_database() -> None:
             """
         )
 
+        # Columns used to filter or cascade. players(session_id) is covered by its UNIQUE constraint.
+        for table, column in (
+            ("auth_tokens", "player_id"),
+            ("auth_tokens", "session_id"),
+            ("evidences", "session_id"),
+            ("evidence_elements", "evidence_id"),
+            ("board_elements", "board_id"),
+            ("board_elements", "evidence_id"),
+        ):
+            connection.execute(f"CREATE INDEX IF NOT EXISTS idx_{table}_{column} ON {table} ({column})")
+
         connection.execute(
             "INSERT OR IGNORE INTO schema_migrations (version) VALUES ('002_sessions_players')"
         )
