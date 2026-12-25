@@ -18,12 +18,13 @@ Já existe:
 - Pistas com mesa própria, copiáveis para o quadro.
 - Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
 - Persistência em SQLite com conflito por versão.
+- Backup: exportar um caso com as imagens para um arquivo `.zip` e importá-lo de volta.
 
 Próximas etapas:
 
 1. Captura rápida por atalho global.
 2. Status, etiquetas, busca, perguntas e hipóteses.
-3. Extras, backup e instalador.
+3. Extras.
 
 ## Tecnologias
 
@@ -122,6 +123,8 @@ Disponíveis somente para o app desktop:
 - `POST /api/cases`: cria um caso com perfil local.
 - `POST /api/cases/{case_id}/open`: abre um caso sem credenciais.
 - `POST /api/cases/{case_id}/restore`: reabre um caso arquivado.
+- `GET /api/cases/{case_id}/export`: baixa o caso e as imagens em um `.zip`.
+- `POST /api/cases/import`: cria um caso novo a partir desse `.zip`.
 
 ## APIs de sessão
 

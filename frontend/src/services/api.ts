@@ -1,4 +1,4 @@
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function send(path: string, options: RequestInit): Promise<Response> {
   let response: Response;
 
   try {
@@ -23,6 +23,16 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     }
     throw new Error(detail);
   }
+  return response;
+}
+
+/** For answers that are files rather than JSON. */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await send(path, {})).blob();
+}
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await send(path, options);
 
   if (response.status === 204) return undefined as T;
   const text = await response.text();

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { Trash2 } from "@lucide/vue";
+import { Download, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
-import { apiRequest } from "../services/api";
+import { apiBlob, apiRequest } from "../services/api";
 import { removeMyCase } from "../services/auth";
 import { confirmDialog } from "../services/dialog";
+import { downloadBlob, fileName } from "../services/files";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
 
@@ -13,6 +14,8 @@ const loading = ref(true);
 const busy = ref(false);
 const error = ref("");
 const newCaseName = ref("");
+const notice = ref("");
+const importInput = ref<HTMLInputElement | null>(null);
 const activeCases = computed(() => cases.value.filter((item) => item.status === "active"));
 const archivedCases = computed(() => cases.value.filter((item) => item.status !== "active"));
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" });
@@ -25,6 +28,7 @@ async function run(action: () => Promise<void>, fallback: string): Promise<void>
   if (busy.value) return;
   busy.value = true;
   error.value = "";
+  notice.value = "";
   try {
     await action();
   } catch (caught) {
@@ -57,6 +61,30 @@ function restoreCase(item: CaseSummary): Promise<void> {
     await apiRequest(`/api/cases/${item.id}/restore`, { method: "POST" });
     await loadCases();
   }, "Não foi possível reabrir o caso");
+}
+
+function exportCase(item: CaseSummary): Promise<void> {
+  return run(async () => {
+    const day = new Date().toLocaleDateString("sv");
+    downloadBlob(await apiBlob(`/api/cases/${item.id}/export`), fileName(`${item.name} - backup ${day}`, "zip"));
+  }, "Não foi possível exportar o caso");
+}
+
+function importCase(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // Cleared so that choosing the same file again still counts as a change.
+  input.value = "";
+  if (!file) return Promise.resolve();
+  return run(async () => {
+    const imported = await apiRequest<CaseSummary>("/api/cases/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/zip" },
+      body: file,
+    });
+    notice.value = `Caso "${imported.name}" importado.`;
+    await loadCases();
+  }, "Não foi possível importar o caso");
 }
 
 async function deleteCase(item: CaseSummary): Promise<void> {
@@ -93,6 +121,12 @@ onMounted(async () => {
         <button type="submit" class="primary-button" :disabled="busy">Criar caso</button>
       </form>
 
+      <div class="case-import">
+        <button type="button" class="secondary-button" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
+        <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
+      </div>
+
+      <p v-if="notice" class="case-notice" role="status">{{ notice }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-if="loading" class="my-cases-empty">Carregando casos...</p>
 
@@ -115,6 +149,7 @@ onMounted(async () => {
               </span>
               <b>Abrir</b>
             </button>
+            <button type="button" class="case-export" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
             <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
           </div>
         </div>
@@ -140,6 +175,7 @@ onMounted(async () => {
                 </span>
                 <b>Reabrir</b>
               </button>
+              <button type="button" class="case-export" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
               <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
             </div>
           </div>

@@ -30,6 +30,11 @@ def store_inline_image(content: dict) -> dict:
     except binascii.Error:
         return content
 
+    return {**content, "src": f"/api/media/{save_media(data, extension)}"}
+
+
+def save_media(data: bytes, extension: str) -> str:
+    """Keep the file under the name of its hash and return that name."""
     name = f"{hashlib.sha256(data).hexdigest()}.{extension}"
     path = settings.uploads_path / name
     if not path.exists():
@@ -37,7 +42,7 @@ def store_inline_image(content: dict) -> dict:
         partial = path.with_name(f"{name}.part")
         partial.write_bytes(data)
         partial.replace(path)
-    return {**content, "src": f"/api/media/{name}"}
+    return name
 
 
 # No token: <img> cannot send one, and only who can read the element learns the name.

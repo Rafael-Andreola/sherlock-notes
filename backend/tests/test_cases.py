@@ -139,6 +139,8 @@ SOLO_ROUTES = [
     ("POST", "/api/cases/x/open"),
     ("POST", "/api/cases/x/restore"),
     ("DELETE", "/api/cases/x"),
+    ("GET", "/api/cases/x/export"),
+    ("POST", "/api/cases/import"),
 ]
 
 

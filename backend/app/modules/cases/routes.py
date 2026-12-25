@@ -1,9 +1,10 @@
 import ipaddress
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Request, Response, status
 
 from app.core.config import settings
+from app.modules.cases.backup import InvalidBackup, export_case, import_case
 from app.modules.cases.schemas import CaseResponse, CreateCaseRequest
 from app.modules.cases.service import create_case, delete_case, get_case, list_cases, open_case, restore_case
 from app.modules.sessions.schemas import AuthResponse
@@ -39,6 +40,22 @@ def retrieve_cases() -> list[dict]:
 @router.post("", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def add_case(payload: CreateCaseRequest) -> dict:
     return create_case(payload.name)
+
+
+@router.post("/import", response_model=CaseResponse, status_code=status.HTTP_201_CREATED)
+def upload_case(data: bytes = Body(media_type="application/zip")) -> dict:
+    try:
+        return import_case(data)
+    except InvalidBackup as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+
+@router.get("/{case_id}/export")
+def download_case(case_id: str) -> Response:
+    data = export_case(case_id)
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caso não encontrado")
+    return Response(data, media_type="application/zip")
 
 
 @router.post("/{case_id}/open", response_model=AuthResponse)

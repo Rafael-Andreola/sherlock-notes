@@ -45,6 +45,7 @@ const sections = [
   { title: isSolo ? "Casos" : "Pistas e casos", items: [
     ...(isSolo ? [] : ["A aba Pistas guarda cada pista com a própria mesa."]),
     "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro.",
+    ...(isSolo ? ["Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo."] : []),
   ] },
 ];
 

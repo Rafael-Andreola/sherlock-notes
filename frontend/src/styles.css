@@ -2406,6 +2406,7 @@ body {
   min-width: 0;
 }
 
+.case-export,
 .case-delete {
   display: grid;
   place-items: center;
@@ -2421,6 +2422,28 @@ body {
 .case-delete:hover {
   border-color: var(--red);
   color: var(--red);
+}
+
+.case-export:hover {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+
+.case-import {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.case-import button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.case-notice {
+  margin: 0;
+  color: var(--forest);
+  font-size: 0.85rem;
 }
 
 .my-case-row:hover {
