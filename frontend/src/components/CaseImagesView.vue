@@ -5,7 +5,7 @@ import type { AuthData, CaseImage } from "../models/domain";
 import { apiRequest } from "../services/api";
 
 const props = defineProps<{ auth: AuthData }>();
-defineEmits<{ locate: [elementId: string] }>();
+const emit = defineEmits<{ locate: [elementId: string]; label: [src: string, label: string] }>();
 
 const images = ref<CaseImage[]>([]);
 const loading = ref(true);
@@ -14,6 +14,13 @@ const opened = ref<CaseImage | null>(null);
 
 function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === "Escape") opened.value = null;
+}
+
+function rename(image: CaseImage, event: Event): void {
+  const label = (event.target as HTMLInputElement).value.trim();
+  if (label === image.label) return;
+  image.label = label;
+  emit("label", image.src, label);
 }
 
 onMounted(async () => {
@@ -40,9 +47,19 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
       <li v-for="image in images" :key="image.src">
         <button type="button" :title="image.name || 'Ampliar imagem'" @click="opened = image">
           <img :src="image.src" :alt="image.name" loading="lazy" />
-          <strong>{{ image.name || "Imagem" }}</strong>
+          <strong>{{ image.label || image.name || "Imagem" }}</strong>
           <small>{{ image.places.join(", ") }}</small>
         </button>
+        <input
+          v-if="image.element_id"
+          class="image-label"
+          :value="image.label"
+          maxlength="60"
+          placeholder="Rótulo nos links"
+          aria-label="Rótulo da imagem nos links"
+          @change="rename(image, $event)"
+          @keydown.enter="($event.target as HTMLInputElement).blur()"
+        />
         <button
           v-if="image.element_id"
           type="button"

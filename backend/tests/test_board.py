@@ -194,4 +194,11 @@ def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> No
     assert images[0]["name"] == "print.png"
     assert sorted(images[0]["places"]) == ["Bilhete", "Quadro"]
     assert images[0]["element_id"] in on_board
+    assert images[0]["label"] == ""
+
+    content = {**picture["content"], "label": "A faca"}
+    renamed = client.patch(f"/api/board/elements/{on_board[0]}?session_id={session_id}", headers=headers,
+                           json={"version": 1, "content": content})
+    assert renamed.status_code == 200
+    assert client.get(f"/api/board/images?session_id={session_id}", headers=headers).json()[0]["label"] == "A faca"
     assert client.get(f"/api/board/images?session_id={session_id}").status_code == 401

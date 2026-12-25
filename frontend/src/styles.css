@@ -2891,6 +2891,18 @@ body {
   box-shadow: 0 4px 12px rgba(31, 40, 33, 0.2);
 }
 
+.images-grid .image-label {
+  width: 100%;
+  min-height: 32px;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.82rem var(--ui-font);
+}
+
 .image-viewer {
   position: fixed;
   z-index: 130;

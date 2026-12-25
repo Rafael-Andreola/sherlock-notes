@@ -56,6 +56,11 @@ async function showOnBoard(elementId: string): Promise<void> {
   }));
 }
 
+function setImageLabel(src: string, label: string): void {
+  window.dispatchEvent(new CustomEvent("board-set-label", { detail: { src, label } }));
+  showFeedback("Rótulo salvo");
+}
+
 async function loadEvidences(): Promise<void> {
   try {
     evidences.value = await apiRequest<Evidence[]>(`/api/evidence?session_id=${props.auth.session.id}`, {
@@ -381,7 +386,7 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" @locate="showOnBoard" />
+    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" @locate="showOnBoard" @label="setImageLabel" />
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-canvas-wrap">

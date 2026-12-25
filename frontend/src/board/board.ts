@@ -324,6 +324,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       container,
       onSave: (caption) => {
         changeElement(element, { content: { ...element.content, caption } });
+        refreshMentions();
         selection.refresh();
       },
     });
@@ -797,8 +798,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   /** A short name for an element: its caption or first line, otherwise what kind of thing it is. */
   function elementLabel(element: BoardElement): string {
-    const { caption, text, shape } = element.content;
-    const own = element.type === "image" ? String(caption ?? "")
+    const { label, caption, text, shape } = element.content;
+    const own = element.type === "image" ? String(label || caption || "")
       // Mentions inside are dropped, so two texts naming each other cannot nest.
       : element.type === "text" ? markdownToPlainText(String(text ?? "").replace(/#[A-Za-z0-9_-]{16,36}/g, "")).split("\n")[0]
       : "";
@@ -811,9 +812,29 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   async function copyId(element: BoardElement): Promise<void> {
-    await navigator.clipboard.writeText(`[${elementLabel(element)}](#${element.id})`);
-    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "Link copiado: cole em um texto e troque o rótulo se quiser" }));
+    await navigator.clipboard.writeText(`#${element.id}`);
+    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "ID copiado: cole em um texto para criar o link" }));
   }
+
+  /** Draws again the texts that read the name of another element. */
+  function refreshMentions(except?: string): void {
+    renderedElements.forEach((element) => {
+      if (element.type === "text" && element.id !== except && String(element.content.text ?? "").includes("#")) {
+        redrawElement(element);
+      }
+    });
+    layer.draw();
+  }
+
+  window.addEventListener("board-set-label", (event) => {
+    const { src, label } = (event as CustomEvent<{ src: string; label: string }>).detail;
+    renderedElements.forEach((element) => {
+      if (element.type === "image" && element.content.src === src) {
+        changeElement(element, { content: { ...element.content, label } });
+      }
+    });
+    refreshMentions();
+  }, { signal: listeners.signal });
 
   /** Centers the board on an element and selects it. */
   function goToElement(id: string): void {
@@ -862,6 +883,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     recordUpdate(before);
     void persistElement(element);
     refreshLinkedArrows();
+    refreshMentions(element.id);
   }
 
   function openObjectContextMenu(element: BoardElement, clientX: number, clientY: number): void {
@@ -1118,6 +1140,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       void persistElement(element);
     });
     refreshLinkedArrows();
+    refreshMentions();
   }
 
   async function pasteBoardClipboard(): Promise<void> {

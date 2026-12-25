@@ -32,6 +32,8 @@ export interface CaseSummary {
 export interface CaseImage {
   src: string;
   name: string;
+  /** What mentions of the image are read as; empty falls back to the caption. */
+  label: string;
   places: string[];
   /** An element on the board that shows the image; null when only clues do. */
   element_id: string | null;
