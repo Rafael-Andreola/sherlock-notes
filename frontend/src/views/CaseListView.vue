@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { Download, Trash2, Upload } from "@lucide/vue";
+import { ChevronRight, Download, Folder, Plus, RotateCcw, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiBlob, apiRequest } from "../services/api";
 import { removeMyCase } from "../services/auth";
@@ -18,10 +18,17 @@ const notice = ref("");
 const importInput = ref<HTMLInputElement | null>(null);
 const activeCases = computed(() => cases.value.filter((item) => item.status === "active"));
 const archivedCases = computed(() => cases.value.filter((item) => item.status !== "active"));
-const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" });
+const dayFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
+const timeFormat = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short" });
 
+/** Today and yesterday by name, since those are the cases most likely being looked for. */
 function describe(item: CaseSummary): string {
-  return dateFormat.format(new Date(item.last_activity_at));
+  const date = new Date(item.last_activity_at);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === new Date().toDateString()) return `Hoje, ${timeFormat.format(date)}`;
+  if (date.toDateString() === yesterday.toDateString()) return `Ontem, ${timeFormat.format(date)}`;
+  return dayFormat.format(date);
 }
 
 async function run(action: () => Promise<void>, fallback: string): Promise<void> {
@@ -109,78 +116,73 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="shell case-shell">
-    <section class="entry-card case-home">
-      <header class="form-heading">
-        <p class="eyebrow">sherlock-notes</p>
-        <h1>Meus casos</h1>
+  <main class="shell home-shell">
+    <div class="home">
+      <header class="home-header">
+        <svg class="home-logo" viewBox="0 0 512 512" aria-hidden="true">
+          <rect width="512" height="512" rx="104" fill="#213a30" />
+          <circle cx="222" cy="222" r="128" fill="none" stroke="#f7f8f4" stroke-width="40" />
+          <path d="M328 328 408 408" stroke="#f7f8f4" stroke-width="64" stroke-linecap="round" />
+          <circle cx="222" cy="222" r="34" fill="#9d3328" />
+        </svg>
+        <div class="home-title">
+          <p>Sherlock Notes</p>
+          <h1>Meus casos</h1>
+        </div>
+        <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
+        <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
       </header>
 
-      <form class="auth-form case-form" @submit.prevent="createCase">
+      <form class="home-new" @submit.prevent="createCase">
         <input v-model="newCaseName" aria-label="Nome do novo caso" required maxlength="100" placeholder="Nome do novo caso" />
-        <button type="submit" class="primary-button" :disabled="busy">Criar caso</button>
+        <button type="submit" class="primary-button" :disabled="busy"><Plus :size="17" /> Criar caso</button>
       </form>
 
-      <div class="case-import">
-        <button type="button" class="secondary-button" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
-        <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
-      </div>
-
-      <p v-if="notice" class="case-notice" role="status">{{ notice }}</p>
+      <p v-if="notice" class="home-notice" role="status">{{ notice }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="loading" class="my-cases-empty">Carregando casos...</p>
+      <p v-if="loading" class="home-empty">Carregando casos...</p>
 
       <template v-else>
-        <div v-if="activeCases.length" class="my-cases-list">
-          <div v-for="item in activeCases" :key="item.id" class="case-item">
-            <button
-              type="button"
-              class="my-case-row"
-              :disabled="busy"
-              @click="openCase(item)"
-            >
+        <div v-if="activeCases.length" class="home-list">
+          <div v-for="item in activeCases" :key="item.id" class="home-case">
+            <button type="button" class="home-case-open" :disabled="busy" @click="openCase(item)">
               <span class="case-icon" aria-hidden="true">
                 <img v-if="item.icon" :src="item.icon" alt="" />
-                <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
+                <Folder v-else :size="19" />
               </span>
-              <span class="case-text">
+              <span class="home-case-text">
                 <strong>{{ item.name }}</strong>
                 <small>{{ describe(item) }}</small>
               </span>
-              <b>Abrir</b>
+              <span class="home-case-go">Abrir <ChevronRight :size="15" /></span>
             </button>
-            <button type="button" class="case-export" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
-            <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+            <button type="button" class="home-case-action" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
+            <button type="button" class="home-case-action is-danger" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
           </div>
         </div>
-        <p v-else-if="!error" class="my-cases-empty">Nenhum caso em aberto. Crie um para começar.</p>
+        <p v-else-if="!error" class="home-empty">Nenhum caso em aberto. Crie um para começar.</p>
 
-        <details v-if="archivedCases.length" class="case-archive">
-          <summary>Arquivados ({{ archivedCases.length }})</summary>
-          <div class="my-cases-list">
-            <div v-for="item in archivedCases" :key="item.id" class="case-item">
-              <button
-                type="button"
-                class="my-case-row"
-                :disabled="busy"
-                @click="restoreCase(item)"
-              >
+        <details v-if="archivedCases.length" class="home-archive">
+          <summary><ChevronRight :size="15" /> Arquivados ({{ archivedCases.length }})</summary>
+          <div class="home-list">
+            <div v-for="item in archivedCases" :key="item.id" class="home-case is-archived">
+              <button type="button" class="home-case-open" :disabled="busy" @click="restoreCase(item)">
                 <span class="case-icon" aria-hidden="true">
                   <img v-if="item.icon" :src="item.icon" alt="" />
-                  <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
+                  <Folder v-else :size="19" />
                 </span>
-                <span class="case-text">
+                <span class="home-case-text">
                   <strong>{{ item.name }}</strong>
                   <small>{{ describe(item) }}</small>
                 </span>
-                <b>Reabrir</b>
+                <span class="home-case-go">Reabrir <RotateCcw :size="15" /></span>
               </button>
-              <button type="button" class="case-export" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
-              <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+              <button type="button" class="home-case-action" :disabled="busy" title="Exportar caso (backup)" :aria-label="`Exportar o caso ${item.name}`" @click="exportCase(item)"><Download :size="16" /></button>
+              <button type="button" class="home-case-action is-danger" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
             </div>
           </div>
         </details>
       </template>
-    </section>
+    </div>
   </main>
 </template>
