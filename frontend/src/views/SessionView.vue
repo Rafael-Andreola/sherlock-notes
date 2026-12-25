@@ -342,18 +342,9 @@ onUnmounted(() => {
         <img v-if="caseIcon" :src="caseIcon" alt="" />
         <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
       </div>
-      <div class="topbar-title">
-        <button
-          type="button"
-          class="session-selector"
-          :aria-expanded="sessionMenuOpen"
-          aria-controls="session-menu"
-          @click="sessionMenuOpen = !sessionMenuOpen"
-        >
-          <span class="eyebrow">{{ isSolo ? "Caso" : auth.player.role === "master" ? "Mestre · Caso" : "Jogador · Caso" }}</span>
-          <strong id="session-name-label">{{ auth.session.name }}</strong>
-          <span class="selector-chevron" aria-hidden="true">⌄</span>
-        </button>
+      <div class="topbar-title case-title">
+        <span class="eyebrow">{{ isSolo ? "Caso" : auth.player.role === "master" ? "Mestre · Caso" : "Jogador · Caso" }}</span>
+        <strong id="session-name-label" :title="auth.session.name">{{ auth.session.name }}</strong>
       </div>
 
       <div class="workspace-tabs" role="tablist" aria-label="Área do caso">

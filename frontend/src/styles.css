@@ -199,40 +199,23 @@ button {
   min-height: 36px;
 }
 
-.session-selector {
-  display: grid;
-  grid-template-columns: auto 16px;
-  grid-template-rows: auto auto;
+.topbar .case-title {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
   min-width: 220px;
   max-width: 420px;
-  padding: 4px 8px;
-  border: 0;
-  background: transparent;
-  color: #1d2520;
-  text-align: left;
+  padding: 0 8px;
 }
 
-.session-selector .eyebrow {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.session-selector strong {
-  grid-column: 1;
-  grid-row: 2;
-  max-width: 380px;
+.case-title strong {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--ui-font);
-  font-size: 1.1rem;
-}
-
-.selector-chevron {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  color: #70796e;
+  font-size: 1rem;
 }
 
 .access-code-button {
@@ -448,41 +431,34 @@ button {
 
 .workspace-tabs {
   display: flex;
-  align-items: center;
   gap: 4px;
-  height: 44px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid #d2d8d1;
-}
-
-.topbar .workspace-tabs {
-  align-self: stretch;
-  height: auto;
-  margin: -10px auto -10px 12px;
-  border: 0;
-}
-
-.topbar .workspace-tabs button {
-  height: 100%;
-  min-height: 44px;
+  margin: 0 auto 0 12px;
+  padding: 3px;
+  border: 1px solid #dce1d8;
+  border-radius: 10px;
+  background: #eef1ec;
 }
 
 .workspace-tabs button {
-  position: relative;
-  height: 44px;
   min-width: 96px;
+  min-height: 36px;
   padding: 0 14px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 7px;
   background: transparent;
-  color: #687166;
+  color: #5d675c;
   font-family: inherit;
   font-size: 0.88rem;
 }
 
-.workspace-tabs button.active {
-  border-bottom-color: var(--forest);
+.workspace-tabs button:hover {
   color: var(--forest-strong);
+}
+
+.workspace-tabs button.active {
+  background: #ffffff;
+  color: var(--forest-strong);
+  box-shadow: 0 1px 4px rgba(31, 40, 33, 0.18);
 }
 
 .workspace-tabs button span {
@@ -1625,21 +1601,6 @@ body {
   min-width: 0;
 }
 
-.session-selector {
-  min-height: 48px;
-  border-radius: 7px;
-  padding: 5px 8px;
-  transition: background 150ms ease;
-}
-
-.session-selector:hover {
-  background: #f3f6f1;
-}
-
-.session-selector strong {
-  font-size: 1rem;
-}
-
 .topbar-actions button {
   min-height: 38px;
   border-radius: 7px;
@@ -2066,6 +2027,10 @@ body {
     margin: 0;
   }
 
+  .topbar .workspace-tabs button {
+    flex: 1;
+  }
+
   .app-mark {
     display: none;
   }
@@ -2074,13 +2039,9 @@ body {
     min-width: 0;
   }
 
-  .session-selector {
+  .topbar .case-title {
     min-width: 0;
-    width: min(240px, 56vw);
-  }
-
-  .session-selector strong {
-    max-width: 210px;
+    max-width: min(240px, 56vw);
   }
 
   .topbar-actions {
@@ -2334,7 +2295,6 @@ body {
   background: #171c18;
 }
 
-.dark-theme .session-selector,
 .dark-theme .settings-button,
 .dark-theme .secondary-button,
 .dark-theme .quiet-button,
@@ -2374,12 +2334,16 @@ body {
   border-color: var(--line);
 }
 
+.dark-theme .workspace-tabs {
+  background: #171c18;
+}
+
 .dark-theme .workspace-tabs button {
   color: var(--muted);
 }
 
 .dark-theme .workspace-tabs button.active {
-  border-bottom-color: #6b917c;
+  background: #3a4a40;
   color: #ffffff;
 }
 
