@@ -2723,6 +2723,42 @@ body {
   text-align: center;
 }
 
+/* Properties of the selected object, in the place of the tool options. */
+.object-context-menu.selection-bar {
+  z-index: 13;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  height: auto;
+  flex-wrap: wrap;
+}
+
+.board-canvas-wrap:has(> .selection-bar:not([hidden])) > :is(.text-tool-bar, .pin-color-bar) {
+  display: none;
+}
+
+.object-context-menu.object-menu {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 170px;
+  height: auto;
+}
+
+.object-context-menu.object-menu[hidden] {
+  display: none;
+}
+
+.object-context-menu.object-menu button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0 10px;
+  border-color: transparent;
+}
+
 .text-tool-bar .tool-bar-label {
   font: 0.75rem var(--ui-font);
   color: var(--muted);

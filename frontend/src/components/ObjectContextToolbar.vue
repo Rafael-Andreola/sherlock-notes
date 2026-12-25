@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { FONT_OPTIONS } from "../board/text-prefs";
 
-const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean }>();
+const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean }>();
 const emit = defineEmits<{
   property: [property: string, value: string | number];
   action: [action: ObjectAction];
@@ -183,6 +183,7 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
   </template>
 
   <span class="object-context-divider" aria-hidden="true"></span>
+  <button v-if="canCopyId" type="button" title="Copiar ID" aria-label="Copiar ID" @click="emit('action', 'copy-id')"><Hash :size="15" /></button>
   <button v-if="!pinned && element.type !== 'arrow'" type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
   <button type="button" class="context-danger" title="Excluir" aria-label="Excluir" @click="emit('action', 'delete')"><Trash2 :size="15" /></button>
 </template>

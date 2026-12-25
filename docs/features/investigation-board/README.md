@@ -59,6 +59,9 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Com a ferramenta Texto, uma barra no topo do quadro define fonte, tamanho, negrito, itálico e cor dos próximos textos. A fonte também pode ser trocada no menu de um texto já criado.
 - Quadrado e círculo são uma ferramenta só, `Forma`. A barra no topo escolhe o tipo, o preenchimento, a cor e a espessura da borda; `C` e `O` abrem a ferramenta já no quadrado ou no círculo. O botão direito em uma forma troca o tipo e a espessura. A mesa da pista mantém `Caixa` e `Círculo` separados.
 - A aba `Imagens` reúne as imagens em uso no quadro e nas pistas do caso; um clique amplia.
+- Com um objeto selecionado, a barra do topo mostra as propriedades dele no lugar das opções da ferramenta. O clique direito abre um menu com `Copiar ID`, edição, `Duplicar` e `Excluir`.
+- Linhas como `- [ ] item` e `- [x] item` aparecem no texto como caixas de seleção, que podem ser marcadas com um clique. O editor mostra o Markdown como foi digitado.
+- `#id` de um objeto do quadro, colado em um texto, vira um link que centraliza e seleciona o objeto.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.
 - Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.

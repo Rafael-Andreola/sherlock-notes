@@ -1,5 +1,5 @@
 import Konva from "konva";
-import { createApp, type App } from "vue";
+import { createApp, h, shallowRef, type App } from "vue";
 import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
 import type { AuthData, Board, BoardElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
@@ -13,7 +13,8 @@ import { openTextEditor } from "./text-editor";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
-import { markdownToPlainText, parseMarkdown } from "../services/markdown";
+import { markdownToPlainText, parseMarkdown, toggleTask } from "../services/markdown";
+import ObjectMenu from "../components/ObjectMenu.vue";
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
 
@@ -350,6 +351,45 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
   }
 
+  /** A part of a text that acts on click instead of only selecting the text. */
+  function makeClickable(node: Konva.Node, action: () => void): void {
+    node.setAttr("clickable", true);
+    node.on("click tap", (event) => {
+      const { evt } = event;
+      if ("button" in evt && (evt.button > 0 || evt.ctrlKey || evt.metaKey || evt.shiftKey)) return;
+      if (!["select", "pan", "text"].includes(activeTool)) return;
+      event.cancelBubble = true;
+      action();
+    });
+    node.on("mouseenter", () => { stage.container().style.cursor = "pointer"; });
+    node.on("mouseleave", () => { stage.container().style.cursor = ""; });
+  }
+
+  function createCheckbox(checked: boolean, fontSize: number, color: string, onToggle: () => void): Konva.Group {
+    const size = fontSize * 0.85;
+    const box = new Konva.Group();
+    box.add(new Konva.Rect({
+      width: size,
+      height: size,
+      cornerRadius: size * 0.18,
+      stroke: color,
+      strokeWidth: Math.max(1.5, fontSize / 12),
+      // An invisible fill still makes the inside clickable.
+      fill: "rgba(0, 0, 0, 0)",
+    }));
+    if (checked) {
+      box.add(new Konva.Line({
+        points: [size * 0.2, size * 0.52, size * 0.42, size * 0.74, size * 0.8, size * 0.28],
+        stroke: color,
+        strokeWidth: Math.max(2, fontSize / 9),
+        lineCap: "round",
+        lineJoin: "round",
+      }));
+    }
+    makeClickable(box, onToggle);
+    return box;
+  }
+
   function renderElement(element: BoardElement): Konva.Node {
     let node: Konva.Shape;
 
@@ -365,12 +405,25 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       const group = new Konva.Group();
       let cursorY = 4;
 
-      parseMarkdown(markdownText).forEach((line) => {
+      parseMarkdown(markdownText).forEach((line, lineIndex) => {
         const isHeading = line.kind === "heading";
         const fontSize = isHeading ? baseFontSize * 1.55 : baseFontSize;
         let cursorX = 8;
+        const done = line.kind === "task" && line.checked === true;
+
+        if (line.kind === "task") {
+          const box = createCheckbox(done, fontSize, textColor, () => {
+            const before = cloneElement(element);
+            element.content = { ...element.content, text: toggleTask(markdownText, lineIndex) };
+            rerenderObjectElement(element, before);
+          });
+          box.position({ x: cursorX, y: cursorY + fontSize * 0.08 });
+          group.add(box);
+          cursorX += fontSize * 1.25;
+        }
 
         line.segments.forEach((segment) => {
+          const target = segment.ref && segment.ref !== element.id && renderedElements.has(segment.ref) ? segment.ref : null;
           const textNode = new Konva.Text({
             x: cursorX,
             y: cursorY,
@@ -380,8 +433,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
               ? textItalic || segment.italic ? "bold italic" : "bold"
               : textItalic || segment.italic ? "italic" : "normal",
             fontFamily: textFont,
-            fill: textColor,
+            fill: target ? (darkTheme ? "#8ab4f8" : "#1a56b0") : textColor,
+            textDecoration: target ? "underline" : done ? "line-through" : "",
+            opacity: done ? 0.6 : 1,
           });
+          if (target) makeClickable(textNode, () => goToElement(target));
           group.add(textNode);
           cursorX += textNode.width();
         });
@@ -538,7 +594,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     getItemNode: (id) => renderedNodes.get(id),
     getPinNode: (id) => pins.getPinNode(id),
     attachmentAt: (screen) => pins.attachmentAt(screen),
-    onChange: (ids) => pins.setSelected(ids),
+    onChange: (ids) => {
+      pins.setSelected(ids);
+      showSelectionBar(ids);
+    },
     onDrag: (done) => {
       refreshLinkedArrows(done);
       pins.refresh();
@@ -552,8 +611,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     void persistElement(element);
   }
 
+  board.elements.forEach((element) => renderedElements.set(element.id, element));
   board.elements.forEach((element) => {
-    renderedElements.set(element.id, element);
     if (!isPinOrString(element)) renderElement(element);
   });
   pins.render();
@@ -696,7 +755,82 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const toolMenuButton = document.querySelector<HTMLButtonElement>("#tool-menu-button");
   const toolMenu = document.querySelector<HTMLDivElement>("#tool-menu");
   const objectContextMenu = document.querySelector<HTMLDivElement>("#object-context-menu");
+  const selectionBar = document.querySelector<HTMLDivElement>("#selection-bar");
   let objectContextApp: App<Element> | null = null;
+  // One app updated in place, so a click on the bar is not lost when the element is drawn again.
+  const barState = shallowRef<{ element: BoardElement; dark: boolean } | null>(null);
+  const barApp = createApp({
+    render: () => barState.value && h(ObjectContextToolbar, {
+      key: barState.value.element.id,
+      element: barState.value.element,
+      dark: barState.value.dark,
+      canReshape: true,
+      canCopyId: true,
+      onProperty: changeProperty,
+      onAction: (action: ObjectAction) => {
+        const element = barState.value && renderedElements.get(barState.value.element.id);
+        if (element) runAction(element, action);
+      },
+    }),
+  });
+  if (selectionBar) barApp.mount(selectionBar);
+
+  /** The properties of the selected element take the place of the tool options. */
+  function showSelectionBar(ids: ReadonlySet<string>): void {
+    if (!selectionBar) return;
+    const element = ids.size === 1 ? renderedElements.get([...ids][0]) : undefined;
+    // A copy, because elements are changed in place and the bar must notice.
+    barState.value = element ? { element: { ...element }, dark: darkTheme } : null;
+    selectionBar.hidden = !element;
+  }
+
+  function changeProperty(property: string, value: string | number): void {
+    const element = barState.value && renderedElements.get(barState.value.element.id);
+    if (!element) return;
+    const before = cloneElement(element);
+    if (property === "shape") Object.assign(element, reshape(element, value as ShapeKind));
+    else element.content = { ...element.content, [property]: value };
+    rerenderObjectElement(element, before);
+  }
+
+  async function copyId(element: BoardElement): Promise<void> {
+    await navigator.clipboard.writeText(`#${element.id}`);
+    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "ID copiado: cole em um texto para criar o link" }));
+  }
+
+  /** Centers the board on an element and selects it. */
+  function goToElement(id: string): void {
+    const node = renderedNodes.get(id) ?? pins.getPinNode(id);
+    if (!node) {
+      window.dispatchEvent(new CustomEvent("app-feedback", { detail: "Essa evidência não está mais no quadro" }));
+      return;
+    }
+    stage.container().style.cursor = "";
+    const box = node.getClientRect({ relativeTo: stage, skipShadow: true });
+    const scale = clampScale(Math.min(1, (stage.width() - 160) / box.width, (stage.height() - 180) / box.height));
+    setView(scale, {
+      x: stage.width() / 2 - (box.x + box.width / 2) * scale,
+      y: stage.height() / 2 - (box.y + box.height / 2) * scale,
+    });
+    select(id);
+  }
+
+  function runAction(element: BoardElement, action: ObjectAction): void {
+    closeObjectContextMenu();
+    if (action === "edit-caption") editCaption(element);
+    else if (action === "edit-text") editText(element);
+    else if (action === "copy-id") void copyId(element);
+    else if (action === "duplicate") {
+      void createElement({
+        type: element.type,
+        x: element.x + 24,
+        y: element.y + 24,
+        width: element.width,
+        height: element.height,
+        content: { ...cloneElement(element).content },
+      });
+    } else void deleteElements([element.id]);
+  }
 
   function closeObjectContextMenu(): void {
     if (!objectContextMenu) return;
@@ -713,59 +847,20 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     refreshLinkedArrows();
   }
 
-  function mountObjectContextToolbar(element: BoardElement): void {
-    if (!objectContextMenu) return;
-    objectContextApp?.unmount();
-    objectContextApp = createApp(ObjectContextToolbar, {
-      element,
-      canReshape: true,
-      dark: darkTheme,
-      onProperty: (property: string, value: string | number) => {
-        const before = cloneElement(element);
-        if (property === "shape") Object.assign(element, reshape(element, value as ShapeKind));
-        else element.content = { ...element.content, [property]: value };
-        rerenderObjectElement(element, before);
-        mountObjectContextToolbar(element);
-      },
-      onAction: (action: ObjectAction) => {
-        if (action === "edit-caption") {
-          closeObjectContextMenu();
-          editCaption(element);
-          return;
-        }
-        if (action === "edit-text") {
-          closeObjectContextMenu();
-          editText(element);
-          return;
-        }
-        if (action === "duplicate") {
-          closeObjectContextMenu();
-          void createElement({
-            type: element.type,
-            x: element.x + 24,
-            y: element.y + 24,
-            width: element.width,
-            height: element.height,
-            content: { ...cloneElement(element).content },
-          });
-          return;
-        }
-        closeObjectContextMenu();
-        void deleteElements([element.id]);
-      },
-    });
-    objectContextApp.mount(objectContextMenu);
-  }
-
   function openObjectContextMenu(element: BoardElement, clientX: number, clientY: number): void {
     if (!objectContextMenu) return;
     select(element.id);
 
     objectContextMenu.hidden = false;
-    mountObjectContextToolbar(element);
+    objectContextApp?.unmount();
+    objectContextApp = createApp(ObjectMenu, {
+      element,
+      onAction: (action: ObjectAction) => runAction(element, action),
+    });
+    objectContextApp.mount(objectContextMenu);
 
-    const menuWidth = objectContextMenu.offsetWidth || 330;
-    const menuHeight = objectContextMenu.offsetHeight || 44;
+    const menuWidth = objectContextMenu.offsetWidth || 180;
+    const menuHeight = objectContextMenu.offsetHeight || 160;
     const parentRect = stageContainer?.parentElement?.getBoundingClientRect();
     const viewportLeft = parentRect?.left ?? 0;
     const viewportTop = parentRect?.top ?? 0;
@@ -1138,7 +1233,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
-    if (activeTool !== "select") return;
+    if (activeTool !== "select" || (event.target as Konva.Node).getAttr("clickable")) return;
     const targetElement = event.target.findAncestor((ancestor: Konva.Node) => Boolean(ancestor.name()), true) ?? event.target;
     const element = renderedElements.get(targetElement.name());
     if (element?.type === "image") {
@@ -1212,6 +1307,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   return () => {
     listeners.abort();
+    barApp.unmount();
     resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);
     stage.destroy();

@@ -1,7 +1,6 @@
 import type Konva from "konva";
 import { createApp } from "vue";
 import TextEditorView from "../views/TextEditorView.vue";
-import { markdownToPlainText } from "../services/markdown";
 
 /** How the text looks on the canvas, so the editor can sit exactly over it. */
 export interface CanvasTextStyle {
@@ -43,7 +42,7 @@ export function openTextEditor(
     textarea.className = "desktop-textarea";
     textarea.setAttribute("aria-label", "Editar texto do elemento");
     textarea.maxLength = 500;
-    textarea.value = markdownToPlainText(initialText);
+    textarea.value = initialText;
     editor.append(textarea);
     container.append(editor);
 
@@ -132,7 +131,7 @@ export function openTextEditor(
   };
 
   const app = createApp(TextEditorView, {
-    initialText: markdownToPlainText(initialText),
+    initialText,
     onCancel: close,
     onSave: (text: string) => {
       close();

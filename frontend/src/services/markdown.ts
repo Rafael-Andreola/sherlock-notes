@@ -3,17 +3,24 @@ export interface MarkdownSegment {
   bold?: boolean;
   italic?: boolean;
   code?: boolean;
+  /** Id of the board element named by a "#id" mention. */
+  ref?: string;
 }
 
 export interface MarkdownLine {
   text: string;
   segments: MarkdownSegment[];
-  kind: "paragraph" | "heading" | "unordered-list" | "ordered-list" | "quote" | "code";
+  kind: "paragraph" | "heading" | "unordered-list" | "ordered-list" | "quote" | "code" | "task";
+  checked?: boolean;
 }
+
+/** A checkbox line: "- [ ] item", "[x] item" or "[] item". */
+const TASK = /^(\s*(?:[-*+]\s+)?)\[([ xX]?)\](?!\()\s*(.*)$/;
 
 function parseInline(text: string): MarkdownSegment[] {
   const segments: MarkdownSegment[] = [];
-  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
+  // Mentions come first: ids may contain "_", which would otherwise start italics.
+  const pattern = /(#[A-Za-z0-9_-]{16,36}(?![A-Za-z0-9_-])|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
   let cursor = 0;
 
   for (const match of text.matchAll(pattern)) {
@@ -21,7 +28,9 @@ function parseInline(text: string): MarkdownSegment[] {
     if (index > cursor) segments.push({ text: text.slice(cursor, index) });
 
     const value = match[0];
-    if (value.startsWith("**") || value.startsWith("__")) {
+    if (value.startsWith("#")) {
+      segments.push({ text: value, ref: value.slice(1) });
+    } else if (value.startsWith("**") || value.startsWith("__")) {
       segments.push({ text: value.slice(2, -2), bold: true });
     } else if (value.startsWith("`")) {
       segments.push({ text: value.slice(1, -1), code: true });
@@ -40,6 +49,12 @@ export function parseMarkdown(markdown: string): MarkdownLine[] {
     const heading = line.match(/^#{1,6}\s+(.*)$/);
     if (heading) return { text: heading[1], segments: parseInline(heading[1]), kind: "heading" as const };
 
+    const task = line.match(TASK);
+    if (task) {
+      const checked = task[2].toLowerCase() === "x";
+      return { text: `${checked ? "☑" : "☐"} ${task[3]}`, segments: parseInline(task[3]), kind: "task" as const, checked };
+    }
+
     const unordered = line.match(/^\s*[-*+]\s+(.*)$/);
     if (unordered) {
       return { text: `• ${unordered[1]}`, segments: [{ text: "• " }, ...parseInline(unordered[1])], kind: "unordered-list" as const };
@@ -56,6 +71,14 @@ export function parseMarkdown(markdown: string): MarkdownLine[] {
     if (/^\s{0,3}```/.test(line)) return { text: "", segments: [{ text: "" }], kind: "code" as const };
     return { text: line, segments: parseInline(line), kind: "paragraph" as const };
   });
+}
+
+/** Checks or unchecks the checkbox of the given line. */
+export function toggleTask(markdown: string, index: number): string {
+  const lines = markdown.replace(/\r/g, "").split("\n");
+  lines[index] = lines[index].replace(TASK, (_line, prefix: string, mark: string, text: string) =>
+    `${prefix}[${mark.toLowerCase() === "x" ? " " : "x"}] ${text}`);
+  return lines.join("\n");
 }
 
 export function markdownToPlainText(markdown: string): string {

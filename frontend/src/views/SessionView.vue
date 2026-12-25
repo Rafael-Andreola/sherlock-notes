@@ -420,7 +420,8 @@ onUnmounted(() => {
         <PinColorBar :tool="boardTool" />
         <TextToolBar :tool="boardTool" :dark="darkMode" />
         <ShapeToolBar :tool="boardTool" :dark="darkMode" />
-        <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
+        <div id="selection-bar" class="object-context-menu selection-bar" role="toolbar" aria-label="Propriedades do objeto" hidden></div>
+        <div id="object-context-menu" class="object-context-menu object-menu" role="menu" hidden></div>
       </div>
     </section>
 
