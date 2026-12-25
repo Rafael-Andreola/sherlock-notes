@@ -592,8 +592,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       sign_x: dx >= 0 ? 1 : -1,
       sign_y: dy >= 0 ? 1 : -1,
     };
-    element.x = dx >= 0 ? start.x : end.x;
-    element.y = dy >= 0 ? start.y : end.y;
+    // The arrow is drawn from (x, y) towards its signs, so (x, y) must be its start.
+    element.x = start.x;
+    element.y = start.y;
     element.width = Math.max(1, Math.abs(dx));
     element.height = Math.max(1, Math.abs(dy));
     if (geometry() !== before) movedArrows.add(element.id);
