@@ -31,5 +31,6 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           # Versions such as v0.1.0-alpha are marked as pre-releases.
-          $extra = if ($tag -match "-") { @("--prerelease") } else { @() }
+          # The outer @() keeps a single option as a list: splatting a string would pass it letter by letter.
+          $extra = @(if ($tag -match "-") { "--prerelease" })
           gh release create $tag (Get-ChildItem dist-electron/*.exe).FullName --title "Sherlock Notes $tag" --notes-file docs/releases/notes.md @extra
