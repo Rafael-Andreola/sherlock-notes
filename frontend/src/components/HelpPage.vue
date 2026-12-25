@@ -73,9 +73,10 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
       </header>
       <div class="help-sections">
         <article>
-          <h3>Atalhos das ferramentas</h3>
+          <h3>Atalhos</h3>
           <ul class="help-shortcuts">
             <li v-for="tool in tools" :key="tool.id"><kbd>{{ tool.key }}</kbd>{{ tool.label }}</li>
+            <li><kbd>Ctrl+F</kbd>Buscar no caso</li>
           </ul>
         </article>
         <article v-for="section in sections" :key="section.title">

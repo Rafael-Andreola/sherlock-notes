@@ -3261,6 +3261,7 @@ body {
   display: inline-block;
   min-width: 22px;
   margin-right: 8px;
+  padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
   text-align: center;
