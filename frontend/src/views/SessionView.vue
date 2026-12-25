@@ -238,7 +238,8 @@ onMounted(async () => {
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
-  await Promise.all([loadPlayers(), loadEvidences()]);
+  // Clues belong to the table (RPG) mode.
+  await Promise.all([loadPlayers(), isSolo ? undefined : loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
   if (unmounted) dispose?.();
   else disposeBoard = dispose;
@@ -283,6 +284,7 @@ onUnmounted(() => {
           @click="activeWorkspaceTab = 'board'"
         >Quadro</button>
         <button
+          v-if="!isSolo"
           type="button"
           role="tab"
           :class="{ active: activeWorkspaceTab === 'evidence' }"
@@ -450,7 +452,7 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section v-show="activeWorkspaceTab === 'evidence'" class="evidence-section" role="tabpanel">
+    <section v-if="!isSolo" v-show="activeWorkspaceTab === 'evidence'" class="evidence-section" role="tabpanel">
       <form v-if="auth.player.role === 'master'" class="evidence-form evidence-form-page" @submit="createEvidence">
         <input v-model="evidenceTitle" maxlength="200" required placeholder="Título da pista" />
         <input v-model="evidenceDescription" type="text" maxlength="5000" placeholder="Descrição da pista" />

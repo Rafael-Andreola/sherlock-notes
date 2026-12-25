@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { X } from "@lucide/vue";
 import { TOOLS } from "../board/shortcuts";
+import { isSolo } from "../services/desktop";
 
 const emit = defineEmits<{ close: [] }>();
 const closeButton = ref<HTMLButtonElement | null>(null);
@@ -38,8 +39,8 @@ const sections = [
     "O alfinete prende no item embaixo dele e acompanha quando o item se move.",
     "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
   ] },
-  { title: "Pistas e casos", items: [
-    "A aba Pistas guarda cada pista com a própria mesa.",
+  { title: isSolo ? "Casos" : "Pistas e casos", items: [
+    ...(isSolo ? [] : ["A aba Pistas guarda cada pista com a própria mesa."]),
     "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro.",
   ] },
 ];

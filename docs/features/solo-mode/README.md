@@ -25,6 +25,7 @@ Abrir o app e entrar em um caso sem criar sessão nem digitar senha.
 - Casos feitos no fluxo antigo aparecem na lista e são abertos com o perfil do mestre original.
 - Sessões encerradas aparecem como casos arquivados e podem ser reabertas.
 - Código de acesso, participantes e ocultar/revelar não aparecem no modo solo.
+- A aba `Pistas` é do modo de mesa (RPG) e fica escondida no modo solo. As pistas já criadas continuam no banco.
 
 ## Dados
 

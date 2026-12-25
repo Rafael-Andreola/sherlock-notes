@@ -15,8 +15,7 @@ const archivedCases = computed(() => cases.value.filter((item) => item.status !=
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" });
 
 function describe(item: CaseSummary): string {
-  const clues = item.clue_count === 1 ? "1 pista" : `${item.clue_count} pistas`;
-  return `${clues} · ${dateFormat.format(new Date(item.last_activity_at))}`;
+  return dateFormat.format(new Date(item.last_activity_at));
 }
 
 async function run(action: () => Promise<void>, fallback: string): Promise<void> {
