@@ -15,7 +15,7 @@ import { FRAME_FONT_SIZE, FRAME_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitl
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
-import { searchElements, type SearchRequest } from "./search";
+import { searchElements, textsPointingTo, type SearchRequest } from "./search";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, defaultColors, createShapeNode, isDarkTheme } from "./nodes";
@@ -992,12 +992,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     refreshMentions();
   }, { signal: listeners.signal });
 
+  /** What a link to the element reads as; null when it is no longer on the board. */
+  function mentionName(id: string): string | null {
+    const target = renderedElements.get(id);
+    return target ? elementLabel(target) : null;
+  }
+
   window.addEventListener("board-search", (event) => {
     const request = (event as CustomEvent<SearchRequest>).detail;
-    request.results = searchElements(renderedElements.values(), request.query, (id) => {
-      const target = renderedElements.get(id);
-      return target ? elementLabel(target) : null;
-    });
+    request.results = searchElements(renderedElements.values(), request.query, mentionName);
   }, { signal: listeners.signal });
 
   /** Centers the board on an element and selects it. */
@@ -1059,7 +1062,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     objectContextApp?.unmount();
     objectContextApp = createApp(ObjectMenu, {
       element,
+      backlinks: textsPointingTo(renderedElements.values(), element.id, mentionName),
       onAction: (action: ObjectAction) => runAction(element, action),
+      onLocate: (id: string) => {
+        closeObjectContextMenu();
+        goToElement(id);
+      },
     });
     objectContextApp.mount(objectContextMenu);
 

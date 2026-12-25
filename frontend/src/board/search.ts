@@ -1,6 +1,6 @@
 import type { BoardElement } from "../models/domain";
 import { frameTitle, isFrame } from "./frames";
-import { markdownToPlainText } from "../services/markdown";
+import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
 /** A board object found by the search, with the matched words apart so they can be marked. */
 export interface SearchResult {
@@ -15,6 +15,12 @@ export interface SearchResult {
 export interface SearchRequest {
   query: string;
   results: SearchResult[];
+}
+
+/** A text that has a link to another object, with what it says on one line. */
+export interface Backlink {
+  id: string;
+  text: string;
 }
 
 /** Characters shown before and after the match. */
@@ -85,4 +91,17 @@ export function searchElements(
       }
       return [];
     });
+}
+
+/** The texts with a "#id" link to the element, in reading order. */
+export function textsPointingTo(
+  elements: Iterable<BoardElement>,
+  targetId: string,
+  labelOf: (id: string) => string | null,
+): Backlink[] {
+  return [...elements]
+    .filter((element) => element.type === "text" && element.id !== targetId
+      && parseMarkdown(String(element.content.text ?? "")).some((line) => line.segments.some(({ ref }) => ref === targetId)))
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((element) => ({ id: element.id, text: oneLine(searchableFields(element, labelOf)[0].text) }));
 }

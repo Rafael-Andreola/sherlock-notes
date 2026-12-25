@@ -3540,3 +3540,31 @@ body {
   background: #f5d565;
   color: #1d2520;
 }
+
+.object-menu-backlinks {
+  display: grid;
+  gap: 2px;
+  width: 220px;
+  max-height: 180px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.object-menu-backlinks p {
+  margin: 0;
+  padding: 2px 10px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.object-context-menu.object-menu .object-menu-backlinks button {
+  flex: none;
+}
+
+.object-menu-backlinks button span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

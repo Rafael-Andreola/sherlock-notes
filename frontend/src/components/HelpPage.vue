@@ -39,6 +39,7 @@ const sections = [
     "# Título, **negrito**, *itálico* e - item de lista.",
     "- [ ] tarefa e - [x] tarefa feita viram caixas que você marca com um clique.",
     "#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id).",
+    "O botão direito em um objeto mostra em Relacionados os textos com link para ele. Clique em um para ir até ele.",
   ] },
   { title: "Imagens", items: [
     "Arraste arquivos de imagem do computador para o quadro, um ou vários de uma vez.",
