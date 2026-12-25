@@ -34,6 +34,10 @@ def initialize_database() -> None:
             """
         )
 
+        session_columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "icon" not in session_columns:
+            connection.execute("ALTER TABLE sessions ADD COLUMN icon TEXT")
+
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS players (

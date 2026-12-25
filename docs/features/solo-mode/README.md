@@ -21,13 +21,14 @@ Abrir o app e entrar em um caso sem criar sessão nem digitar senha.
 
 - O app desktop sempre abre na lista de casos, ordenada pela atividade mais recente.
 - Criar um caso cria também o seu perfil local.
+- Cada caso pode ter um ícone quadrado, escolhido em Configurações; a imagem é recortada no centro. Sem ícone, aparece a primeira letra do nome.
 - Casos feitos no fluxo antigo aparecem na lista e são abertos com o perfil do mestre original.
 - Sessões encerradas aparecem como casos arquivados e podem ser reabertas.
 - Código de acesso, participantes e ocultar/revelar não aparecem no modo solo.
 
 ## Dados
 
-Não há mudança no esquema do banco. Um caso é um registro de `sessions` e o perfil local é o registro de `players` com papel `master`.
+O ícone fica na coluna `icon` de `sessions`, como arquivo em `data/uploads/`. Um caso é um registro de `sessions` e o perfil local é o registro de `players` com papel `master`.
 
 ## Segurança
 

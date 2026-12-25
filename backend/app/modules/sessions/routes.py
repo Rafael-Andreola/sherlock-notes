@@ -95,7 +95,7 @@ def retrieve_session(session_id: str, authorization: str | None = Header(default
     session = get_session(session_id)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sessão não encontrada")
-    return {"id": session["id"], "name": session["name"], "status": session["status"]}
+    return {"id": session["id"], "name": session["name"], "status": session["status"], "icon": session["icon"]}
 
 
 @router.patch("/sessions/{session_id}", response_model=SessionResponse)
@@ -105,10 +105,10 @@ def edit_session(
     authorization: str | None = Header(default=None),
 ) -> dict:
     require_master(authorization, session_id)
-    session = update_session(session_id, payload.name)
+    session = update_session(session_id, payload.name, payload.icon)
     if session is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sessão não encontrada")
-    return {"id": session["id"], "name": session["name"], "status": session["status"]}
+    return {"id": session["id"], "name": session["name"], "status": session["status"], "icon": session["icon"]}
 
 
 @router.post("/sessions/{session_id}/close", response_model=SessionResponse)

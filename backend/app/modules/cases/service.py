@@ -11,7 +11,7 @@ SOLO_TOKEN_LIFETIME = timedelta(days=30)
 
 # updated_at mixes SQLite and ISO 8601 formats, so both sides are normalized before comparing.
 CASE_QUERY = """
-    SELECT s.id, s.name, s.status,
+    SELECT s.id, s.name, s.status, s.icon,
            (SELECT COUNT(*) FROM evidences e WHERE e.session_id = s.id) AS clue_count,
            MAX(
                strftime('%Y-%m-%dT%H:%M:%fZ', s.updated_at),
@@ -49,7 +49,7 @@ def open_case(case_id: str) -> dict | None:
     """Authenticate as the case owner, whether created in solo or in table mode."""
     with database_connection() as connection:
         session = connection.execute(
-            "SELECT id, name, status FROM sessions WHERE id = ? AND status = 'active'", (case_id,)
+            "SELECT id, name, status, icon FROM sessions WHERE id = ? AND status = 'active'", (case_id,)
         ).fetchone()
         profile = connection.execute(
             """

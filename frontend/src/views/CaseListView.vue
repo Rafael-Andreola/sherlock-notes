@@ -89,7 +89,11 @@ onMounted(async () => {
             :disabled="busy"
             @click="openCase(item)"
           >
-            <span>
+            <span class="case-icon" aria-hidden="true">
+              <img v-if="item.icon" :src="item.icon" alt="" />
+              <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
+            </span>
+            <span class="case-text">
               <strong>{{ item.name }}</strong>
               <small>{{ describe(item) }}</small>
             </span>
@@ -109,7 +113,11 @@ onMounted(async () => {
               :disabled="busy"
               @click="restoreCase(item)"
             >
-              <span>
+              <span class="case-icon" aria-hidden="true">
+                <img v-if="item.icon" :src="item.icon" alt="" />
+                <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
+              </span>
+              <span class="case-text">
                 <strong>{{ item.name }}</strong>
                 <small>{{ describe(item) }}</small>
               </span>

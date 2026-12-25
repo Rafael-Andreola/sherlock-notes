@@ -5,6 +5,7 @@ import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
 import { isSolo } from "../services/desktop";
+import { squareIcon } from "../services/icon";
 import { initializeBoard, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
@@ -32,6 +33,8 @@ const evidenceDescription = ref("");
 const activeWorkspaceTab = ref<"board" | "evidence">("board");
 const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
+// The auth object is not reactive, so the icon shown has its own state.
+const caseIcon = ref(props.auth.session.icon ?? null);
 const feedbackMessage = ref("");
 const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
@@ -142,6 +145,38 @@ async function renameSession(event: Event): Promise<void> {
   }
 }
 
+async function saveIcon(icon: string): Promise<void> {
+  const updated = await apiRequest<AuthData["session"]>(`/api/sessions/${props.auth.session.id}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${props.auth.token}` },
+    body: JSON.stringify({ icon }),
+  });
+  caseIcon.value = updated.icon ?? null;
+  props.auth.session.icon = updated.icon;
+}
+
+async function changeIcon(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  // Cleared so that choosing the same file again still counts as a change.
+  input.value = "";
+  if (!file) return;
+  try {
+    await saveIcon(await squareIcon(file));
+    showFeedback("Ícone do caso atualizado");
+  } catch (caught) {
+    window.alert(caught instanceof Error ? caught.message : "Falha ao salvar o ícone");
+  }
+}
+
+async function removeIcon(): Promise<void> {
+  try {
+    await saveIcon("");
+  } catch (caught) {
+    window.alert(caught instanceof Error ? caught.message : "Falha ao remover o ícone");
+  }
+}
+
 async function removePlayer(playerId: string): Promise<void> {
   if (!window.confirm("Remover este participante do caso?")) return;
 
@@ -204,7 +239,10 @@ onUnmounted(() => {
 <template>
   <main class="dashboard">
     <header class="topbar">
-      <div class="app-mark" aria-hidden="true"><span>S</span></div>
+      <div class="app-mark" aria-hidden="true">
+        <img v-if="caseIcon" :src="caseIcon" alt="" />
+        <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
+      </div>
       <div class="topbar-title">
         <button
           type="button"
@@ -266,6 +304,19 @@ onUnmounted(() => {
             <button type="submit" class="primary-button">Salvar</button>
           </div>
         </form>
+
+        <div v-if="auth.player.role === 'master'" class="icon-setting">
+          <div class="case-icon" aria-hidden="true">
+            <img v-if="caseIcon" :src="caseIcon" alt="" />
+            <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
+          </div>
+          <strong>Ícone do caso</strong>
+          <label class="secondary-button icon-choose">
+            Escolher imagem
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" @change="changeIcon" />
+          </label>
+          <button v-if="caseIcon" type="button" class="quiet-button" @click="removeIcon">Remover</button>
+        </div>
 
         <div v-if="!isSolo" class="participant-heading">
           <p class="eyebrow">Participantes</p>

@@ -17,5 +17,6 @@ class CaseResponse(BaseModel):
     id: str
     name: str
     status: str
+    icon: str | None
     clue_count: int
     last_activity_at: str

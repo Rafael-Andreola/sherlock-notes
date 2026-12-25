@@ -126,3 +126,23 @@ def test_solo_routes_are_closed_outside_the_desktop_app(database, monkeypatch, m
     monkeypatch.setattr(settings, "desktop_token", None)
     assert local.request(method, path, json=body, headers=DESKTOP).status_code == 404
     assert local.request(method, path, json=body, headers={"X-Desktop-Token": ""}).status_code == 404
+
+
+def test_case_icon_is_stored_as_a_file_and_can_be_removed(client: TestClient) -> None:
+    auth = client.post("/api/cases", json={"name": "Caso"}).json()
+    case_id = auth["session"]["id"]
+    url = f"/api/sessions/{case_id}"
+
+    saved = client.patch(url, headers=bearer(auth), json={"icon": "data:image/png;base64,iVBORw0KGgo="})
+    assert saved.status_code == 200
+    icon = saved.json()["icon"]
+    assert icon.startswith("/api/media/")
+    assert client.get(icon).status_code == 200
+    assert client.get("/api/cases").json()[0]["icon"] == icon
+    assert client.post(f"/api/cases/{case_id}/open").json()["session"]["icon"] == icon
+
+    renamed = client.patch(url, headers=bearer(auth), json={"name": "Outro"})
+    assert renamed.json()["icon"] == icon
+
+    assert client.patch(url, headers=bearer(auth), json={"icon": "http://exemplo/a.png"}).status_code == 422
+    assert client.patch(url, headers=bearer(auth), json={"icon": ""}).json()["icon"] is None

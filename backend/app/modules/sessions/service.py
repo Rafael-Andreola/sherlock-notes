@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from app.core.database import database_connection
+from app.core.media import store_inline_image
 from app.modules.sessions.security import hash_secret, hash_token, verify_secret
 
 
@@ -171,13 +172,13 @@ def join_session(access_code: str, display_name: str, password: str) -> tuple[di
 def get_session(session_id: str) -> dict | None:
     with database_connection() as connection:
         row = connection.execute(
-            "SELECT id, name, status, created_at, updated_at FROM sessions WHERE id = ?",
+            "SELECT id, name, status, icon, created_at, updated_at FROM sessions WHERE id = ?",
             (session_id,),
         ).fetchone()
         return dict(row) if row else None
 
 
-def update_session(session_id: str, name: str | None) -> dict | None:
+def update_session(session_id: str, name: str | None, icon: str | None = None) -> dict | None:
     with database_connection() as connection:
         row = connection.execute("SELECT id FROM sessions WHERE id = ?", (session_id,)).fetchone()
         if row is None:
@@ -187,9 +188,15 @@ def update_session(session_id: str, name: str | None) -> dict | None:
                 "UPDATE sessions SET name = ?, updated_at = ? WHERE id = ?",
                 (name.strip(), now_iso(), session_id),
             )
+        if icon is not None:
+            stored = store_inline_image({"src": icon})["src"] if icon else None
+            connection.execute(
+                "UPDATE sessions SET icon = ?, updated_at = ? WHERE id = ?",
+                (stored, now_iso(), session_id),
+            )
         connection.commit()
         updated = connection.execute(
-            "SELECT id, name, status, created_at, updated_at FROM sessions WHERE id = ?",
+            "SELECT id, name, status, icon, created_at, updated_at FROM sessions WHERE id = ?",
             (session_id,),
         ).fetchone()
         return dict(updated)

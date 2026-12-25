@@ -3,6 +3,7 @@ export interface Session {
   name: string;
   status: string;
   access_code?: string;
+  icon?: string | null;
 }
 
 export interface Player {
@@ -23,6 +24,7 @@ export interface CaseSummary {
   id: string;
   name: string;
   status: string;
+  icon: string | null;
   clue_count: number;
   last_activity_at: string;
 }
