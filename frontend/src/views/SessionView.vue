@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { CircleHelp, Download, Frame, Hand, Inbox, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Search, Shapes, Spline, Type } from "@lucide/vue";
+import { CircleHelp, Download, Inbox, Maximize, Minus, Plus, Search } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -18,20 +18,10 @@ import { inboxBridge } from "../services/inbox";
 import CaseImagesView from "../components/CaseImagesView.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
+import { BOARD_TOOLS, TOOL_ICONS } from "../board/tool-icons";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
-
-const railTools = [
-  { id: "select", icon: MousePointer2 },
-  { id: "text", icon: Type },
-  { id: "shape", icon: Shapes },
-  { id: "frame", icon: Frame },
-  { id: "pin", icon: Pin },
-  { id: "string", icon: Spline },
-  { id: "drawing", icon: Pencil },
-  { id: "pan", icon: Hand },
-];
 
 const players = ref<Player[]>([]);
 const evidences = ref<Evidence[]>([]);
@@ -517,15 +507,15 @@ onUnmounted(() => {
         <CaptureInbox v-if="inboxOpen" @close="inboxOpen = false" />
         <div class="tool-rail" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical" @click="trackBoardTool">
           <button
-            v-for="tool in railTools"
-            :key="tool.id"
+            v-for="tool in BOARD_TOOLS"
+            :key="tool"
             type="button"
-            :class="{ 'is-active': tool.id === 'select' }"
-            :data-tool="tool.id"
-            :title="tool.id === 'shape' ? 'Forma (C / O)' : toolHint(tool.id)"
-            :aria-label="TOOLS[tool.id].label"
-            :aria-keyshortcuts="TOOLS[tool.id].key"
-          ><component :is="tool.icon" :size="18" /><kbd aria-hidden="true">{{ TOOLS[tool.id].key }}</kbd></button>
+            :class="{ 'is-active': tool === 'select' }"
+            :data-tool="tool"
+            :title="tool === 'shape' ? 'Forma (C / O)' : toolHint(tool)"
+            :aria-label="TOOLS[tool].label"
+            :aria-keyshortcuts="TOOLS[tool].key"
+          ><component :is="TOOL_ICONS[tool]" :size="18" /><kbd aria-hidden="true">{{ TOOLS[tool].key }}</kbd></button>
         </div>
         <div class="zoom-bar" role="group" aria-label="Zoom">
           <button type="button" id="zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><Minus :size="16" /></button>
@@ -555,14 +545,15 @@ onUnmounted(() => {
           aria-controls="tool-menu"
         ><span aria-hidden="true">+</span></button>
         <div id="tool-menu" class="tool-menu" role="menu" hidden @click="trackBoardTool">
-          <button type="button" role="menuitem" :title="toolHint('select')" :aria-keyshortcuts="TOOLS.select.key" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span><kbd aria-hidden="true">{{ TOOLS.select.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('text')" :aria-keyshortcuts="TOOLS.text.key" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span><kbd aria-hidden="true">{{ TOOLS.text.key }}</kbd></button>
-          <button type="button" role="menuitem" title="Forma (C / O)" aria-keyshortcuts="C O" data-tool="shape"><span class="tool-symbol">▭</span><span>Forma</span><kbd aria-hidden="true">{{ TOOLS.shape.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('frame')" :aria-keyshortcuts="TOOLS.frame.key" data-tool="frame"><span class="tool-symbol">▣</span><span>Moldura</span><kbd aria-hidden="true">{{ TOOLS.frame.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('pin')" :aria-keyshortcuts="TOOLS.pin.key" data-tool="pin"><span class="tool-symbol">●</span><span>Alfinete</span><kbd aria-hidden="true">{{ TOOLS.pin.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('string')" :aria-keyshortcuts="TOOLS.string.key" data-tool="string"><span class="tool-symbol">╱</span><span>Linha</span><kbd aria-hidden="true">{{ TOOLS.string.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('drawing')" :aria-keyshortcuts="TOOLS.drawing.key" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span><kbd aria-hidden="true">{{ TOOLS.drawing.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('pan')" :aria-keyshortcuts="TOOLS.pan.key" data-tool="pan"><span class="tool-symbol">✥</span><span>Mover quadro</span><kbd aria-hidden="true">{{ TOOLS.pan.key }}</kbd></button>
+          <button
+            v-for="tool in BOARD_TOOLS"
+            :key="tool"
+            type="button"
+            role="menuitem"
+            :data-tool="tool"
+            :title="tool === 'shape' ? 'Forma (C / O)' : toolHint(tool)"
+            :aria-keyshortcuts="tool === 'shape' ? 'C O' : TOOLS[tool].key"
+          ><span class="tool-symbol"><component :is="TOOL_ICONS[tool]" :size="18" aria-hidden="true" /></span><span>{{ TOOLS[tool].label }}</span><kbd aria-hidden="true">{{ TOOLS[tool].key }}</kbd></button>
         </div>
         <PinColorBar :tool="boardTool" />
         <TextToolBar :tool="boardTool" :dark="darkMode" />
