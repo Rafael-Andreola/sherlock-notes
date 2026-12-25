@@ -129,7 +129,7 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
   function attachmentAt(screen: Konva.Vector2d): { target_id: string | null; u: number; v: number } {
     let node: Konva.Node | null = itemLayer.getIntersection(screen);
     while (node && node !== itemLayer && host.getItemNode(node.name()) !== node) node = node.getParent();
-    if (!node || node === itemLayer || node instanceof Konva.Arrow) return { target_id: null, u: 0, v: 0 };
+    if (!node || node === itemLayer || node instanceof Konva.Arrow || node.getAttr("frame")) return { target_id: null, u: 0, v: 0 };
     const local = node.getAbsoluteTransform().copy().invert().point(screen);
     const basis = pinBasis(node);
     return { target_id: node.name(), u: local.x / basis.width, v: local.y / basis.height };

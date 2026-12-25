@@ -1,4 +1,5 @@
 import type { BoardElement } from "../models/domain";
+import { frameTitle, isFrame } from "./frames";
 import { markdownToPlainText } from "../services/markdown";
 
 /** A board object found by the search, with the matched words apart so they can be marked. */
@@ -35,9 +36,10 @@ function fold(text: string): { folded: string; positions: number[] } {
 
 const oneLine = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
-/** The words an element shows: a text, or the label and caption of an image. */
+/** The words an element shows: a text, the title of a frame, or the label and caption of an image. */
 function searchableFields(element: BoardElement, labelOf: (id: string) => string | null): { kind: string; text: string }[] {
   const { content } = element;
+  if (isFrame(element)) return [{ kind: "Moldura", text: frameTitle(element) }];
   if (element.type === "text") {
     // A bare mention is read on the board as the name of what it points to.
     const shown = markdownToPlainText(String(content.text ?? ""))

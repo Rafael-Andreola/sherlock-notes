@@ -59,7 +59,7 @@ export interface BoardElement {
   updated_at: string;
 }
 
-export type ObjectAction = "edit-text" | "edit-caption" | "copy-id" | "duplicate" | "delete";
+export type ObjectAction = "edit-text" | "edit-caption" | "edit-title" | "copy-id" | "duplicate" | "delete";
 
 export interface EvidenceElement {
   id: string;

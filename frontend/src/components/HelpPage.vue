@@ -7,7 +7,7 @@ import { isSolo } from "../services/desktop";
 const emit = defineEmits<{ close: [] }>();
 const closeButton = ref<HTMLButtonElement | null>(null);
 
-const tools = ["select", "text", "shape", "pin", "string", "drawing", "pan"].map((id) => ({ id, ...TOOLS[id] }));
+const tools = ["select", "text", "shape", "frame", "pin", "string", "drawing", "pan"].map((id) => ({ id, ...TOOLS[id] }));
 
 const sections = [
   { title: "Quadro", items: [
@@ -40,6 +40,12 @@ const sections = [
     "Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho.",
     "A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro.",
     "Na aba Imagens, o rótulo de uma imagem é o nome que os links para ela mostram.",
+  ] },
+  { title: "Molduras", items: [
+    "Com a ferramenta Moldura (F), arraste uma área vazia para desenhar, ou dê dois cliques.",
+    "Arraste a moldura pela borda ou pelo nome: o que está dentro dela vai junto.",
+    "Dois cliques no nome ou na borda renomeiam. A busca também encontra esse nome.",
+    "Excluir a moldura mantém o que está dentro.",
   ] },
   { title: "Alfinetes e linhas", items: [
     "O alfinete prende no item embaixo dele e acompanha quando o item se move.",

@@ -10,13 +10,14 @@ import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { attachAutoPan } from "./auto-pan";
 import { acceptImageDrop, type PlacedImage } from "./file-drop";
+import { FRAME_FONT_SIZE, FRAME_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
 import { searchElements, type SearchRequest } from "./search";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
-import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
+import { adoptStoredImage, attachLongPress, boardFont, defaultColors, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown, toggleTask, type MarkdownSegment } from "../services/markdown";
 import { textMeasurer, wrapSegments } from "./text-layout";
 import { alertDialog } from "../services/dialog";
@@ -76,6 +77,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   let activeTool = "select";
   let drawingLine: Konva.Line | null = null;
+  let frameDraft: { start: Konva.Vector2d; rect: Konva.Rect } | null = null;
   let panStart: { screenX: number; screenY: number; stageX: number; stageY: number } | null = null;
   const headers = { Authorization: `Bearer ${auth.token}` };
   const renderedElements = new Map<string, BoardElement>();
@@ -174,6 +176,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       const zIndex = existing.zIndex();
       existing.destroy();
       renderElement(element).zIndex(zIndex);
+      orderFrames(layer);
     }
     pins.render();
     selection.refresh();
@@ -519,6 +522,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         stroke: String(element.content.color ?? (darkTheme ? "#a8c1b2" : "#3f6654")),
         strokeWidth: Number(element.content.strokeWidth ?? 3),
       });
+    } else if (isFrame(element)) {
+      const group = new Konva.Group();
+      layoutFrame(group, element, boardFontFamily, darkTheme);
+      node = group as unknown as Konva.Shape;
     } else {
       node = createShapeNode(element, darkTheme);
     }
@@ -582,6 +589,13 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         element.content = { ...element.content, fixedWidth: true };
         fillTextGroup(node as unknown as Konva.Group, element);
       }
+      // A frame is drawn again at the new size, so its title keeps its size.
+      if (isFrame(element) && (node.scaleX() !== 1 || node.scaleY() !== 1)) {
+        element.width = Math.max(MIN_FRAME_SIDE, element.width * node.scaleX());
+        element.height = Math.max(MIN_FRAME_SIDE, element.height * node.scaleY());
+        node.scale({ x: 1, y: 1 });
+        layoutFrame(node as unknown as Konva.Group, element, boardFontFamily, darkTheme);
+      }
       pins.refresh();
     });
 
@@ -626,10 +640,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       pins.refresh();
       void persistElement(element);
       transformBefore = null;
+      orderFrames(layer);
       layer.draw();
     });
 
     layer.add(node);
+    if (isFrame(element)) orderFrames(layer);
     return node;
   }
 
@@ -668,6 +684,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       // A lone text only changes width: its height follows the content.
       const only = ids.size === 1 ? renderedElements.get([...ids][0]) : undefined;
       transformer.enabledAnchors(only?.type === "text" ? ["middle-left", "middle-right"] : CORNER_ANCHORS);
+      // What a frame holds is found by its straight sides, so frames do not rotate.
+      transformer.rotateEnabled(![...ids].some((id) => {
+        const element = renderedElements.get(id);
+        return element !== undefined && isFrame(element);
+      }));
       showSelectionBar(ids);
     },
     onDrag: (done) => {
@@ -675,6 +696,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       pins.refresh();
     },
     onMove: changeElement,
+    carried: (ids) => carriedByFrames(renderedElements.values(), ids, (element) =>
+      renderedNodes.get(element.id)?.getClientRect({ relativeTo: stage, skipShadow: true }) ?? null),
+    onlyWhole: isFrame,
   });
 
   function changeElement(element: BoardElement, change: Partial<BoardElement>): void {
@@ -702,6 +726,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       node.destroy();
       renderElement(element).zIndex(zIndex);
     });
+    orderFrames(layer);
     refreshLinkedArrows();
     pins.refresh();
     selection.refresh();
@@ -896,7 +921,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   /** A short name for an element: its caption or first line, otherwise what kind of thing it is. */
   function elementLabel(element: BoardElement): string {
     const { label, caption, text, shape } = element.content;
-    const own = element.type === "image" ? String(label || caption || "")
+    const own = isFrame(element) ? frameTitle(element)
+      : element.type === "image" ? String(label || caption || "")
       // Mentions inside are dropped, so two texts naming each other cannot nest.
       : element.type === "text" ? markdownToPlainText(String(text ?? "").replace(/#[A-Za-z0-9_-]{16,36}/g, "")).split("\n")[0]
       : "";
@@ -906,6 +932,37 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (shape === "string") return "linha";
     const kinds: Record<string, string> = { image: "imagem", text: "texto", shape: "forma", drawing: "desenho" };
     return kinds[element.type] ?? "item";
+  }
+
+  function editFrameTitle(element: BoardElement): void {
+    const tag = (renderedNodes.get(element.id) as Konva.Group | undefined)?.findOne<Konva.Group>(".frame-tag");
+    const title = tag?.findOne<Konva.Text>(".frame-title");
+    if (!tag || !title) return;
+    openTextEditor(frameTitle(element), title.getAbsolutePosition(), (text) => {
+      const name = text.replace(/\s+/g, " ").trim().slice(0, 60);
+      // The element may have been deleted or drawn again while typing.
+      const current = renderedElements.get(element.id);
+      if (!current || !name || name === frameTitle(current)) return;
+      const before = cloneElement(current);
+      current.content = { ...current.content, title: name };
+      rerenderObjectElement(current, before);
+    }, null, {
+      transform: title.getAbsoluteTransform().getMatrix(),
+      offset: { x: 0, y: 0 },
+      fontSize: FRAME_FONT_SIZE,
+      lineHeight: 1,
+      fontFamily: boardFontFamily,
+      color: defaultColors(darkTheme).ink,
+      bold: true,
+      node: tag,
+    });
+    // Typing replaces the whole name.
+    stage.container().parentElement?.querySelector<HTMLTextAreaElement>(".inline-text-editor textarea")?.select();
+  }
+
+  async function createFrame(x: number, y: number, width: number, height: number): Promise<void> {
+    const frame = await createElement({ type: "shape", x, y, width, height, content: { shape: "frame", title: "Moldura" } });
+    if (frame) editFrameTitle(frame);
   }
 
   async function copyId(element: BoardElement): Promise<void> {
@@ -962,6 +1019,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     closeObjectContextMenu();
     if (action === "edit-caption") editCaption(element);
     else if (action === "edit-text") editText(element);
+    else if (action === "edit-title") editFrameTitle(element);
     else if (action === "copy-id") void copyId(element);
     else if (action === "duplicate") {
       void createElement({
@@ -1031,7 +1089,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (!toolMenu) return;
 
     const menuWidth = 232;
-    const menuHeight = 8 * 44 + 12;
+    const menuHeight = 9 * 44 + 12;
     const left = Math.max(8, Math.min(event.clientX, window.innerWidth - menuWidth - 8));
     const top = Math.max(8, Math.min(event.clientY - menuHeight / 2, window.innerHeight - menuHeight - 8));
 
@@ -1217,6 +1275,22 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
+    if (activeTool === "frame") {
+      const start = getCanvasPosition();
+      if (!start || ("button" in event.evt && event.evt.button > 0)) return;
+      const rect = new Konva.Rect({
+        ...start,
+        stroke: defaultColors(darkTheme).accent,
+        strokeWidth: 1.5,
+        strokeScaleEnabled: false,
+        dash: [6, 4],
+        listening: false,
+      });
+      layer.add(rect);
+      frameDraft = { start, rect };
+      return;
+    }
+
     const screenPosition = stage.getPointerPosition();
     if (!screenPosition) return;
     panStart = { screenX: screenPosition.x, screenY: screenPosition.y, stageX: stage.x(), stageY: stage.y() };
@@ -1231,6 +1305,19 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       layer.batchDraw();
       return;
     }
+    if (frameDraft) {
+      const position = getCanvasPosition();
+      if (!position) return;
+      const { start, rect } = frameDraft;
+      rect.setAttrs({
+        x: Math.min(start.x, position.x),
+        y: Math.min(start.y, position.y),
+        width: Math.abs(position.x - start.x),
+        height: Math.abs(position.y - start.y),
+      });
+      layer.batchDraw();
+      return;
+    }
     if (!panStart) return;
     const position = stage.getPointerPosition();
     if (!position) return;
@@ -1241,6 +1328,16 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   stage.on("mouseup touchend", () => {
     panStart = null;
     stageContainer.classList.remove("is-panning");
+
+    if (frameDraft) {
+      const { rect } = frameDraft;
+      const area = { x: rect.x(), y: rect.y(), width: rect.width(), height: rect.height() };
+      rect.destroy();
+      frameDraft = null;
+      layer.batchDraw();
+      if (area.width >= MIN_FRAME_SIDE && area.height >= MIN_FRAME_SIDE) void createFrame(area.x, area.y, area.width, area.height);
+      return;
+    }
 
     if (!drawingLine) return;
 
@@ -1425,6 +1522,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         return;
       }
 
+      if (activeTool === "frame") {
+        const { width, height } = FRAME_SIZE;
+        void createFrame(position.x - width / 2, position.y - height / 2, width, height);
+        return;
+      }
+
       if (activeTool === "shape") {
         void createElement({
           type: "shape",
@@ -1439,13 +1542,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
 
     if (activeTool !== "select" || (event.target as Konva.Node).getAttr("clickable")) return;
-    const targetElement = event.target.findAncestor((ancestor: Konva.Node) => Boolean(ancestor.name()), true) ?? event.target;
+    // Parts of an element may have names of their own, so the element is the ancestor named by an id.
+    const targetElement = event.target.findAncestor((ancestor: Konva.Node) => renderedElements.has(ancestor.name()), true) ?? event.target;
     const element = renderedElements.get(targetElement.name());
     if (element?.type === "image") {
       editCaption(element);
       return;
     }
     if (element?.type === "text") editText(element);
+    else if (element && isFrame(element)) editFrameTitle(element);
   });
 
   /** All the images of one drop are undone together. */

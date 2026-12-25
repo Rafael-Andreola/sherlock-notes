@@ -18,6 +18,10 @@ export interface SelectionHost<T extends PinnableElement & PhotoElement> {
   onChange: (ids: ReadonlySet<string>) => void;
   /** Called on every step of a group drag, and once more with `done` after the moves were reported. */
   onDrag: (done: boolean) => void;
+  /** Items that move along with these, such as what a frame holds. */
+  carried?: (ids: ReadonlySet<string>) => string[];
+  /** Items the area selection only takes when they are fully inside it. */
+  onlyWhole?: (element: T) => boolean;
   /** Called once per moved element, all in the same tick. The element still has its old values. */
   onMove: (element: T, change: MoveChange) => void;
 }
@@ -48,7 +52,7 @@ export function createSelection<T extends PinnableElement & PhotoElement>(host: 
   const { stage, itemLayer, transformer } = host;
   let selected = new Set<string>();
   let marquee: { start: Konva.Vector2d; pressedId: string | null; rect: Konva.Rect } | null = null;
-  let drag: { leader: Konva.Node; origin: Konva.Vector2d; members: DragMember<T>[] } | null = null;
+  let drag: { leader: Konva.Node; origin: Konva.Vector2d; ids: ReadonlySet<string>; members: DragMember<T>[] } | null = null;
 
   const nodeOf = (id: string): Konva.Node | undefined => host.getItemNode(id) ?? host.getPinNode(id);
 
@@ -114,7 +118,11 @@ export function createSelection<T extends PinnableElement & PhotoElement>(host: 
     }
     set([...host.getElements()].filter((element) => {
       const node = isString(element) ? undefined : nodeOf(element.id);
-      return node && Konva.Util.haveIntersection(area, node.getClientRect({ relativeTo: stage, skipShadow: true }));
+      if (!node) return false;
+      const box = node.getClientRect({ relativeTo: stage, skipShadow: true });
+      if (!host.onlyWhole?.(element)) return Konva.Util.haveIntersection(area, box);
+      return box.x >= area.x && box.y >= area.y
+        && box.x + box.width <= area.x + area.width && box.y + box.height <= area.y + area.height;
     }).map(({ id }) => id));
   }
 
@@ -144,33 +152,34 @@ export function createSelection<T extends PinnableElement & PhotoElement>(host: 
   });
 
   function beginDrag(id: string): boolean {
-    if (!selected.has(id)) return false;
-    if (drag) return true; // The transformer drags the other selected items along.
+    if (drag) return drag.ids.has(id); // The transformer drags the other selected items along.
+    const moving = new Set(selected.has(id) ? selected : [id]);
+    host.carried?.(moving).forEach((other) => moving.add(other));
     const leader = nodeOf(id);
-    if (selected.size < 2 || !leader) return false;
+    if (moving.size < 2 || !leader) return false;
     const members: DragMember<T>[] = [];
     for (const element of host.getElements()) {
-      const node = selected.has(element.id) ? nodeOf(element.id) : undefined;
+      const node = moving.has(element.id) ? nodeOf(element.id) : undefined;
       if (!node) continue;
       const targetId = isPin(element) ? String(element.content.target_id ?? "") : "";
       const attached = Boolean(targetId && host.getItemNode(targetId));
-      if (attached && selected.has(targetId)) continue; // Follows its item.
+      if (attached && moving.has(targetId)) continue; // Follows its item.
       members.push({ element, node, before: { x: node.x(), y: node.y(), content: element.content }, detached: attached });
       if (attached) element.content = { ...element.content, target_id: null };
     }
-    drag = { leader, origin: leader.position(), members };
+    drag = { leader, origin: leader.position(), ids: moving, members };
     return true;
   }
 
   function applyDrag(final: boolean): void {
     if (!drag) return;
     const { leader, origin, members } = drag;
-    const leaderIsItem = host.getItemNode(leader.name()) === leader;
+    const transformed: Konva.Node[] = transformer.nodes();
     members.forEach(({ element, node, before }) => {
       element.x = before.x + leader.x() - origin.x;
       element.y = before.y + leader.y() - origin.y;
       // On the first step the transformer moves the other items itself, right after this.
-      const leftToTransformer = !final && leaderIsItem && !node.isDragging() && host.getItemNode(element.id) === node;
+      const leftToTransformer = !final && transformed.includes(leader) && !node.isDragging() && transformed.includes(node);
       if (node !== leader && !leftToTransformer) node.position({ x: element.x, y: element.y });
     });
   }

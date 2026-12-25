@@ -9,6 +9,8 @@ export const TOOLS: Record<string, { key: string; label: string }> = {
   circle: { key: "O", label: "Círculo" },
   // The case board has a single shape tool; C and O pick its kind there.
   shape: { key: "C", label: "Forma" },
+  // Only on the case board.
+  frame: { key: "F", label: "Moldura" },
   pin: { key: "A", label: "Alfinete" },
   string: { key: "L", label: "Linha" },
   drawing: { key: "D", label: "Desenho livre" },

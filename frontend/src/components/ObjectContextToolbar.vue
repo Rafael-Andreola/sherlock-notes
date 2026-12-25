@@ -4,6 +4,7 @@ import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions,
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
+import { isFrame } from "../board/frames";
 import { FONT_OPTIONS } from "../board/text-prefs";
 
 const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
@@ -87,6 +88,11 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       :aria-label="option.label"
       @click="emit('property', 'color', option.value)"
     ></button>
+  </template>
+
+  <template v-else-if="isFrame(element)">
+    <input type="color" :value="color" title="Cor da moldura" aria-label="Cor da moldura" @change="emit('property', 'color', ($event.target as HTMLInputElement).value)" />
+    <button type="button" title="Renomear" aria-label="Renomear" @click="emit('action', 'edit-title')"><Pencil :size="15" /></button>
   </template>
 
   <template v-else-if="element.type === 'text'">

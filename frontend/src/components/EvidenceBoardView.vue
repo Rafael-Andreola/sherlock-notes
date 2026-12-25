@@ -519,7 +519,7 @@ const handleGlobalKeydown = (event: KeyboardEvent): void => {
     void undoLastAction();
   }
   const tool = props.active && isMaster.value && selectedEvidence.value ? toolForKey(event) : null;
-  if (tool) {
+  if (tool && tool !== "frame") {
     event.preventDefault();
     selectTool(tool);
     if (tool !== "image") announceTool(tool);
