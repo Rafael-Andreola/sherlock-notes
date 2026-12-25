@@ -2891,7 +2891,7 @@ body {
   box-shadow: 0 4px 12px rgba(31, 40, 33, 0.2);
 }
 
-.images-grid .image-label {
+.images-grid .image-field {
   width: 100%;
   min-height: 32px;
   margin-top: 4px;
@@ -2988,6 +2988,42 @@ body {
   border-radius: 4px;
   text-align: center;
   font: 600 0.75rem var(--ui-font);
+}
+
+.images-grid .image-folder {
+  place-content: center;
+  justify-items: center;
+  min-height: 190px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.images-hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.folder-heading {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.folder-heading button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.folder-heading input {
+  max-width: 320px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 1rem var(--ui-font);
 }
 
 .image-viewer {

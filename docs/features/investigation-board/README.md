@@ -63,6 +63,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Linhas como `- [ ] item` e `- [x] item` aparecem no texto como caixas de seleção, que podem ser marcadas com um clique. O editor mostra o Markdown como foi digitado.
 - Na aba `Imagens`, o ícone de mira leva até a imagem no quadro. Imagens que só estão em pistas não têm o ícone.
 - `#id` de um objeto do quadro, colado em um texto, vira um link que centraliza e seleciona o objeto e mostra o nome dele. `[rótulo](#id)` mostra o rótulo escrito.
+- Na aba `Imagens`, as imagens do quadro podem ser agrupadas em pastas, pelo campo `Pasta` ou arrastando sobre uma pasta. Renomear a pasta move todas; apagar o nome a desfaz. Uma pasta existe enquanto tiver imagens.
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.

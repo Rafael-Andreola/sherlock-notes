@@ -826,11 +826,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     layer.draw();
   }
 
-  window.addEventListener("board-set-label", (event) => {
-    const { src, label } = (event as CustomEvent<{ src: string; label: string }>).detail;
+  window.addEventListener("board-set-image", (event) => {
+    const { src, change } = (event as CustomEvent<{ src: string; change: { label?: string; folder?: string } }>).detail;
     renderedElements.forEach((element) => {
       if (element.type === "image" && element.content.src === src) {
-        changeElement(element, { content: { ...element.content, label } });
+        changeElement(element, { content: { ...element.content, ...change } });
       }
     });
     refreshMentions();

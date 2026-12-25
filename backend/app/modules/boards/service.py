@@ -220,8 +220,9 @@ def list_case_images(session_id: str, role: str = "master") -> list[dict]:
         src = content.get("src")
         if not isinstance(src, str) or not src:
             continue
-        image = images.setdefault(src, {"src": src, "name": "", "places": [], "element_id": None, "label": ""})
+        image = images.setdefault(src, {"src": src, "name": "", "places": [], "element_id": None, "label": "", "folder": ""})
         image["label"] = image["label"] or str(content.get("label") or "")
+        image["folder"] = image["folder"] or str(content.get("folder") or "")
         image["name"] = image["name"] or str(content.get("caption") or content.get("name") or "")
         image["element_id"] = image["element_id"] or row["element_id"]
         place = row["clue_title"] or "Quadro"

@@ -58,9 +58,10 @@ async function showOnBoard(elementId: string): Promise<void> {
   }));
 }
 
-function setImageLabel(src: string, label: string): void {
-  window.dispatchEvent(new CustomEvent("board-set-label", { detail: { src, label } }));
-  showFeedback("Rótulo salvo");
+/** The board owns its elements, so it saves what the images tab changes. */
+function changeImage(src: string, change: { label?: string; folder?: string }): void {
+  window.dispatchEvent(new CustomEvent("board-set-image", { detail: { src, change } }));
+  showFeedback(change.folder === undefined ? "Rótulo salvo" : change.folder ? `Imagem movida para ${change.folder}` : "Imagem tirada da pasta");
 }
 
 async function loadEvidences(): Promise<void> {
@@ -399,7 +400,7 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" @locate="showOnBoard" @label="setImageLabel" />
+    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" @locate="showOnBoard" @change="changeImage" />
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-canvas-wrap">
