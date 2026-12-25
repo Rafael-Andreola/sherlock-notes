@@ -20,6 +20,8 @@ import { alertDialog } from "../services/dialog";
 import ObjectMenu from "../components/ObjectMenu.vue";
 
 const MIN_TEXT_WIDTH = 80;
+/** Until resized by hand, a text box is as wide as its content, up to this. */
+const AUTO_TEXT_WIDTH = 320;
 const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
@@ -355,7 +357,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       offset: { x: 8, y: 4 },
       fontSize,
       lineHeight: 1.35,
-      width: Math.max(MIN_TEXT_WIDTH, element.width) - 16,
+      width: textWrapWidth(element) - 16,
       fontFamily: String(element.content.fontFamily || boardFontFamily),
       color: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
       bold: element.content.bold === true,
@@ -403,7 +405,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     return box;
   }
 
-  /** Draws the Markdown of a text element inside its width; the height follows the content. */
+  /** Widest a text may draw before wrapping: the width chosen by hand, or the automatic limit. */
+  function textWrapWidth(element: BoardElement): number {
+    return element.content.fixedWidth === true ? Math.max(MIN_TEXT_WIDTH, element.width) : AUTO_TEXT_WIDTH;
+  }
+
+  /** Draws the Markdown of a text element; the box follows the content unless its width was chosen. */
   function fillTextGroup(group: Konva.Group, element: BoardElement): void {
     const markdownText = String(element.content.text ?? "Texto");
     const baseFontSize = Number(element.content.fontSize ?? 18);
@@ -411,10 +418,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const textBold = element.content.bold === true;
     const textItalic = element.content.italic === true;
     const textFont = String(element.content.fontFamily || boardFontFamily);
-    const width = Math.max(MIN_TEXT_WIDTH, element.width);
+    const wrapWidth = textWrapWidth(element);
+    let contentRight = 8;
     group.destroyChildren();
     // Makes the whole box clickable and gives the resize handles the chosen width.
-    const background = new Konva.Rect({ width, fill: "rgba(0, 0, 0, 0)" });
+    const background = new Konva.Rect({ fill: "rgba(0, 0, 0, 0)" });
     group.add(background);
     let cursorY = 4;
 
@@ -440,6 +448,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         box.position({ x: left, y: cursorY + fontSize * 0.08 });
         group.add(box);
         left += fontSize * 1.25;
+        contentRight = Math.max(contentRight, left);
       }
 
       let segments = line.segments.map((segment) => {
@@ -453,10 +462,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         const [marker, ...rest] = segments;
         group.add(new Konva.Text({ x: left, y: cursorY, text: marker.text, fontSize, fontStyle: styleOf(marker), fontFamily: textFont, fill: textColor }));
         indent += measure(marker.text, styleOf(marker));
+        contentRight = Math.max(contentRight, indent);
         segments = rest;
       }
 
-      const { runs, rows } = wrapSegments(segments, indent, width - 8, (piece, segment) => measure(piece, styleOf(segment)));
+      const { runs, rows } = wrapSegments(segments, indent, wrapWidth - 8, (piece, segment) => measure(piece, styleOf(segment)));
       runs.forEach((run) => {
         const { ref } = run.segment;
         const target = ref && ref !== element.id && renderedElements.has(ref) ? ref : null;
@@ -473,12 +483,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         });
         if (target) makeClickable(textNode, () => goToElement(target));
         group.add(textNode);
+        contentRight = Math.max(contentRight, run.x + measure(run.text, styleOf(run.segment)));
       });
       cursorY += rows * lineHeight;
     });
 
+    const width = element.content.fixedWidth === true ? wrapWidth : Math.ceil(contentRight) + 8;
+    element.width = width;
     element.height = cursorY;
-    background.height(cursorY);
+    background.size({ width, height: cursorY });
     group.width(width);
     group.height(cursorY);
   }
@@ -563,6 +576,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       if (element.type === "text" && (node.scaleX() !== 1 || node.scaleY() !== 1)) {
         element.width = Math.max(MIN_TEXT_WIDTH, element.width * node.scaleX());
         node.scale({ x: 1, y: 1 });
+        element.content = { ...element.content, fixedWidth: true };
         fillTextGroup(node as unknown as Konva.Group, element);
       }
       pins.refresh();
