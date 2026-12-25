@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { CircleHelp, Download, Frame, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Search, Shapes, Spline, Type } from "@lucide/vue";
+import { CircleHelp, Download, Frame, Hand, Inbox, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Search, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -13,6 +13,8 @@ import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
 import BoardSearch from "../components/BoardSearch.vue";
+import CaptureInbox from "../components/CaptureInbox.vue";
+import { inboxBridge } from "../services/inbox";
 import CaseImagesView from "../components/CaseImagesView.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
@@ -41,6 +43,11 @@ const sessionMenuOpen = ref(false);
 const helpOpen = ref(false);
 const exportMenuOpen = ref(false);
 const searchOpen = ref(false);
+const inboxOpen = ref(false);
+const captureCount = ref(0);
+/** Only the desktop app captures. */
+const inbox = inboxBridge();
+let stopWatchingInbox: (() => void) | undefined;
 const boardSearch = ref<InstanceType<typeof BoardSearch> | null>(null);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
@@ -73,6 +80,7 @@ async function showOnBoard(elementId: string): Promise<void> {
 async function openSearch(): Promise<void> {
   activeWorkspaceTab.value = "board";
   sessionMenuOpen.value = exportMenuOpen.value = false;
+  inboxOpen.value = false;
   searchOpen.value = true;
   await nextTick();
   boardSearch.value?.focus();
@@ -84,6 +92,17 @@ function handleSearchKey(event: KeyboardEvent): void {
   if (helpOpen.value || document.querySelector('[aria-modal="true"]')) return;
   event.preventDefault();
   void openSearch();
+}
+
+/** The captures are placed on the board, so the inbox opens there. */
+function toggleInbox(): void {
+  inboxOpen.value = !inboxOpen.value || activeWorkspaceTab.value !== "board";
+  activeWorkspaceTab.value = "board";
+  sessionMenuOpen.value = exportMenuOpen.value = searchOpen.value = false;
+}
+
+async function countCaptures(): Promise<void> {
+  captureCount.value = (await inbox?.list())?.length ?? 0;
 }
 
 /** The board owns its elements, so it saves what the images tab changes. */
@@ -285,6 +304,8 @@ onMounted(async () => {
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
+  stopWatchingInbox = inbox?.onChange(() => void countCaptures());
+  void countCaptures();
   // Clues belong to the table (RPG) mode.
   await Promise.all([loadPlayers(), isSolo ? undefined : loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
@@ -295,6 +316,7 @@ onMounted(async () => {
 onUnmounted(() => {
   unmounted = true;
   disposeBoard?.();
+  stopWatchingInbox?.();
   window.removeEventListener("pointerdown", closeMenus, true);
   window.removeEventListener("keydown", closeMenus, true);
   window.removeEventListener("keydown", handleSearchKey);
@@ -361,6 +383,15 @@ onUnmounted(() => {
         >{{ auth.session.access_code }}</button>
         <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">{{ isSolo ? "Arquivar" : "Encerrar" }}</button>
         <button id="logout-button" type="button" class="secondary-button" @click="logout">{{ isSolo ? "Meus casos" : "Sair" }}</button>
+        <button
+          v-if="inbox"
+          type="button"
+          class="settings-button inbox-button"
+          :aria-expanded="inboxOpen"
+          aria-label="Caixa de entrada"
+          title="Caixa de entrada (capturar: Ctrl+Alt+S)"
+          @click="toggleInbox"
+        ><Inbox :size="18" /><span v-if="captureCount" class="inbox-count">{{ captureCount }}</span></button>
         <button
           type="button"
           class="settings-button"
@@ -467,6 +498,7 @@ onUnmounted(() => {
           <span>Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e dê dois cliques no quadro.</span>
         </p>
         <BoardSearch v-if="searchOpen" ref="boardSearch" @close="searchOpen = false" @locate="showOnBoard" />
+        <CaptureInbox v-if="inboxOpen" @close="inboxOpen = false" />
         <div class="tool-rail" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical" @click="trackBoardTool">
           <button
             v-for="tool in railTools"

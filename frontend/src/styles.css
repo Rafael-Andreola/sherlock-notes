@@ -1028,6 +1028,116 @@ button {
   pointer-events: none;
 }
 
+.inbox-button {
+  position: relative;
+}
+
+.inbox-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 0.7rem;
+  line-height: 18px;
+}
+
+.capture-inbox {
+  position: absolute;
+  z-index: 14;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - 90px);
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--ui-font);
+  box-shadow: 0 10px 28px rgba(31, 40, 33, 0.16);
+}
+
+.capture-inbox header,
+.capture-inbox footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.capture-inbox p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.capture-inbox ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.capture-inbox li {
+  flex: none;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: grab;
+}
+
+.capture-inbox li img {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+}
+
+.capture-inbox li .capture-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+
+.capture-inbox li footer {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.capture-inbox li footer span:first-child {
+  margin-right: auto;
+}
+
+.capture-inbox button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+}
+
 .board-stage.is-connecting {
   cursor: crosshair;
 }

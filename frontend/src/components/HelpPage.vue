@@ -21,6 +21,11 @@ const sections = [
     "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
     "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF.",
   ] },
+  ...(isSolo ? [{ title: "Captura e caixa de entrada", items: [
+    "Em qualquer programa, copie um texto ou um print (Win+Shift+S) e aperte Ctrl+Alt+S. O app precisa estar aberto, mesmo minimizado.",
+    "A captura vai para a caixa de entrada, o botão com a bandeja no topo. A caixa é a mesma para todos os casos.",
+    "Arraste uma captura da caixa para o quadro, ou use o botão para colocá-la no centro da tela. Ctrl+Z devolve à caixa.",
+  ] }] : []),
   { title: "Seleção e edição", items: [
     "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
     "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
@@ -84,6 +89,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
           <ul class="help-shortcuts">
             <li v-for="tool in tools" :key="tool.id"><kbd>{{ tool.key }}</kbd>{{ tool.label }}</li>
             <li><kbd>Ctrl+F</kbd>Buscar no caso</li>
+            <li v-if="isSolo"><kbd>Ctrl+Alt+S</kbd>Capturar o que foi copiado, mesmo de outro programa</li>
           </ul>
         </article>
         <article v-for="section in sections" :key="section.title">

@@ -10,6 +10,7 @@ import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { attachAutoPan } from "./auto-pan";
 import { acceptImageDrop, type PlacedImage } from "./file-drop";
+import { CAPTURE_TYPE, PLACE_EVENT, inboxBridge, type Capture } from "../services/inbox";
 import { FRAME_FONT_SIZE, FRAME_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
@@ -97,9 +98,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   window.addEventListener("evidence-taken", handleEvidenceTaken, { signal: listeners.signal });
   window.addEventListener("board-go-to", (event) => goToElement((event as CustomEvent<string>).detail), { signal: listeners.signal });
 
+  // `captureId` marks the placement of a capture, so undoing it brings the capture back to the inbox.
   type UndoAction =
-    | { kind: "create"; elementIds: string[] }
-    | { kind: "delete"; elements: BoardElement[] }
+    | { kind: "create"; elementIds: string[]; captureId?: string }
+    | { kind: "delete"; elements: BoardElement[]; captureId?: string }
     | { kind: "update"; befores: BoardElement[] };
 
   const undoStack: UndoAction[] = [];
@@ -1362,12 +1364,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       for (const id of action.elementIds) removed.push(...await rechangeElement(id));
       pins.render();
       selection.refresh();
-      return { kind: "delete", elements: removed.sort((a, b) => a.z_index - b.z_index) };
+      if (action.captureId) await inboxBridge()?.setPlaced(action.captureId, false);
+      return { kind: "delete", elements: removed.sort((a, b) => a.z_index - b.z_index), captureId: action.captureId };
     }
 
     if (action.kind === "delete") {
       for (const element of action.elements) await restoreElement(element);
-      return { kind: "create", elementIds: action.elements.map(({ id }) => id) };
+      if (action.captureId) await inboxBridge()?.setPlaced(action.captureId, true);
+      return { kind: "create", elementIds: action.elements.map(({ id }) => id), captureId: action.captureId };
     }
 
     const current: BoardElement[] = [];
@@ -1566,6 +1570,66 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
     if (elementIds.length > 0) pushUndo({ kind: "create", elementIds });
   }
+
+  const viewCenter = (): { x: number; y: number } => ({
+    x: (stage.width() / 2 - stage.x()) / stage.scaleX(),
+    y: (stage.height() / 2 - stage.y()) / stage.scaleY(),
+  });
+
+  /** Captures being placed, so a double click does not place one twice. */
+  const placing = new Set<string>();
+
+  /** Puts a capture of the inbox on the board, centered on the point, and takes it from the inbox. */
+  async function placeCapture(capture: Capture, point: { x: number; y: number }): Promise<void> {
+    if (placing.has(capture.id)) return;
+    placing.add(capture.id);
+    try {
+      let payload: Parameters<typeof createElement>[0];
+      if (capture.kind === "text") {
+        const text = capture.text ?? "";
+        const size = estimateTextSize(text, AUTO_TEXT_WIDTH, textPrefs.fontSize);
+        payload = { type: "text", x: point.x - size.width / 2, y: point.y - size.height / 2, ...size, content: { text, ...textContent() } };
+      } else {
+        const image = new window.Image();
+        image.src = capture.src ?? "";
+        await image.decode();
+        const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
+        const width = Math.max(40, image.naturalWidth * scale);
+        const height = Math.max(40, image.naturalHeight * scale);
+        payload = { type: "image", x: point.x - width / 2, y: point.y - height / 2, width, height, content: { src: capture.src, name: capture.name } };
+      }
+      const created = await createElement(payload, false);
+      if (!created) return;
+      pushUndo({ kind: "create", elementIds: [created.id], captureId: capture.id });
+      await inboxBridge()?.setPlaced(capture.id, true);
+    } catch (caught) {
+      void alertDialog(caught instanceof Error ? caught.message : "Não foi possível colocar a captura no quadro");
+    } finally {
+      placing.delete(capture.id);
+    }
+  }
+
+  window.addEventListener(PLACE_EVENT, (event) => {
+    void placeCapture((event as CustomEvent<Capture>).detail, viewCenter());
+  }, { signal: listeners.signal });
+
+  const dropTarget = stageContainer.parentElement ?? stageContainer;
+  const carriesCapture = (event: DragEvent): boolean => event.dataTransfer?.types.includes(CAPTURE_TYPE) ?? false;
+  dropTarget.addEventListener("dragover", (event) => {
+    if (carriesCapture(event)) event.preventDefault();
+  }, { signal: listeners.signal });
+  dropTarget.addEventListener("drop", (event) => {
+    if (!carriesCapture(event)) return;
+    event.preventDefault();
+    const id = event.dataTransfer?.getData(CAPTURE_TYPE);
+    stage.setPointersPositions(event);
+    const point = getCanvasPosition();
+    if (!point) return;
+    void inboxBridge()?.list().then((captures) => {
+      const capture = captures.find((item) => item.id === id);
+      if (capture) return placeCapture(capture, point);
+    });
+  }, { signal: listeners.signal });
 
   acceptImageDrop({
     stage,

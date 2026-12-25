@@ -1,21 +1,26 @@
-const { app, BrowserWindow, clipboard, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, Notification, clipboard, globalShortcut, ipcMain, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+const { createInbox } = require("./inbox.cjs");
 
 // Backend port used by the Vite proxy in development.
 const DEV_BACKEND_PORT = 8000;
 // The page keeps preferences such as the theme per address, so the port should not change between runs.
 const APP_PORT = 47821;
+// Works with the app in the background. Ctrl+Shift+S was avoided: it is "save as" in many programs.
+const CAPTURE_SHORTCUT = "CommandOrControl+Alt+S";
 
 // Proves to the backend that a request comes from this app, which allows solo mode without a password.
 const desktopToken = randomBytes(32).toString("hex");
 
 let backendProcess;
 let mainWindow;
+let inbox;
+let shortcutRegistered = false;
 
 function reservePort() {
   return new Promise((resolve, reject) => {
@@ -219,10 +224,11 @@ const IMAGE_MIME_BY_EXT = {
   ".bmp": "image/bmp",
 };
 
-ipcMain.handle("read-clipboard-image", () => {
+/** The image on the clipboard, or the image file copied in the file manager. */
+function readClipboardImage() {
   const image = clipboard.readImage();
   if (!image.isEmpty()) {
-    return { src: image.toDataURL(), name: "clipboard.png" };
+    return { data: image.toPNG(), extension: "png", mime: "image/png", name: "clipboard.png" };
   }
 
   if (process.platform === "win32" && clipboard.has("FileNameW")) {
@@ -234,21 +240,91 @@ ipcMain.handle("read-clipboard-image", () => {
       if (mime) {
         const content = fs.readFileSync(filePath);
         if (content.length > 0 && content.length <= 15 * 1024 * 1024) {
-          return { src: `data:${mime};base64,${content.toString("base64")}`, name: path.basename(filePath) };
+          return { data: content, extension: ext.slice(1), mime, name: path.basename(filePath) };
         }
       }
     }
   }
 
   return null;
+}
+
+ipcMain.handle("read-clipboard-image", () => {
+  const image = readClipboardImage();
+  return image && { src: `data:${image.mime};base64,${image.data.toString("base64")}`, name: image.name };
 });
 
-app.whenReady().then(createWindow).catch((error) => {
+function notify(body) {
+  if (!Notification.isSupported()) return;
+  const notification = new Notification({ title: "Sherlock Notes", body, silent: true });
+  notification.on("click", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+  notification.show();
+}
+
+function inboxChanged() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("inbox:changed");
+}
+
+/** Takes what was copied to the inbox. Text goes first: programs such as Word also put a picture of it. */
+function capture() {
+  try {
+    const text = clipboard.readText().trim();
+    const image = text ? null : readClipboardImage();
+    if (!text && !image) {
+      notify("Nada para capturar: copie um texto ou um print e aperte o atalho.");
+      return;
+    }
+    const added = inbox.add(text ? { text } : { ...image, image: image.data });
+    if (!added) {
+      notify("Isso já está na caixa de entrada.");
+      return;
+    }
+    inboxChanged();
+    notify(added.kind === "text" ? `Texto na caixa de entrada: ${added.text.slice(0, 80)}` : "Imagem na caixa de entrada.");
+  } catch (error) {
+    console.error(error);
+    notify("Não foi possível capturar.");
+  }
+}
+
+ipcMain.handle("inbox:list", () => inbox.list());
+ipcMain.handle("inbox:set-placed", (_event, id, placed) => {
+  inbox.setPlaced(String(id), Boolean(placed));
+  inboxChanged();
+});
+ipcMain.handle("inbox:remove", (_event, id) => {
+  inbox.remove(String(id));
+  inboxChanged();
+});
+ipcMain.handle("inbox:shortcut-registered", () => shortcutRegistered);
+
+function setUpCapture() {
+  // Windows shows notifications only for an app with a known identity.
+  app.setAppUserModelId(app.isPackaged ? "br.rpg.sherlocknotes" : process.execPath);
+  inbox = createInbox(path.join(resolvePaths().dataDir, "inbox"));
+  try {
+    inbox.purge();
+  } catch (error) {
+    console.error(error);
+  }
+  shortcutRegistered = globalShortcut.register(CAPTURE_SHORTCUT, capture);
+}
+
+app.whenReady().then(() => {
+  setUpCapture();
+  return createWindow();
+}).catch((error) => {
   console.error(error);
   app.quit();
 });
 
 app.on("window-all-closed", () => app.quit());
+app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("before-quit", () => {
   if (backendProcess && !backendProcess.killed) {
     backendProcess.kill();

@@ -10,5 +10,6 @@ interface Window {
   sherlockDesktop?: {
     isElectron: boolean;
     readClipboardImage?: () => Promise<{ src: string; name: string } | null>;
+    inbox?: import("./services/inbox").InboxBridge;
   };
 }

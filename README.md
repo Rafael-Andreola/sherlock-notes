@@ -14,7 +14,9 @@ Já existe:
 - Lista de casos como tela inicial, com criar, abrir, arquivar e reabrir.
 - Perfil local criado automaticamente em cada caso.
 - Quadro Konva.js com texto, formas, alfinetes ligados por linhas, desenho livre, zoom, pan e desfazer.
-- Imagens coladas com `Ctrl+V`, com moldura e legenda.
+- Imagens coladas com `Ctrl+V` ou arrastadas do computador, com moldura e legenda.
+- Molduras nomeadas, que movem o que está dentro delas.
+- Captura por atalho global (`Ctrl+Alt+S`) do que foi copiado, com caixa de entrada para levar ao quadro.
 - Pistas com mesa própria, copiáveis para o quadro.
 - Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
 - Persistência em SQLite com conflito por versão.
@@ -23,9 +25,8 @@ Já existe:
 
 Próximas etapas:
 
-1. Captura rápida por atalho global.
-2. Status, etiquetas, busca, perguntas e hipóteses.
-3. Extras.
+1. Status, etiquetas, busca, perguntas e hipóteses.
+2. Extras.
 
 ## Tecnologias
 
@@ -191,5 +192,5 @@ Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos pers
 
 ## Limitações atuais
 
-- Não há captura de tela por atalho.
+- O atalho global captura o que foi copiado, não a tela.
 - O instalador não é assinado, então o Windows avisa antes de executar.
