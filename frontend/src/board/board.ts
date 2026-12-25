@@ -11,6 +11,7 @@ import { openCaptionEditor } from "./caption-editor";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { textContent, textPrefs } from "./text-prefs";
+import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
@@ -728,10 +729,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     objectContextApp?.unmount();
     objectContextApp = createApp(ObjectContextToolbar, {
       element,
+      canReshape: true,
       dark: darkTheme,
       onProperty: (property: string, value: string | number) => {
         const before = cloneElement(element);
-        element.content = { ...element.content, [property]: value };
+        if (property === "shape") Object.assign(element, reshape(element, value as ShapeKind));
+        else element.content = { ...element.content, [property]: value };
         rerenderObjectElement(element, before);
         mountObjectContextToolbar(element);
       },
@@ -1085,7 +1088,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
-    const tool = toolForKey(event);
+    let tool = toolForKey(event);
+    if (tool === "rect" || tool === "circle") {
+      shapePrefs.kind = tool;
+      tool = "shape";
+    }
     const toolButton = tool ? toolMenu?.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`) : null;
     if (tool && toolButton) {
       event.preventDefault();
@@ -1129,14 +1136,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         return;
       }
 
-      if (activeTool === "rect" || activeTool === "circle") {
+      if (activeTool === "shape") {
         void createElement({
           type: "shape",
           x: position.x,
           y: position.y,
           width: 120,
           height: 100,
-          content: { shape: activeTool, fill: "transparent", color: darkTheme ? "#a8c1b2" : "#3f6654", strokeWidth: 3 },
+          content: shapeContent(darkTheme),
         });
       }
       return;

@@ -7,6 +7,8 @@ export const TOOLS: Record<string, { key: string; label: string }> = {
   image: { key: "I", label: "Imagem" },
   rect: { key: "C", label: "Caixa" },
   circle: { key: "O", label: "Círculo" },
+  // The case board has a single shape tool; C and O pick its kind there.
+  shape: { key: "C", label: "Forma" },
   pin: { key: "A", label: "Alfinete" },
   string: { key: "L", label: "Linha" },
   drawing: { key: "D", label: "Desenho livre" },

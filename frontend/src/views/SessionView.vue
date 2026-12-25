@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
-import { Circle, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Spline, Square, Type } from "@lucide/vue";
+import { Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -9,6 +9,7 @@ import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
+import ShapeToolBar from "../components/ShapeToolBar.vue";
 import { FONT_OPTIONS as fontOptions } from "../board/text-prefs";
 import { TOOLS, toolHint } from "../board/shortcuts";
 
@@ -18,8 +19,7 @@ const emit = defineEmits<{ loggedOut: [] }>();
 const railTools = [
   { id: "select", icon: MousePointer2 },
   { id: "text", icon: Type },
-  { id: "rect", icon: Square },
-  { id: "circle", icon: Circle },
+  { id: "shape", icon: Shapes },
   { id: "pin", icon: Pin },
   { id: "string", icon: Spline },
   { id: "drawing", icon: Pencil },
@@ -357,7 +357,7 @@ onUnmounted(() => {
             type="button"
             :class="{ 'is-active': tool.id === 'select' }"
             :data-tool="tool.id"
-            :title="toolHint(tool.id)"
+            :title="tool.id === 'shape' ? 'Forma (C / O)' : toolHint(tool.id)"
             :aria-label="TOOLS[tool.id].label"
             :aria-keyshortcuts="TOOLS[tool.id].key"
           ><component :is="tool.icon" :size="18" /><kbd aria-hidden="true">{{ TOOLS[tool.id].key }}</kbd></button>
@@ -380,8 +380,7 @@ onUnmounted(() => {
         <div id="tool-menu" class="tool-menu" role="menu" hidden @click="trackBoardTool">
           <button type="button" role="menuitem" :title="toolHint('select')" :aria-keyshortcuts="TOOLS.select.key" data-tool="select"><span class="tool-symbol">S</span><span>Selecionar</span><kbd aria-hidden="true">{{ TOOLS.select.key }}</kbd></button>
           <button type="button" role="menuitem" :title="toolHint('text')" :aria-keyshortcuts="TOOLS.text.key" data-tool="text"><span class="tool-symbol">T</span><span>Texto</span><kbd aria-hidden="true">{{ TOOLS.text.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('rect')" :aria-keyshortcuts="TOOLS.rect.key" data-tool="rect"><span class="tool-symbol">▭</span><span>Caixa</span><kbd aria-hidden="true">{{ TOOLS.rect.key }}</kbd></button>
-          <button type="button" role="menuitem" :title="toolHint('circle')" :aria-keyshortcuts="TOOLS.circle.key" data-tool="circle"><span class="tool-symbol">○</span><span>Círculo</span><kbd aria-hidden="true">{{ TOOLS.circle.key }}</kbd></button>
+          <button type="button" role="menuitem" title="Forma (C / O)" aria-keyshortcuts="C O" data-tool="shape"><span class="tool-symbol">▭</span><span>Forma</span><kbd aria-hidden="true">{{ TOOLS.shape.key }}</kbd></button>
           <button type="button" role="menuitem" :title="toolHint('pin')" :aria-keyshortcuts="TOOLS.pin.key" data-tool="pin"><span class="tool-symbol">●</span><span>Alfinete</span><kbd aria-hidden="true">{{ TOOLS.pin.key }}</kbd></button>
           <button type="button" role="menuitem" :title="toolHint('string')" :aria-keyshortcuts="TOOLS.string.key" data-tool="string"><span class="tool-symbol">╱</span><span>Linha</span><kbd aria-hidden="true">{{ TOOLS.string.key }}</kbd></button>
           <button type="button" role="menuitem" :title="toolHint('drawing')" :aria-keyshortcuts="TOOLS.drawing.key" data-tool="drawing"><span class="tool-symbol">~</span><span>Desenho livre</span><kbd aria-hidden="true">{{ TOOLS.drawing.key }}</kbd></button>
@@ -389,6 +388,7 @@ onUnmounted(() => {
         </div>
         <PinColorBar :tool="boardTool" />
         <TextToolBar :tool="boardTool" :dark="darkMode" />
+        <ShapeToolBar :tool="boardTool" :dark="darkMode" />
         <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
       </div>
     </section>

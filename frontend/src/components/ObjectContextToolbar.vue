@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { FONT_OPTIONS } from "../board/text-prefs";
 
-const props = defineProps<{ element: BoardElement; dark: boolean }>();
+const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean }>();
 const emit = defineEmits<{
   property: [property: string, value: string | number];
   action: [action: ObjectAction];
@@ -121,6 +121,10 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
   </template>
 
   <template v-else-if="element.type === 'shape'">
+    <template v-if="canReshape">
+      <button type="button" title="Quadrado" aria-label="Quadrado" :class="{ 'is-active': element.content.shape !== 'circle' }" @click="element.content.shape === 'circle' && emit('property', 'shape', 'rect')"><Square :size="15" /></button>
+      <button type="button" title="Círculo" aria-label="Círculo" :class="{ 'is-active': element.content.shape === 'circle' }" @click="element.content.shape !== 'circle' && emit('property', 'shape', 'circle')"><Circle :size="15" /></button>
+    </template>
     <span class="object-context-divider" aria-hidden="true"></span>
     <input
       type="color"
@@ -144,6 +148,9 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       aria-label="Cor da borda"
       @change="emit('property', 'color', ($event.target as HTMLInputElement).value)"
     />
+    <button type="button" title="Borda mais fina" aria-label="Borda mais fina" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
+    <span class="context-size" title="Espessura da borda">{{ strokeWidth }}</span>
+    <button type="button" title="Borda mais grossa" aria-label="Borda mais grossa" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>
   </template>
 
   <template v-else-if="element.type === 'image'">
