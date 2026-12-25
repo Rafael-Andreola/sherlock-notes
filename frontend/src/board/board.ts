@@ -14,8 +14,12 @@ import { openTextEditor } from "./text-editor";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
-import { markdownToPlainText, parseMarkdown, toggleTask } from "../services/markdown";
+import { markdownToPlainText, parseMarkdown, toggleTask, type MarkdownSegment } from "../services/markdown";
+import { textMeasurer, wrapSegments } from "./text-layout";
 import ObjectMenu from "../components/ObjectMenu.vue";
+
+const MIN_TEXT_WIDTH = 80;
+const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
 
@@ -50,7 +54,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const transformer = new Konva.Transformer({
     rotateEnabled: true,
     keepRatio: false,
-    enabledAnchors: ["top-left", "top-right", "bottom-left", "bottom-right"],
+    enabledAnchors: CORNER_ANCHORS,
     borderStroke: "#5f806f",
     borderStrokeWidth: 1.5,
     borderDash: [6, 4],
@@ -347,6 +351,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       offset: { x: 8, y: 4 },
       fontSize,
       lineHeight: 1.35,
+      width: Math.max(MIN_TEXT_WIDTH, element.width) - 16,
       fontFamily: String(element.content.fontFamily || boardFontFamily),
       color: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
       bold: element.content.bold === true,
@@ -394,64 +399,94 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     return box;
   }
 
+  /** Draws the Markdown of a text element inside its width; the height follows the content. */
+  function fillTextGroup(group: Konva.Group, element: BoardElement): void {
+    const markdownText = String(element.content.text ?? "Texto");
+    const baseFontSize = Number(element.content.fontSize ?? 18);
+    const textColor = String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520"));
+    const textBold = element.content.bold === true;
+    const textItalic = element.content.italic === true;
+    const textFont = String(element.content.fontFamily || boardFontFamily);
+    const width = Math.max(MIN_TEXT_WIDTH, element.width);
+    group.destroyChildren();
+    // Makes the whole box clickable and gives the resize handles the chosen width.
+    const background = new Konva.Rect({ width, fill: "rgba(0, 0, 0, 0)" });
+    group.add(background);
+    let cursorY = 4;
+
+    parseMarkdown(markdownText).forEach((line, lineIndex) => {
+      const isHeading = line.kind === "heading";
+      const fontSize = isHeading ? baseFontSize * 1.55 : baseFontSize;
+      const lineHeight = fontSize * 1.35;
+      const measure = textMeasurer(textFont, fontSize);
+      const styleOf = (segment: MarkdownSegment): string => {
+        const bold = segment.bold || isHeading || textBold;
+        const italic = textItalic || segment.italic;
+        return bold ? italic ? "bold italic" : "bold" : italic ? "italic" : "normal";
+      };
+      let left = 8;
+      const done = line.kind === "task" && line.checked === true;
+
+      if (line.kind === "task") {
+        const box = createCheckbox(done, fontSize, textColor, () => {
+          const before = cloneElement(element);
+          element.content = { ...element.content, text: toggleTask(markdownText, lineIndex) };
+          rerenderObjectElement(element, before);
+        });
+        box.position({ x: left, y: cursorY + fontSize * 0.08 });
+        group.add(box);
+        left += fontSize * 1.25;
+      }
+
+      let segments = line.segments.map((segment) => {
+        const target = segment.ref && segment.ref !== element.id && renderedElements.has(segment.ref) ? segment.ref : null;
+        // A mention without a label is read as the name of what it points to.
+        return target && segment.text === `#${target}` ? { ...segment, text: elementLabel(renderedElements.get(target)!) } : segment;
+      });
+      // Wrapped list items continue under their text, not under the marker.
+      let indent = left;
+      if (line.kind === "unordered-list" || line.kind === "ordered-list") {
+        const [marker, ...rest] = segments;
+        group.add(new Konva.Text({ x: left, y: cursorY, text: marker.text, fontSize, fontStyle: styleOf(marker), fontFamily: textFont, fill: textColor }));
+        indent += measure(marker.text, styleOf(marker));
+        segments = rest;
+      }
+
+      const { runs, rows } = wrapSegments(segments, indent, width - 8, (piece, segment) => measure(piece, styleOf(segment)));
+      runs.forEach((run) => {
+        const { ref } = run.segment;
+        const target = ref && ref !== element.id && renderedElements.has(ref) ? ref : null;
+        const textNode = new Konva.Text({
+          x: run.x,
+          y: cursorY + run.row * lineHeight,
+          text: run.text,
+          fontSize,
+          fontStyle: styleOf(run.segment),
+          fontFamily: textFont,
+          fill: target ? (darkTheme ? "#8ab4f8" : "#1a56b0") : textColor,
+          textDecoration: target ? "underline" : done ? "line-through" : "",
+          opacity: done ? 0.6 : 1,
+        });
+        if (target) makeClickable(textNode, () => goToElement(target));
+        group.add(textNode);
+      });
+      cursorY += rows * lineHeight;
+    });
+
+    element.height = cursorY;
+    background.height(cursorY);
+    group.width(width);
+    group.height(cursorY);
+  }
+
   function renderElement(element: BoardElement): Konva.Node {
     let node: Konva.Shape;
 
     if (element.type === "image") {
       node = createPhoto(element, photoStyle()) as unknown as Konva.Shape;
     } else if (element.type === "text") {
-      const markdownText = String(element.content.text ?? "Texto");
-      const baseFontSize = Number(element.content.fontSize ?? 18);
-      const textColor = String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520"));
-      const textBold = element.content.bold === true;
-      const textItalic = element.content.italic === true;
-      const textFont = String(element.content.fontFamily || boardFontFamily);
       const group = new Konva.Group();
-      let cursorY = 4;
-
-      parseMarkdown(markdownText).forEach((line, lineIndex) => {
-        const isHeading = line.kind === "heading";
-        const fontSize = isHeading ? baseFontSize * 1.55 : baseFontSize;
-        let cursorX = 8;
-        const done = line.kind === "task" && line.checked === true;
-
-        if (line.kind === "task") {
-          const box = createCheckbox(done, fontSize, textColor, () => {
-            const before = cloneElement(element);
-            element.content = { ...element.content, text: toggleTask(markdownText, lineIndex) };
-            rerenderObjectElement(element, before);
-          });
-          box.position({ x: cursorX, y: cursorY + fontSize * 0.08 });
-          group.add(box);
-          cursorX += fontSize * 1.25;
-        }
-
-        line.segments.forEach((segment) => {
-          const target = segment.ref && segment.ref !== element.id && renderedElements.has(segment.ref) ? segment.ref : null;
-          const textNode = new Konva.Text({
-            x: cursorX,
-            y: cursorY,
-            // A mention without a label is read as the name of what it points to.
-            text: target && segment.text === `#${target}` ? elementLabel(renderedElements.get(target)!) : segment.text,
-            fontSize,
-            fontStyle: segment.bold || isHeading || textBold
-              ? textItalic || segment.italic ? "bold italic" : "bold"
-              : textItalic || segment.italic ? "italic" : "normal",
-            fontFamily: textFont,
-            fill: target ? (darkTheme ? "#8ab4f8" : "#1a56b0") : textColor,
-            textDecoration: target ? "underline" : done ? "line-through" : "",
-            opacity: done ? 0.6 : 1,
-          });
-          if (target) makeClickable(textNode, () => goToElement(target));
-          group.add(textNode);
-          cursorX += textNode.width();
-        });
-
-        cursorY += fontSize * 1.35;
-      });
-
-      group.width(element.width);
-      group.height(Math.max(element.height, cursorY));
+      fillTextGroup(group, element);
       node = group as unknown as Konva.Shape;
     } else if (element.type === "arrow") {
       const signX = element.content.sign_x === -1 ? -1 : 1;
@@ -519,7 +554,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       transformBefore = cloneElement(element);
     });
 
-    node.on("transform", () => pins.refresh());
+    node.on("transform", () => {
+      // Resizing a text reflows it instead of stretching the letters.
+      if (element.type === "text" && (node.scaleX() !== 1 || node.scaleY() !== 1)) {
+        element.width = Math.max(MIN_TEXT_WIDTH, element.width * node.scaleX());
+        node.scale({ x: 1, y: 1 });
+        fillTextGroup(node as unknown as Konva.Group, element);
+      }
+      pins.refresh();
+    });
 
     node.on("transformend", () => {
       const scaleX = node.scaleX();
@@ -601,6 +644,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     attachmentAt: (screen) => pins.attachmentAt(screen),
     onChange: (ids) => {
       pins.setSelected(ids);
+      // A lone text only changes width: its height follows the content.
+      const only = ids.size === 1 ? renderedElements.get([...ids][0]) : undefined;
+      transformer.enabledAnchors(only?.type === "text" ? ["middle-left", "middle-right"] : CORNER_ANCHORS);
       showSelectionBar(ids);
     },
     onDrag: (done) => {
@@ -1252,6 +1298,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         }, null, {
           transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
           offset: { x: 8, y: 4 },
+          width: 220 - 16,
           fontSize,
           lineHeight: 1.35,
           fontFamily: textPrefs.fontFamily || boardFontFamily,

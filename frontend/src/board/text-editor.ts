@@ -63,6 +63,7 @@ export function openTextEditor(
         fontStyle: canvasStyle.italic ? "italic" : "normal",
         color: canvasStyle.color,
         caretColor: canvasStyle.color,
+        maxHeight: "none",
       });
       if (width) textarea.style.width = `${width}px`;
     }

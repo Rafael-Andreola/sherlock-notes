@@ -26,6 +26,7 @@ const sections = [
   ] },
   { title: "Texto", items: [
     "Dois cliques editam. Enter salva e Shift+Enter quebra a linha.",
+    "Selecione um texto e puxe as alças laterais para mudar a largura.",
     "# Título, **negrito**, *itálico* e - item de lista.",
     "- [ ] tarefa e - [x] tarefa feita viram caixas que você marca com um clique.",
     "#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id).",
