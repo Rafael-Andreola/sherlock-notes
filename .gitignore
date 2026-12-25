@@ -18,6 +18,8 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 dist-electron/
+build/python/
+build/*.zip
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

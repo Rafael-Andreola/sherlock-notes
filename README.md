@@ -100,7 +100,19 @@ O Electron inicia o backend em `http://127.0.0.1:8000`, que precisa estar livre,
 npm run electron:build
 ```
 
-O instalador já está configurado pelo electron-builder. Antes da distribuição, o runtime Python portável deve ser publicado em `resources/python/` com `python.exe` na raiz desse diretório; o backend e o frontend já são incluídos como recursos do aplicativo.
+Gera `dist-electron\SherlockNotes-Setup-<versão>.exe`. O comando baixa o Python portátil de python.org, instala nele as dependências do `requirements.txt` e o inclui no instalador, então quem instala não precisa de Python nem Node.js. Exige o Python 3.14 na máquina que gera o instalador. O ícone é `build/icon.png`, gerado por `scripts/generate_icon.py`.
+
+### Publicar uma versão
+
+Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera o instalador e o publica em Releases; versões com sufixo, como `-alpha`, saem como pré-lançamento.
+
+```powershell
+git tag v0.1.0-alpha
+```
+
+```powershell
+git push origin main v0.1.0-alpha
+```
 
 ## APIs de casos
 
@@ -175,6 +187,5 @@ Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos pers
 
 ## Limitações atuais
 
-- Ainda não é possível excluir um caso.
 - Não há captura de tela por atalho.
-- O instalador depende de um Python portátil ainda não preparado.
+- O instalador não é assinado, então o Windows avisa antes de executar.

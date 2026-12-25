@@ -1,0 +1,35 @@
+# Builds the Windows installer and publishes it as a GitHub release when a version tag is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest backend/tests
+      - run: npm ci
+      - run: npm ci --prefix frontend
+      - run: npm run electron:build
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          # Versions such as v0.1.0-alpha are marked as pre-releases.
+          $extra = if ($tag -match "-") { @("--prerelease") } else { @() }
+          gh release create $tag (Get-ChildItem dist-electron/*.exe).FullName --title "Sherlock Notes $tag" --notes-file docs/releases/notes.md @extra
