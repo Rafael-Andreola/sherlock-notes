@@ -18,7 +18,10 @@ New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
 if (-not (Test-Path $archive)) {
     Invoke-WebRequest "https://www.python.org/ftp/python/$version/python-$version-embed-amd64.zip" -OutFile $archive
 }
-if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $sha256) {
+# Get-FileHash is missing when Windows PowerShell is started from PowerShell 7 through npm, as on GitHub Actions.
+$bytes = [System.IO.File]::ReadAllBytes($archive)
+$hash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)) -replace '-'
+if ($hash -ne $sha256) {
     Remove-Item $archive
     throw "O arquivo do Python baixado não confere com o esperado."
 }
