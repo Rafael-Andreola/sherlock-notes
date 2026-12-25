@@ -61,6 +61,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - A aba `Imagens` reúne as imagens em uso no quadro e nas pistas do caso; um clique amplia.
 - Com um objeto selecionado, a barra do topo mostra as propriedades dele no lugar das opções da ferramenta. O clique direito abre um menu com `Copiar ID`, edição, `Duplicar` e `Excluir`.
 - Linhas como `- [ ] item` e `- [x] item` aparecem no texto como caixas de seleção, que podem ser marcadas com um clique. O editor mostra o Markdown como foi digitado.
+- Na aba `Imagens`, o ícone de mira leva até a imagem no quadro. Imagens que só estão em pistas não têm o ícone.
 - `#id` de um objeto do quadro, colado em um texto, vira um link que centraliza e seleciona o objeto.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.

@@ -177,8 +177,11 @@ def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> No
                "content": {"src": "data:image/png;base64,iVBORw0KGgo=", "name": "print.png"}}
 
     assert client.get(f"/api/board/images?session_id={session_id}", headers=headers).json() == []
+    on_board = []
     for _ in range(2):
-        assert client.post(f"/api/board/elements?session_id={session_id}", headers=headers, json=picture).status_code == 201
+        created = client.post(f"/api/board/elements?session_id={session_id}", headers=headers, json=picture)
+        assert created.status_code == 201
+        on_board.append(created.json()["id"])
     clue = client.post(
         f"/api/evidence?session_id={session_id}", headers=headers,
         json={"title": "Bilhete", "description": "", "visibility_status": "hidden"},
@@ -190,4 +193,5 @@ def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> No
     assert len(images) == 1
     assert images[0]["name"] == "print.png"
     assert sorted(images[0]["places"]) == ["Bilhete", "Quadro"]
+    assert images[0]["element_id"] in on_board
     assert client.get(f"/api/board/images?session_id={session_id}").status_code == 401

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
@@ -45,6 +45,15 @@ let unmounted = false;
 function trackBoardTool(event: Event): void {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-tool]");
   if (button?.dataset.tool) boardTool.value = button.dataset.tool;
+}
+
+async function showOnBoard(elementId: string): Promise<void> {
+  activeWorkspaceTab.value = "board";
+  await nextTick();
+  // Two frames, so the board has its size again before centering.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.dispatchEvent(new CustomEvent("board-go-to", { detail: elementId }));
+  }));
 }
 
 async function loadEvidences(): Promise<void> {
@@ -372,7 +381,7 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" />
+    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" @locate="showOnBoard" />
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-canvas-wrap">

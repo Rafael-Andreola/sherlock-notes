@@ -33,6 +33,8 @@ export interface CaseImage {
   src: string;
   name: string;
   places: string[];
+  /** An element on the board that shows the image; null when only clues do. */
+  element_id: string | null;
 }
 
 export interface BoardElement {

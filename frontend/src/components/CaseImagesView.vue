@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { LocateFixed } from "@lucide/vue";
 import type { AuthData, CaseImage } from "../models/domain";
 import { apiRequest } from "../services/api";
 
 const props = defineProps<{ auth: AuthData }>();
+defineEmits<{ locate: [elementId: string] }>();
 
 const images = ref<CaseImage[]>([]);
 const loading = ref(true);
@@ -41,6 +43,14 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
           <strong>{{ image.name || "Imagem" }}</strong>
           <small>{{ image.places.join(", ") }}</small>
         </button>
+        <button
+          v-if="image.element_id"
+          type="button"
+          class="image-locate"
+          title="Ver no quadro"
+          aria-label="Ver no quadro"
+          @click="$emit('locate', image.element_id)"
+        ><LocateFixed :size="16" /></button>
       </li>
     </ul>
 

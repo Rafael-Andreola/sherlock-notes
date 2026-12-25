@@ -81,6 +81,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   };
   const listeners = new AbortController();
   window.addEventListener("evidence-taken", handleEvidenceTaken, { signal: listeners.signal });
+  window.addEventListener("board-go-to", (event) => goToElement((event as CustomEvent<string>).detail), { signal: listeners.signal });
 
   type UndoAction =
     | { kind: "create"; elementIds: string[] }

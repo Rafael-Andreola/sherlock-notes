@@ -2873,6 +2873,24 @@ body {
   color: var(--muted);
 }
 
+.images-grid li {
+  position: relative;
+}
+
+.images-grid .image-locate {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(31, 40, 33, 0.2);
+}
+
 .image-viewer {
   position: fixed;
   z-index: 130;

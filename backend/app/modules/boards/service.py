@@ -201,11 +201,11 @@ def list_case_images(session_id: str, role: str = "master") -> list[dict]:
     with database_connection() as connection:
         rows = connection.execute(
             """
-            SELECT content_json, created_at, NULL AS clue_title
+            SELECT content_json, created_at, NULL AS clue_title, id AS element_id
             FROM board_elements
             WHERE board_id = ? AND type = 'image' AND evidence_id IS NULL
             UNION ALL
-            SELECT ee.content_json, ee.created_at, ev.title
+            SELECT ee.content_json, ee.created_at, ev.title, NULL
             FROM evidence_elements AS ee
             JOIN evidences AS ev ON ev.id = ee.evidence_id
             WHERE ev.session_id = ? AND ee.type = 'image' AND (? = 'master' OR ev.visibility_status = 'revealed')
@@ -220,8 +220,9 @@ def list_case_images(session_id: str, role: str = "master") -> list[dict]:
         src = content.get("src")
         if not isinstance(src, str) or not src:
             continue
-        image = images.setdefault(src, {"src": src, "name": "", "places": []})
+        image = images.setdefault(src, {"src": src, "name": "", "places": [], "element_id": None})
         image["name"] = image["name"] or str(content.get("caption") or content.get("name") or "")
+        image["element_id"] = image["element_id"] or row["element_id"]
         place = row["clue_title"] or "Quadro"
         if place not in image["places"]:
             image["places"].append(place)
