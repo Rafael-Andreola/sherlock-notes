@@ -1,6 +1,7 @@
 import Konva from "konva";
 import type { EvidenceElement } from "../models/domain";
 import { createPinLayer, isPinOrString } from "./pins";
+import { attachMiddlePan, trackPresses } from "./pointer";
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
@@ -52,6 +53,8 @@ export function createEvidenceStage(
   });
   const layer = new Konva.Layer();
   stage.add(layer);
+  const stopMiddlePan = attachMiddlePan(stage);
+  const presses = trackPresses(stage);
 
   const transformer = new Konva.Transformer({
     rotateEnabled: true,
@@ -333,8 +336,12 @@ export function createEvidenceStage(
     }
   });
 
-  stage.on("dblclick dbltap", (event) => {
-    if (!isMaster || activeTool !== "text" || event.target !== stage) return;
+  stage.on("click tap dblclick dbltap", (event) => {
+    if (!isMaster || event.target !== stage || ("button" in event.evt && event.evt.button > 0)) return;
+    // The text tool writes with a click; the select tool, with a double click.
+    const double = event.type === "dblclick" || event.type === "dbltap";
+    if (double ? activeTool !== "select" || !presses.isDoubleClick() : activeTool !== "text" || presses.dismissed()) return;
+    if (!double) presses.ignoreRepeat();
     const position = stage.getRelativePointerPosition();
     if (!position) return;
     openTextEditor(
@@ -464,6 +471,8 @@ export function createEvidenceStage(
       stageContainer.removeEventListener("contextmenu", handleStageContextMenu);
       resizeObserver.disconnect();
       dropListeners.abort();
+      stopMiddlePan();
+      presses.release();
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", handleKeyDown);
       stage.destroy();

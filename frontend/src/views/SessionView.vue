@@ -511,7 +511,7 @@ onUnmounted(() => {
         <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
         <p id="board-empty" class="board-empty" hidden>
           <strong>Quadro vazio</strong>
-          <span>Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e dê dois cliques no quadro.</span>
+          <span>Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e clique no quadro.</span>
         </p>
         <BoardSearch v-if="searchOpen" ref="boardSearch" @close="searchOpen = false" @locate="showOnBoard" />
         <CaptureInbox v-if="inboxOpen" @close="inboxOpen = false" />

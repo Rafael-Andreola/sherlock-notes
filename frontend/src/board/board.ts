@@ -9,9 +9,10 @@ import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { attachAutoPan } from "./auto-pan";
+import { CLICK_SLOP, attachMiddlePan, trackPresses } from "./pointer";
 import { acceptImageDrop, type PlacedImage } from "./file-drop";
 import { CAPTURE_TYPE, PLACE_EVENT, inboxBridge, type Capture } from "../services/inbox";
-import { FRAME_FONT_SIZE, FRAME_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
+import { FRAME_FONT_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
@@ -28,6 +29,8 @@ const MIN_TEXT_WIDTH = 80;
 /** Until resized by hand, a text box is as wide as its content, up to this. */
 const AUTO_TEXT_WIDTH = 320;
 const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+/** Tools that create where the board is pressed; a drag sets the size. */
+const PLACING_TOOLS = ["text", "shape", "frame"];
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
 
@@ -58,6 +61,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const layer = new Konva.Layer();
   stage.add(layer);
   const stopAutoPan = attachAutoPan(stage);
+  const stopMiddlePan = attachMiddlePan(stage);
+  const presses = trackPresses(stage);
 
   const transformer = new Konva.Transformer({
     rotateEnabled: true,
@@ -78,7 +83,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   let activeTool = "select";
   let drawingLine: Konva.Line | null = null;
-  let frameDraft: { start: Konva.Vector2d; rect: Konva.Rect } | null = null;
+  /** What a placing tool is drawing, from the press to the release. */
+  let draft: { tool: string; start: Konva.Vector2d; screen: Konva.Vector2d; dragged: boolean; preview: Konva.Shape } | null = null;
   let panStart: { screenX: number; screenY: number; stageX: number; stageY: number } | null = null;
   const headers = { Authorization: `Bearer ${auth.token}` };
   const renderedElements = new Map<string, BoardElement>();
@@ -1273,6 +1279,103 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     zoomTo(event.evt.deltaY > 0 ? stage.scaleX() / 1.08 : stage.scaleX() * 1.08, pointer);
   });
 
+  function startDraft(): void {
+    const start = getCanvasPosition();
+    const screen = stage.getPointerPosition();
+    if (!start || !screen) return;
+    const look = { stroke: defaultColors(darkTheme).accent, strokeWidth: 1.5, strokeScaleEnabled: false, dash: [6, 4], listening: false, visible: false };
+    const preview = activeTool === "shape" && shapePrefs.kind === "circle" ? new Konva.Circle(look) : new Konva.Rect(look);
+    layer.add(preview);
+    draft = { tool: activeTool, start, screen, dragged: false, preview };
+  }
+
+  function draftArea(start: Konva.Vector2d, end: Konva.Vector2d): Area {
+    return { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) };
+  }
+
+  function updateDraft(): void {
+    const position = getCanvasPosition();
+    const screen = stage.getPointerPosition();
+    if (!draft || !position || !screen) return;
+    draft.dragged ||= Math.hypot(screen.x - draft.screen.x, screen.y - draft.screen.y) > CLICK_SLOP;
+    if (!draft.dragged) return;
+    const area = draftArea(draft.start, position);
+    const { preview } = draft;
+    preview.visible(true);
+    if (preview instanceof Konva.Circle) {
+      preview.position({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
+      preview.radius(Math.max(area.width, area.height) / 2);
+    } else preview.setAttrs(area);
+    layer.batchDraw();
+  }
+
+  /** Opens an empty text at the point; with a width, the text wraps there. */
+  function writeText(position: Konva.Vector2d, width?: number): void {
+    const scale = stage.scaleX();
+    const screen = { x: position.x * scale + stage.x(), y: position.y * scale + stage.y() };
+    const wrapWidth = width === undefined ? AUTO_TEXT_WIDTH : Math.max(MIN_TEXT_WIDTH, width);
+    const look = () => ({
+      fontSize: textPrefs.fontSize,
+      fontFamily: textPrefs.fontFamily || boardFontFamily,
+      color: textPrefs.color || (darkTheme ? "#f7f8f4" : "#1d2520"),
+      bold: textPrefs.bold,
+      italic: textPrefs.italic,
+    });
+    let stopFollowing: (() => void) | null = null;
+    const editor = openTextEditor("", screen, (text) => {
+      if (!text.trim()) return;
+      const size = estimateTextSize(text.trim(), wrapWidth, textPrefs.fontSize);
+      const content = { text: text.trim(), ...textContent(), ...(width === undefined ? {} : { fixedWidth: true }) };
+      void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content });
+    }, null, {
+      transform: [scale, 0, 0, scale, screen.x, screen.y],
+      offset: { x: 8, y: 4 },
+      width: wrapWidth - 16,
+      lineHeight: 1.35,
+      ...look(),
+    }, () => stopFollowing?.());
+    // Choices made in the bar while typing apply to this text.
+    if (editor) stopFollowing = watch(textPrefs, () => editor.restyle(look()));
+  }
+
+  /** A click creates at the usual size and a drag chooses it, but a frame is only drawn by dragging. */
+  function finishDraft(): void {
+    const position = getCanvasPosition();
+    if (!draft) return;
+    const { tool, start, dragged, preview } = draft;
+    draft = null;
+    preview.destroy();
+    layer.batchDraw();
+    const area = dragged && position ? draftArea(start, position) : null;
+    if (!area) presses.ignoreRepeat();
+
+    if (tool === "text") {
+      writeText(area ? { x: area.x, y: area.y } : start, area?.width);
+    } else if (tool === "frame") {
+      if (area && area.width >= MIN_FRAME_SIDE && area.height >= MIN_FRAME_SIDE) void createFrame(area.x, area.y, area.width, area.height);
+    } else {
+      let box: Area = { ...start, width: 120, height: 100 };
+      // A circle is placed by its center, and a box by its corner.
+      if (area && shapePrefs.kind === "circle") {
+        const side = Math.max(24, area.width, area.height);
+        box = { x: area.x + area.width / 2, y: area.y + area.height / 2, width: side, height: side };
+      } else if (area) box = { ...area, width: Math.max(12, area.width), height: Math.max(12, area.height) };
+      void createElement({ type: "shape", ...box, content: shapeContent(darkTheme) });
+    }
+  }
+
+  window.addEventListener("pointerup", (event) => {
+    if (!draft) return;
+    stage.setPointersPositions(event);
+    updateDraft();
+    finishDraft();
+  }, { signal: listeners.signal });
+  window.addEventListener("pointercancel", () => {
+    draft?.preview.destroy();
+    draft = null;
+    layer.batchDraw();
+  }, { signal: listeners.signal });
+
   stage.on("mousedown touchstart", (event) => {
     if (event.target !== stage || selection.isMarqueeActive()) return;
     if (!event.evt.ctrlKey && !event.evt.metaKey) select(null);
@@ -1285,19 +1388,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
-    if (activeTool === "frame") {
-      const start = getCanvasPosition();
-      if (!start || ("button" in event.evt && event.evt.button > 0)) return;
-      const rect = new Konva.Rect({
-        ...start,
-        stroke: defaultColors(darkTheme).accent,
-        strokeWidth: 1.5,
-        strokeScaleEnabled: false,
-        dash: [6, 4],
-        listening: false,
-      });
-      layer.add(rect);
-      frameDraft = { start, rect };
+    if (PLACING_TOOLS.includes(activeTool)) {
+      if (("button" in event.evt && event.evt.button > 0) || presses.dismissed()) return;
+      startDraft();
       return;
     }
 
@@ -1315,17 +1408,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       layer.batchDraw();
       return;
     }
-    if (frameDraft) {
-      const position = getCanvasPosition();
-      if (!position) return;
-      const { start, rect } = frameDraft;
-      rect.setAttrs({
-        x: Math.min(start.x, position.x),
-        y: Math.min(start.y, position.y),
-        width: Math.abs(position.x - start.x),
-        height: Math.abs(position.y - start.y),
-      });
-      layer.batchDraw();
+    if (draft) {
+      updateDraft();
       return;
     }
     if (!panStart) return;
@@ -1338,16 +1422,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   stage.on("mouseup touchend", () => {
     panStart = null;
     stageContainer.classList.remove("is-panning");
-
-    if (frameDraft) {
-      const { rect } = frameDraft;
-      const area = { x: rect.x(), y: rect.y(), width: rect.width(), height: rect.height() };
-      rect.destroy();
-      frameDraft = null;
-      layer.batchDraw();
-      if (area.width >= MIN_FRAME_SIDE && area.height >= MIN_FRAME_SIDE) void createFrame(area.x, area.y, area.width, area.height);
-      return;
-    }
 
     if (!drawingLine) return;
 
@@ -1504,56 +1578,13 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   stage.on("dblclick dbltap", (event) => {
     if ("button" in event.evt && event.evt.button > 0) return;
     if (event.target === stage) {
+      // With the select tool, a double click on an empty area is a shortcut for writing there.
       const position = getCanvasPosition();
-      const screenPosition = stage.getPointerPosition();
-      if (!position || !screenPosition || activeTool === "select" || activeTool === "pan") return;
-
-      if (activeTool === "text") {
-        const scale = stage.scaleX();
-        const look = () => ({
-          fontSize: textPrefs.fontSize,
-          fontFamily: textPrefs.fontFamily || boardFontFamily,
-          color: textPrefs.color || (darkTheme ? "#f7f8f4" : "#1d2520"),
-          bold: textPrefs.bold,
-          italic: textPrefs.italic,
-        });
-        let stopFollowing: (() => void) | null = null;
-        const editor = openTextEditor("", screenPosition, (text) => {
-          if (!text.trim()) return;
-          const size = estimateTextSize(text.trim(), AUTO_TEXT_WIDTH, textPrefs.fontSize);
-          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), ...textContent() } });
-        }, null, {
-          transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
-          offset: { x: 8, y: 4 },
-          width: AUTO_TEXT_WIDTH - 16,
-          lineHeight: 1.35,
-          ...look(),
-        }, () => stopFollowing?.());
-        // Choices made in the bar while typing apply to this text.
-        if (editor) stopFollowing = watch(textPrefs, () => editor.restyle(look()));
-        return;
-      }
-
-      if (activeTool === "frame") {
-        const { width, height } = FRAME_SIZE;
-        void createFrame(position.x - width / 2, position.y - height / 2, width, height);
-        return;
-      }
-
-      if (activeTool === "shape") {
-        void createElement({
-          type: "shape",
-          x: position.x,
-          y: position.y,
-          width: 120,
-          height: 100,
-          content: shapeContent(darkTheme),
-        });
-      }
+      if (position && activeTool === "select" && presses.isDoubleClick() && !event.evt.ctrlKey && !event.evt.metaKey) writeText(position);
       return;
     }
 
-    if (activeTool !== "select" || (event.target as Konva.Node).getAttr("clickable")) return;
+    if (!["select", ...PLACING_TOOLS].includes(activeTool) || (event.target as Konva.Node).getAttr("clickable")) return;
     // Parts of an element may have names of their own, so the element is the ancestor named by an id.
     const targetElement = event.target.findAncestor((ancestor: Konva.Node) => renderedElements.has(ancestor.name()), true) ?? event.target;
     const element = renderedElements.get(targetElement.name());
@@ -1713,6 +1744,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   return () => {
     listeners.abort();
     stopAutoPan();
+    stopMiddlePan();
+    presses.release();
     barApp.unmount();
     resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);

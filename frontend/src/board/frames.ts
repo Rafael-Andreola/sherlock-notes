@@ -7,7 +7,6 @@ import { isPin, isString, type PinnableElement } from "./pins";
 import type { Area } from "./export";
 import { defaultColors } from "./nodes";
 
-export const FRAME_SIZE = { width: 480, height: 320 };
 /** A drag shorter than this, in either direction, does not draw a frame. */
 export const MIN_FRAME_SIDE = 60;
 export const FRAME_FONT_SIZE = 16;

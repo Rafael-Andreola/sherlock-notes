@@ -94,8 +94,9 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - `Shift+arrastar` desenha um retângulo que seleciona tudo o que ele tocar, mesmo começando sobre um objeto. Linhas entram só por `Ctrl+clique`.
 - Objetos selecionados juntos são movidos, redimensionados, rotacionados, excluídos e, no quadro, copiados juntos. Os alfinetes cravados neles acompanham.
 - O botão direito em um objeto reduz a seleção a ele.
-- Dois cliques em área vazia criam a ferramenta ativa no ponto relativo clicado.
-- Um clique seguido de arraste em área vazia move a visão do quadro.
+- Com Texto ou Forma, um clique em área vazia cria no tamanho padrão e um arraste define o tamanho (no texto, a largura). A Moldura só é criada arrastando. O clique que só fecha um texto, legenda ou menu aberto não cria nada.
+- Com Selecionar, dois cliques em área vazia criam um texto. Dois cliques em um texto, imagem ou nome de moldura editam, também com as ferramentas Texto, Forma e Moldura.
+- Arrastar com o botão do meio do mouse move a visão do quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move.
 - O layout ocupa a área principal da tela, com cabeçalho compacto e fundo pontilhado tipo quadro infinito.
 - Texto novo ou existente é editado em painel HTML inline no próprio canvas.
 - Elementos arrastados ou transformados são enviados por PATCH.
