@@ -145,6 +145,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (isPinOrString(element)) pins.render();
     else renderElement(element);
     layer.draw();
+    updateEmptyHint();
+  }
+
+  function updateEmptyHint(): void {
+    const hint = document.querySelector<HTMLElement>("#board-empty");
+    if (hint) hint.hidden = renderedElements.size > 0;
   }
 
   /** Draws the element again in the same stacking position. */
@@ -173,6 +179,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       renderedNodes.delete(id);
       renderedElements.delete(id);
     });
+    updateEmptyHint();
     return removed.map(cloneElement);
   }
 
@@ -320,6 +327,29 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         changeElement(element, { content: { ...element.content, caption } });
         selection.refresh();
       },
+    });
+  }
+
+  function editText(element: BoardElement): void {
+    const node = renderedNodes.get(element.id);
+    if (!node) return;
+    const fontSize = Number(element.content.fontSize ?? 18);
+    openTextEditor(String(element.content.text ?? ""), node.getAbsolutePosition(), (text) => {
+      if (!text.trim() || text.trim() === String(element.content.text ?? "").trim()) return;
+      const before = cloneElement(element);
+      element.content = { ...element.content, text: text.trim() };
+      element.height = estimateTextSize(text.trim(), element.width, fontSize).height;
+      rerenderObjectElement(element, before);
+    }, null, {
+      transform: node.getAbsoluteTransform().getMatrix(),
+      offset: { x: 8, y: 4 },
+      fontSize,
+      lineHeight: 1.35,
+      fontFamily: boardFontFamily,
+      color: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
+      bold: element.content.bold === true,
+      italic: element.content.italic === true,
+      node,
     });
   }
 
@@ -529,6 +559,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (!isPinOrString(element)) renderElement(element);
   });
   pins.render();
+  updateEmptyHint();
 
   const applyBoardTheme = (dark: boolean): void => {
     darkTheme = dark;
@@ -709,17 +740,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           return;
         }
         if (action === "edit-text") {
-          const node = renderedNodes.get(element.id);
-          const position = node?.getAbsolutePosition() ?? { x: element.x, y: element.y };
           closeObjectContextMenu();
-          openTextEditor(String(element.content.text ?? ""), position, (text) => {
-            if (!text.trim() || text.trim() === String(element.content.text ?? "").trim()) return;
-            const before = cloneElement(element);
-            element.content = { ...element.content, text: text.trim() };
-            const fontSize = Number(element.content.fontSize ?? 18);
-            element.height = estimateTextSize(text.trim(), element.width, fontSize).height;
-            rerenderObjectElement(element, before);
-          });
+          editText(element);
           return;
         }
         if (action === "duplicate") {
@@ -813,8 +835,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       closeObjectContextMenu();
       if (toolMenu) toolMenu.hidden = true;
       toolMenuButton?.setAttribute("aria-expanded", "false");
-      document.querySelectorAll<HTMLElement>(".tool-menu [data-tool]").forEach((item) => {
-        item.classList.toggle("is-active", item === button);
+      document.querySelectorAll<HTMLElement>("[data-tool]").forEach((item) => {
+        item.classList.toggle("is-active", item.dataset.tool === activeTool);
       });
       layer.draw();
     });
@@ -838,16 +860,79 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     openObjectContextMenu(element, event.evt.clientX, event.evt.clientY);
   });
 
+  const MIN_SCALE = 0.1;
+  const MAX_SCALE = 4;
+  const clampScale = (scale: number): number => Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+  const zoomLevel = document.querySelector<HTMLButtonElement>("#zoom-level");
+
+  function setView(scale: number, position: { x: number; y: number }): void {
+    stage.scale({ x: scale, y: scale });
+    stage.position(position);
+    if (zoomLevel) zoomLevel.textContent = `${Math.round(scale * 100)}%`;
+    stage.batchDraw();
+  }
+
+  /** Zooms keeping the given screen point in place. */
+  function zoomTo(scale: number, anchor = { x: stage.width() / 2, y: stage.height() / 2 }): void {
+    const oldScale = stage.scaleX();
+    const next = clampScale(scale);
+    const point = { x: (anchor.x - stage.x()) / oldScale, y: (anchor.y - stage.y()) / oldScale };
+    setView(next, { x: anchor.x - point.x * next, y: anchor.y - point.y * next });
+  }
+
+  function fitAll(): void {
+    const boxesOf = (elements: BoardElement[]) => elements.flatMap(({ id }) => {
+      const node = renderedNodes.get(id) ?? pins.getPinNode(id);
+      const box = node?.getClientRect({ relativeTo: stage, skipShadow: true });
+      return box && [box.x, box.y, box.width, box.height].every((value) => Math.abs(value) < 1e6) ? [box] : [];
+    });
+    const all = [...renderedElements.values()];
+    // The arrow tool is gone and some old arrows were saved far from everything, so they only
+    // count when the board has nothing else.
+    let boxes = boxesOf(all.filter((element) => element.type !== "arrow"));
+    if (boxes.length === 0) boxes = boxesOf(all);
+    if (boxes.length === 0) {
+      setView(1, { x: 0, y: 0 });
+      return;
+    }
+    const left = Math.min(...boxes.map((box) => box.x));
+    const top = Math.min(...boxes.map((box) => box.y));
+    const width = Math.max(1, Math.max(...boxes.map((box) => box.x + box.width)) - left);
+    const height = Math.max(1, Math.max(...boxes.map((box) => box.y + box.height)) - top);
+    // Leaves room for the toolbar on the left and the zoom buttons at the bottom.
+    const margin = { left: 76, right: 32, top: 32, bottom: 72 };
+    const freeWidth = stage.width() - margin.left - margin.right;
+    const freeHeight = stage.height() - margin.top - margin.bottom;
+    const wanted = Math.min(1, freeWidth / width, freeHeight / height);
+    const scale = clampScale(wanted);
+    let center = { x: left + width / 2, y: top + height / 2 };
+    if (wanted < MIN_SCALE) {
+      // Too spread out to fit: the middle of the area may be empty, so go where most items are.
+      const median = (values: number[]): number => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+      center = {
+        x: median(boxes.map((box) => box.x + box.width / 2)),
+        y: median(boxes.map((box) => box.y + box.height / 2)),
+      };
+    }
+    setView(scale, {
+      x: margin.left + freeWidth / 2 - center.x * scale,
+      y: margin.top + freeHeight / 2 - center.y * scale,
+    });
+  }
+
+  const onClick = (selector: string, handler: () => void): void => {
+    document.querySelector(selector)?.addEventListener("click", handler, { signal: listeners.signal });
+  };
+  onClick("#zoom-in", () => zoomTo(stage.scaleX() * 1.2));
+  onClick("#zoom-out", () => zoomTo(stage.scaleX() / 1.2));
+  onClick("#zoom-level", () => zoomTo(1));
+  onClick("#zoom-fit", fitAll);
+
   stage.on("wheel", (event) => {
     event.evt.preventDefault();
-    const oldScale = stage.scaleX();
     const pointer = stage.getPointerPosition();
     if (!pointer) return;
-    const newScale = event.evt.deltaY > 0 ? oldScale / 1.08 : oldScale * 1.08;
-    const point = { x: (pointer.x - stage.x()) / oldScale, y: (pointer.y - stage.y()) / oldScale };
-    stage.scale({ x: newScale, y: newScale });
-    stage.position({ x: pointer.x - point.x * newScale, y: pointer.y - point.y * newScale });
-    stage.batchDraw();
+    zoomTo(event.evt.deltaY > 0 ? stage.scaleX() / 1.08 : stage.scaleX() * 1.08, pointer);
   });
 
   stage.on("mousedown touchstart", (event) => {
@@ -1015,16 +1100,25 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }, { signal: listeners.signal });
 
   stage.on("dblclick dbltap", (event) => {
+    if ("button" in event.evt && event.evt.button > 0) return;
     if (event.target === stage) {
       const position = getCanvasPosition();
       const screenPosition = stage.getPointerPosition();
       if (!position || !screenPosition || activeTool === "select" || activeTool === "pan") return;
 
       if (activeTool === "text") {
+        const scale = stage.scaleX();
         openTextEditor("", screenPosition, (text) => {
           if (!text.trim()) return;
           const size = estimateTextSize(text.trim(), 220, 18);
           void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), fontSize: 18 } });
+        }, null, {
+          transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
+          offset: { x: 8, y: 4 },
+          fontSize: 18,
+          lineHeight: 1.35,
+          fontFamily: boardFontFamily,
+          color: darkTheme ? "#f7f8f4" : "#1d2520",
         });
         return;
       }
@@ -1044,45 +1138,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
     if (activeTool !== "select") return;
     const targetElement = event.target.findAncestor((ancestor: Konva.Node) => Boolean(ancestor.name()), true) ?? event.target;
-    const photo = renderedElements.get(targetElement.name());
-    if (photo?.type === "image") {
-      editCaption(photo);
+    const element = renderedElements.get(targetElement.name());
+    if (element?.type === "image") {
+      editCaption(element);
       return;
     }
-    if (event.target instanceof Konva.Text || event.target instanceof Konva.Group) {
-      const elementId = targetElement.name() || event.target.name();
-      const element = renderedElements.get(elementId);
-      if (!element) return;
-      const pointer = stage.getPointerPosition();
-      if (!pointer) return;
-      const existingNode = renderedNodes.get(element.id);
-      const position = existingNode
-        ? existingNode.getAbsolutePosition()
-        : { x: pointer.x, y: pointer.y };
-      openTextEditor(String(element.content.text ?? ""), position, (text) => {
-        if (!text.trim()) return;
-        if (text.trim() === String(element.content.text ?? "").trim()) return;
-        const before = cloneElement(element);
-        element.content = { ...element.content, text: text.trim() };
-        const fontSize = Number(element.content.fontSize ?? 18);
-        const size = estimateTextSize(text.trim(), element.width, fontSize);
-        element.height = size.height;
-        if (event.target instanceof Konva.Text) {
-          event.target.text(text.trim());
-          event.target.height(size.height);
-        } else if (event.target instanceof Konva.Group) {
-          const existingNode = renderedNodes.get(element.id);
-          if (existingNode) {
-            existingNode.destroy();
-            const replacement = renderElement(element);
-            renderedNodes.set(element.id, replacement);
-          }
-        }
-        recordUpdate(before);
-        void persistElement(element);
-        layer.draw();
-      });
-    }
+    if (element?.type === "text") editText(element);
   });
 
   function insertPastedImageSource(src: string, name: string): void {
@@ -1137,15 +1198,19 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
   }, { signal: listeners.signal });
 
-  window.addEventListener("resize", () => {
+  const resizeObserver = new ResizeObserver(() => {
+    // A hidden tab has no size; keep the last one.
+    if (stageContainer.clientWidth === 0 || stageContainer.clientHeight === 0) return;
     stage.width(stageContainer.clientWidth);
     stage.height(stageContainer.clientHeight);
-  }, { signal: listeners.signal });
+  });
+  resizeObserver.observe(stageContainer);
 
   layer.draw();
 
   return () => {
     listeners.abort();
+    resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);
     boardFontCallbacks.delete(applyBoardFont);
     stage.destroy();

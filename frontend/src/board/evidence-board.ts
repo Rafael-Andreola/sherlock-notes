@@ -134,6 +134,18 @@ export function createEvidenceStage(
         void callbacks.onUpdateElement(element, { content: { ...element.content, text: trimmed } });
       },
       editorContainer,
+      node instanceof Konva.Text ? {
+        transform: node.getAbsoluteTransform().getMatrix(),
+        offset: { x: 0, y: 0 },
+        fontSize: node.fontSize(),
+        lineHeight: node.lineHeight(),
+        fontFamily: node.fontFamily(),
+        color: String(node.fill()),
+        bold: element.content.bold === true,
+        italic: element.content.italic === true,
+        width: node.width(),
+        node,
+      } : undefined,
     );
   }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
+import { Circle, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Spline, Square, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -11,6 +12,17 @@ import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
+
+const railTools = [
+  { id: "select", icon: MousePointer2 },
+  { id: "text", icon: Type },
+  { id: "rect", icon: Square },
+  { id: "circle", icon: Circle },
+  { id: "pin", icon: Pin },
+  { id: "string", icon: Spline },
+  { id: "drawing", icon: Pencil },
+  { id: "pan", icon: Hand },
+];
 
 const players = ref<Player[]>([]);
 const evidences = ref<Evidence[]>([]);
@@ -223,6 +235,23 @@ onUnmounted(() => {
         </button>
       </div>
 
+      <div class="workspace-tabs" role="tablist" aria-label="Área do caso">
+        <button
+          type="button"
+          role="tab"
+          :class="{ active: activeWorkspaceTab === 'board' }"
+          :aria-selected="activeWorkspaceTab === 'board'"
+          @click="activeWorkspaceTab = 'board'"
+        >Quadro</button>
+        <button
+          type="button"
+          role="tab"
+          :class="{ active: activeWorkspaceTab === 'evidence' }"
+          :aria-selected="activeWorkspaceTab === 'evidence'"
+          @click="activeWorkspaceTab = 'evidence'"
+        >Pistas <span v-if="evidences.length">{{ evidences.length }}</span></button>
+      </div>
+
       <div class="topbar-actions">
         <button
           v-if="!isSolo && auth.session.access_code"
@@ -318,32 +347,31 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <div class="workspace-tabs" role="tablist" aria-label="Área do caso">
-      <button
-        type="button"
-        role="tab"
-        :class="{ active: activeWorkspaceTab === 'board' }"
-        :aria-selected="activeWorkspaceTab === 'board'"
-        @click="activeWorkspaceTab = 'board'"
-      >Quadro</button>
-      <button
-        type="button"
-        role="tab"
-        :class="{ active: activeWorkspaceTab === 'evidence' }"
-        :aria-selected="activeWorkspaceTab === 'evidence'"
-        @click="activeWorkspaceTab = 'evidence'"
-      >Pistas <span v-if="evidences.length">{{ evidences.length }}</span></button>
-    </div>
-
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
-      <div class="board-heading">
-        <div>
-          <p class="eyebrow">{{ isSolo ? "Quadro do caso" : "Quadro compartilhado" }}</p>
-          <h2>Investigação em andamento</h2>
-        </div>
-      </div>
       <div class="board-canvas-wrap">
         <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
+        <p id="board-empty" class="board-empty" hidden>
+          <strong>Quadro vazio</strong>
+          <span>Cole um print com Ctrl+V, ou escolha Texto e dê dois cliques no quadro.</span>
+        </p>
+        <div class="tool-rail" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical" @click="trackBoardTool">
+          <button
+            v-for="tool in railTools"
+            :key="tool.id"
+            type="button"
+            :class="{ 'is-active': tool.id === 'select' }"
+            :data-tool="tool.id"
+            :title="toolHint(tool.id)"
+            :aria-label="TOOLS[tool.id].label"
+            :aria-keyshortcuts="TOOLS[tool.id].key"
+          ><component :is="tool.icon" :size="18" /><kbd aria-hidden="true">{{ TOOLS[tool.id].key }}</kbd></button>
+        </div>
+        <div class="zoom-bar" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><Minus :size="16" /></button>
+          <button type="button" id="zoom-level" title="Voltar para 100%">100%</button>
+          <button type="button" id="zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><Plus :size="16" /></button>
+          <button type="button" id="zoom-fit" title="Enquadrar tudo" aria-label="Enquadrar tudo"><Maximize :size="16" /></button>
+        </div>
         <button
           type="button"
           id="tool-menu-button"

@@ -1,12 +1,31 @@
+import type Konva from "konva";
 import { createApp } from "vue";
 import TextEditorView from "../views/TextEditorView.vue";
 import { markdownToPlainText } from "../services/markdown";
+
+/** How the text looks on the canvas, so the editor can sit exactly over it. */
+export interface CanvasTextStyle {
+  /** Absolute transform of the node, which carries zoom and rotation. */
+  transform: number[];
+  offset: { x: number; y: number };
+  fontSize: number;
+  lineHeight: number;
+  fontFamily: string;
+  color: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** Set when the canvas wraps the text at this width. */
+  width?: number;
+  /** Hidden while editing, otherwise the text shows twice. */
+  node?: Konva.Node;
+}
 
 export function openTextEditor(
   initialText: string,
   position: { x: number; y: number },
   onSave: (text: string) => void,
   targetContainer?: HTMLElement | null,
+  canvasStyle?: CanvasTextStyle,
 ): void {
   document.querySelector(".inline-text-editor")?.remove();
   const isDesktop = window.matchMedia("(pointer: fine) and (min-width: 761px)").matches;
@@ -28,7 +47,41 @@ export function openTextEditor(
     editor.append(textarea);
     container.append(editor);
 
+    if (canvasStyle) {
+      const { transform, offset, width } = canvasStyle;
+      Object.assign(editor.style, {
+        left: "0",
+        top: "0",
+        overflow: "visible",
+        transformOrigin: "0 0",
+        transform: `matrix(${transform.join(",")}) translate(${offset.x}px, ${offset.y}px)`,
+      });
+      Object.assign(textarea.style, {
+        fontFamily: canvasStyle.fontFamily,
+        fontSize: `${canvasStyle.fontSize}px`,
+        lineHeight: String(canvasStyle.lineHeight),
+        fontWeight: canvasStyle.bold ? "bold" : "normal",
+        fontStyle: canvasStyle.italic ? "italic" : "normal",
+        color: canvasStyle.color,
+        caretColor: canvasStyle.color,
+      });
+      if (width) textarea.style.width = `${width}px`;
+    }
+    const opacity = canvasStyle?.node?.opacity() ?? 1;
+    canvasStyle?.node?.opacity(0);
+    canvasStyle?.node?.getLayer()?.batchDraw();
+
     const resize = (): void => {
+      if (canvasStyle) {
+        if (!canvasStyle.width) {
+          textarea.style.whiteSpace = "pre";
+          textarea.style.width = "0";
+          textarea.style.width = `${Math.max(24, textarea.scrollWidth + 12)}px`;
+        }
+        textarea.style.height = "0";
+        textarea.style.height = `${Math.max(26, textarea.scrollHeight)}px`;
+        return;
+      }
       const maxWidth = Math.max(80, container.clientWidth - position.x - 16);
       textarea.style.whiteSpace = "pre";
       textarea.style.width = "0";
@@ -44,6 +97,8 @@ export function openTextEditor(
       if (finished) return;
       finished = true;
       editor.remove();
+      canvasStyle?.node?.opacity(opacity);
+      canvasStyle?.node?.getLayer()?.batchDraw();
       if (save) onSave(textarea.value);
     };
 
@@ -60,7 +115,7 @@ export function openTextEditor(
     textarea.addEventListener("blur", () => close(true));
 
     resize();
-    textarea.focus();
+    textarea.focus({ preventScroll: true });
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
     return;
   }
