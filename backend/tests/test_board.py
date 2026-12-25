@@ -168,3 +168,26 @@ def test_pins_and_strings_follow_deletion_and_can_be_restored(client: TestClient
         json={"id": loose["id"], "type": "shape", "x": 0, "y": 0, "width": 0, "height": 0},
     )
     assert duplicate.status_code == 409
+
+
+def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> None:
+    session_id, token = create_session(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    picture = {"type": "image", "x": 0, "y": 0, "width": 10, "height": 10,
+               "content": {"src": "data:image/png;base64,iVBORw0KGgo=", "name": "print.png"}}
+
+    assert client.get(f"/api/board/images?session_id={session_id}", headers=headers).json() == []
+    for _ in range(2):
+        assert client.post(f"/api/board/elements?session_id={session_id}", headers=headers, json=picture).status_code == 201
+    clue = client.post(
+        f"/api/evidence?session_id={session_id}", headers=headers,
+        json={"title": "Bilhete", "description": "", "visibility_status": "hidden"},
+    ).json()
+    added = client.post(f"/api/evidence/{clue['id']}/elements?session_id={session_id}", headers=headers, json=picture)
+    assert added.status_code == 201
+
+    images = client.get(f"/api/board/images?session_id={session_id}", headers=headers).json()
+    assert len(images) == 1
+    assert images[0]["name"] == "print.png"
+    assert sorted(images[0]["places"]) == ["Bilhete", "Quadro"]
+    assert client.get(f"/api/board/images?session_id={session_id}").status_code == 401

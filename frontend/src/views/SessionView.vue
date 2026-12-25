@@ -11,6 +11,7 @@ import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
+import CaseImagesView from "../components/CaseImagesView.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
@@ -30,7 +31,7 @@ const players = ref<Player[]>([]);
 const evidences = ref<Evidence[]>([]);
 const evidenceTitle = ref("");
 const evidenceDescription = ref("");
-const activeWorkspaceTab = ref<"board" | "evidence">("board");
+const activeWorkspaceTab = ref<"board" | "evidence" | "images">("board");
 const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
 // The auth object is not reactive, so the icon shown has its own state.
@@ -272,6 +273,13 @@ onUnmounted(() => {
           :aria-selected="activeWorkspaceTab === 'evidence'"
           @click="activeWorkspaceTab = 'evidence'"
         >Pistas <span v-if="evidences.length">{{ evidences.length }}</span></button>
+        <button
+          type="button"
+          role="tab"
+          :class="{ active: activeWorkspaceTab === 'images' }"
+          :aria-selected="activeWorkspaceTab === 'images'"
+          @click="activeWorkspaceTab = 'images'"
+        >Imagens</button>
       </div>
 
       <div class="topbar-actions">
@@ -363,6 +371,8 @@ onUnmounted(() => {
         <strong>{{ feedbackMessage }}</strong>
       </div>
     </Transition>
+
+    <CaseImagesView v-if="activeWorkspaceTab === 'images'" :auth="auth" />
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-canvas-wrap">

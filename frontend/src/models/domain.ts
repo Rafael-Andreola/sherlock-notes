@@ -29,6 +29,12 @@ export interface CaseSummary {
   last_activity_at: string;
 }
 
+export interface CaseImage {
+  src: string;
+  name: string;
+  places: string[];
+}
+
 export interface BoardElement {
   id: string;
   board_id: string;

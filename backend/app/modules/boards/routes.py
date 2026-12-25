@@ -3,7 +3,7 @@ import sqlite3
 from fastapi import APIRouter, Header, HTTPException, status
 
 from app.modules.boards.schemas import BoardElementCreate, BoardElementUpdate, BoardResponse
-from app.modules.boards.service import create_element, delete_element, get_board, get_element, update_element
+from app.modules.boards.service import create_element, delete_element, get_board, get_element, list_case_images, update_element
 from app.modules.sessions.routes import require_player
 from app.modules.evidence.service import get_evidence
 
@@ -21,6 +21,14 @@ def retrieve_board(session_id: str, authorization: str | None = Header(default=N
     if player["status"] != "active":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A sessão não está ativa")
     return get_board(session_id, player["role"])
+
+
+@router.get("/images")
+def retrieve_images(session_id: str, authorization: str | None = Header(default=None)) -> list[dict]:
+    player = authenticated_player(authorization, session_id)
+    if player["status"] != "active":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A sessão não está ativa")
+    return list_case_images(session_id, player["role"])
 
 
 @router.get("/elements/{element_id}")

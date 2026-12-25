@@ -193,3 +193,36 @@ def delete_element(session_id: str, element_id: str) -> bool:
         connection.executemany("DELETE FROM board_elements WHERE id = ?", ((doomed_id,) for doomed_id in doomed))
         connection.commit()
         return True
+
+
+def list_case_images(session_id: str, role: str = "master") -> list[dict]:
+    """Images in use on the board and in the clues, one entry per file. Players see revealed clues only."""
+    board = ensure_board(session_id)
+    with database_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT content_json, created_at, NULL AS clue_title
+            FROM board_elements
+            WHERE board_id = ? AND type = 'image' AND evidence_id IS NULL
+            UNION ALL
+            SELECT ee.content_json, ee.created_at, ev.title
+            FROM evidence_elements AS ee
+            JOIN evidences AS ev ON ev.id = ee.evidence_id
+            WHERE ev.session_id = ? AND ee.type = 'image' AND (? = 'master' OR ev.visibility_status = 'revealed')
+            ORDER BY 2 DESC
+            """,
+            (board["id"], session_id, role),
+        ).fetchall()
+
+    images: dict[str, dict] = {}
+    for row in rows:
+        content = json.loads(row["content_json"])
+        src = content.get("src")
+        if not isinstance(src, str) or not src:
+            continue
+        image = images.setdefault(src, {"src": src, "name": "", "places": []})
+        image["name"] = image["name"] or str(content.get("caption") or content.get("name") or "")
+        place = row["clue_title"] or "Quadro"
+        if place not in image["places"]:
+            image["places"].append(place)
+    return list(images.values())
