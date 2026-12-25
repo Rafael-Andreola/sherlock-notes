@@ -235,7 +235,19 @@ const handleEvidenceUpdatedEvent = (event: Event): void => {
   if (updated) handleEvidenceUpdated(updated);
 };
 
+/** A click or Esc outside the settings menu closes it; its own buttons already toggle it. */
+function closeSessionMenu(event: Event): void {
+  if (event instanceof KeyboardEvent) {
+    if (event.key === "Escape") sessionMenuOpen.value = false;
+  } else if (!(event.target as Element).closest('#session-menu, [aria-controls="session-menu"]')) {
+    sessionMenuOpen.value = false;
+  }
+}
+
 onMounted(async () => {
+  // Captured, because the board stops some events before they reach the window.
+  window.addEventListener("pointerdown", closeSessionMenu, true);
+  window.addEventListener("keydown", closeSessionMenu, true);
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
@@ -249,6 +261,8 @@ onMounted(async () => {
 onUnmounted(() => {
   unmounted = true;
   disposeBoard?.();
+  window.removeEventListener("pointerdown", closeSessionMenu, true);
+  window.removeEventListener("keydown", closeSessionMenu, true);
   if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
   window.removeEventListener("app-feedback", handleAppFeedback);
   window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
