@@ -16,7 +16,6 @@ const props = defineProps<{
   evidences: Evidence[];
   active: boolean;
   dark: boolean;
-  font: string;
 }>();
 
 const emit = defineEmits<{
@@ -535,7 +534,7 @@ onUnmounted(() => {
 watch(selectedEvidenceId, () => { undoStack = []; }, { flush: "sync" });
 
 // The canvas does not follow CSS, so it is drawn again with the new colors and font.
-watch(() => [props.dark, props.font], () => controller?.setElements(elements.value));
+watch(() => props.dark, () => controller?.setElements(elements.value));
 
 watch(
   () => props.evidences,

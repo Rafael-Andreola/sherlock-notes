@@ -5,12 +5,11 @@ import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
 import { isSolo } from "../services/desktop";
-import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
+import { initializeBoard, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
-import { FONT_OPTIONS as fontOptions } from "../board/text-prefs";
 import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
@@ -38,7 +37,6 @@ const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
 let disposeBoard: (() => void) | undefined;
 let unmounted = false;
-const selectedFont = ref(localStorage.getItem("sherlock-notes-font") || "architects");
 
 function trackBoardTool(event: Event): void {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-tool]");
@@ -97,15 +95,6 @@ async function loadPlayers(): Promise<void> {
     clearAuth();
     emit("loggedOut");
   }
-}
-
-function applyFont(fontId: string): void {
-  selectedFont.value = fontId;
-  localStorage.setItem("sherlock-notes-font", fontId);
-  const option = fontOptions.find((item) => item.id === fontId) ?? fontOptions[0];
-  document.documentElement.style.setProperty("--app-font", option.family);
-  document.documentElement.dataset.font = fontId;
-  setBoardFont(option.family);
 }
 
 function applyTheme(dark: boolean): void {
@@ -197,7 +186,6 @@ onMounted(async () => {
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
-  applyFont(selectedFont.value);
   await Promise.all([loadPlayers(), loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
   if (unmounted) dispose?.();
@@ -299,24 +287,6 @@ onUnmounted(() => {
           </label>
         </div>
 
-        <div class="font-setting">
-          <div>
-            <strong>Fonte do quadro</strong>
-            <span>Aplica aos textos e notas</span>
-          </div>
-          <select
-            v-model="selectedFont"
-            class="font-select"
-            aria-label="Fonte do quadro"
-            @change="applyFont(selectedFont)"
-          >
-            <option v-for="font in fontOptions" :key="font.id" :value="font.id">
-              {{ font.label }}
-            </option>
-          </select>
-          <p class="font-preview">The quick brown fox · 123456</p>
-        </div>
-
         <ul v-if="!isSolo" id="participant-list" class="participant-list">
           <li v-for="player in players" :key="player.id">
             <div>
@@ -405,7 +375,6 @@ onUnmounted(() => {
         :evidences="evidences"
         :active="activeWorkspaceTab === 'evidence'"
         :dark="darkMode"
-        :font="selectedFont"
         @evidence-updated="handleEvidenceUpdated"
         @evidence-deleted="handleEvidenceDeleted"
         @feedback="showFeedback"

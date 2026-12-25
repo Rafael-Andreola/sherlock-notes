@@ -12,8 +12,8 @@ function resize(delta: number): void {
 <template>
   <div v-if="tool === 'text'" class="text-tool-bar" role="group" aria-label="Opções do texto">
     <select v-model="textPrefs.fontFamily" title="Fonte" aria-label="Fonte">
-      <option value="">Fonte do quadro</option>
-      <option v-for="font in FONT_OPTIONS" :key="font.id" :value="font.family">{{ font.label }}</option>
+      <option value="">{{ FONT_OPTIONS[0].label }}</option>
+      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ font.label }}</option>
     </select>
     <span class="object-context-divider" aria-hidden="true"></span>
     <button type="button" title="Diminuir fonte" aria-label="Diminuir fonte" @click="resize(-2)"><Minus :size="15" /></button>

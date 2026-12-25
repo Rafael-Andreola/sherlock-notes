@@ -96,8 +96,8 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       aria-label="Fonte"
       @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
     >
-      <option value="">Fonte do quadro</option>
-      <option v-for="font in FONT_OPTIONS" :key="font.id" :value="font.family">{{ font.label }}</option>
+      <option value="">{{ FONT_OPTIONS[0].label }}</option>
+      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ font.label }}</option>
     </select>
     <button
       type="button"

@@ -7,7 +7,7 @@ export const FONT_OPTIONS = [
   { id: "typewriter", label: "Máquina de escrever", family: "Courier New, monospace" },
 ] as const;
 
-/** Look of the next text. An empty font or color follows the board font and the theme. */
+/** Look of the next text. An empty font is the default one; an empty color follows the theme. */
 export const textPrefs = reactive({ fontFamily: "", fontSize: 18, color: "", bold: false, italic: false });
 
 /** What a new text element stores: only the choices that differ from the defaults. */

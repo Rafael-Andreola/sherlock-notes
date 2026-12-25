@@ -16,11 +16,6 @@ import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTh
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
-const boardFontCallbacks = new Set<(fontFamily: string) => void>();
-
-export function setBoardFont(fontFamily: string): void {
-  boardFontCallbacks.forEach((callback) => callback(fontFamily));
-}
 
 export function setBoardTheme(dark: boolean): void {
   boardThemeCallbacks.forEach((callback) => callback(dark));
@@ -514,7 +509,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   let darkTheme = isDarkTheme();
-  let boardFontFamily = boardFont();
+  const boardFontFamily = boardFont();
 
   const pins: PinLayer = createPinLayer<BoardElement>({
     stage,
@@ -581,13 +576,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     selection.refresh();
   };
 
-  const applyBoardFont = (fontFamily: string): void => {
-    boardFontFamily = fontFamily;
-    applyBoardTheme(darkTheme);
-  };
-
   boardThemeCallbacks.add(applyBoardTheme);
-  boardFontCallbacks.add(applyBoardFont);
 
   /** Arrows that followed an item and are not saved yet. */
   const movedArrows = new Set<string>();
@@ -1225,7 +1214,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     listeners.abort();
     resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);
-    boardFontCallbacks.delete(applyBoardFont);
     stage.destroy();
   };
 }

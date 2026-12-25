@@ -1220,7 +1220,7 @@ button {
 /* Vue workspace theme */
 :root {
   --ui-font: "Inter", "Segoe UI", sans-serif;
-  /* Board text only; changed by the "Fonte do quadro" setting. */
+  /* Default font of board text. */
   --app-font: "Architects Daughter", cursive;
   --ink: #20251f;
   --muted: #687166;
@@ -2130,54 +2130,6 @@ body {
 
 .theme-switch input:checked + span::after {
   transform: translateX(20px);
-}
-
-.font-setting {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 8px;
-  padding: 12px 2px;
-  border-bottom: 1px solid #e4e8df;
-}
-
-.font-setting > div {
-  display: grid;
-  gap: 2px;
-}
-
-.font-setting strong {
-  font-size: 0.88rem;
-}
-
-.font-setting span {
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
-.font-select {
-  min-height: 42px;
-  border: 1px solid #ccd3c7;
-  border-radius: 7px;
-  background: #ffffff;
-  color: var(--ink);
-  padding: 8px 10px;
-  font: 0.82rem var(--app-font), "Courier New", monospace;
-}
-
-.font-preview {
-  margin: 0;
-  border-radius: 7px;
-  background: #f4f6f1;
-  padding: 10px;
-  color: var(--ink);
-  font: 0.9rem var(--app-font), "Courier New", monospace;
-}
-
-.dark-theme .font-select,
-.dark-theme .font-preview {
-  border-color: #465148;
-  background: #242c25;
-  color: #f1f4ef;
 }
 
 .theme-switch input:focus-visible + span {
