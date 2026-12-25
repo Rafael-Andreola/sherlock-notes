@@ -46,4 +46,4 @@ O ícone fica na coluna `icon` de `sessions`, como arquivo em `data/uploads/`. U
 
 ## Limitações conhecidas
 
-- Tema e fonte voltam ao padrão ao reiniciar o app instalado ou compilado, porque a porta muda e o navegador guarda as preferências por endereço.
+- O tema é guardado pelo navegador por endereço, então o app usa sempre a porta `47821`. Se ela estiver ocupada, usa outra e o tema volta ao padrão naquela execução.

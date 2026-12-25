@@ -8,6 +8,8 @@ const path = require("node:path");
 
 // Backend port used by the Vite proxy in development.
 const DEV_BACKEND_PORT = 8000;
+// The page keeps preferences such as the theme per address, so the port should not change between runs.
+const APP_PORT = 47821;
 
 // Proves to the backend that a request comes from this app, which allows solo mode without a password.
 const desktopToken = randomBytes(32).toString("hex");
@@ -116,8 +118,17 @@ function resolvePaths() {
   };
 }
 
+/** The usual port, or any free one when it is taken, such as by a second window of the app. */
+async function appPort() {
+  try {
+    return await ensurePortIsFree(APP_PORT);
+  } catch {
+    return reservePort();
+  }
+}
+
 async function startBackend(isDevelopment) {
-  const port = isDevelopment ? await ensurePortIsFree(DEV_BACKEND_PORT) : await reservePort();
+  const port = isDevelopment ? await ensurePortIsFree(DEV_BACKEND_PORT) : await appPort();
   const locations = resolvePaths();
   const databaseDir = path.join(locations.dataDir, "database");
   const uploadsDir = path.join(locations.dataDir, "uploads");
