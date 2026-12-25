@@ -827,39 +827,67 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const selectionBar = document.querySelector<HTMLDivElement>("#selection-bar");
   let objectContextApp: App<Element> | null = null;
   // One app updated in place, so a click on the bar is not lost when the element is drawn again.
-  const barState = shallowRef<{ element: BoardElement; dark: boolean } | null>(null);
+  const barState = shallowRef<{ element: BoardElement; ids: string[]; mixed: string[]; dark: boolean } | null>(null);
   const barApp = createApp({
-    render: () => barState.value && h(ObjectContextToolbar, {
-      key: barState.value.element.id,
-      element: barState.value.element,
-      dark: barState.value.dark,
-      canReshape: true,
-      canCopyId: true,
-      onProperty: changeProperty,
-      onAction: (action: ObjectAction) => {
-        const element = barState.value && renderedElements.get(barState.value.element.id);
-        if (element) runAction(element, action);
-      },
-    }),
+    render: () => {
+      const state = barState.value;
+      if (!state) return null;
+      const many = state.ids.length > 1;
+      return h(ObjectContextToolbar, {
+        key: state.ids.join(),
+        element: state.element,
+        dark: state.dark,
+        many,
+        mixed: state.mixed,
+        canReshape: true,
+        canCopyId: !many,
+        onProperty: changeProperty,
+        onAction: (action: ObjectAction) => {
+          const element = renderedElements.get(state.element.id);
+          if (!element) return;
+          if (many && action === "delete") void deleteElements(state.ids);
+          else runAction(element, action);
+        },
+      });
+    },
   });
   if (selectionBar) barApp.mount(selectionBar);
 
-  /** The properties of the selected element take the place of the tool options. */
+  /** The properties of one element, or of several texts at once, take the place of the tool options. */
   function showSelectionBar(ids: ReadonlySet<string>): void {
     if (!selectionBar) return;
-    const element = ids.size === 1 ? renderedElements.get([...ids][0]) : undefined;
-    // A copy, because elements are changed in place and the bar must notice.
-    barState.value = element ? { element: { ...element }, dark: darkTheme } : null;
-    selectionBar.hidden = !element;
+    const chosen = [...ids].flatMap((id) => renderedElements.get(id) ?? []);
+    // Pins and strings caught along with the texts do not count.
+    const texts = chosen.filter((element) => element.type === "text");
+    const several = texts.length > 1 && chosen.every((element) => element.type === "text" || isPinOrString(element));
+    const targets = several ? texts : chosen.length === 1 ? chosen : [];
+    const [first] = targets;
+    if (!first) barState.value = null;
+    else {
+      // A copy, because elements are changed in place and the bar must notice.
+      const element = { ...first, content: { ...first.content } };
+      const defaults: Record<string, unknown> = { fontFamily: "", fontSize: 18 };
+      const mixed = Object.keys(defaults).filter((property) =>
+        targets.some((item) => (item.content[property] ?? defaults[property]) !== (first.content[property] ?? defaults[property])));
+      if (several) {
+        // A toggle shows as on only when every text has it, so one click makes them all alike.
+        element.content.bold = targets.every((item) => item.content.bold === true);
+        element.content.italic = targets.every((item) => item.content.italic === true);
+      }
+      barState.value = { element, ids: targets.map(({ id }) => id), mixed, dark: darkTheme };
+    }
+    selectionBar.hidden = !first;
   }
 
   function changeProperty(property: string, value: string | number): void {
-    const element = barState.value && renderedElements.get(barState.value.element.id);
-    if (!element) return;
-    const before = cloneElement(element);
-    if (property === "shape") Object.assign(element, reshape(element, value as ShapeKind));
-    else element.content = { ...element.content, [property]: value };
-    rerenderObjectElement(element, before);
+    // Listed first: drawing an element again refreshes the bar.
+    const targets = (barState.value?.ids ?? []).flatMap((id) => renderedElements.get(id) ?? []);
+    targets.forEach((element) => {
+      const before = cloneElement(element);
+      if (property === "shape") Object.assign(element, reshape(element, value as ShapeKind));
+      else element.content = { ...element.content, [property]: value };
+      rerenderObjectElement(element, before);
+    });
   }
 
   /** A short name for an element: its caption or first line, otherwise what kind of thing it is. */

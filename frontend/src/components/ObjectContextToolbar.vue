@@ -6,7 +6,7 @@ import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { FONT_OPTIONS } from "../board/text-prefs";
 
-const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean }>();
+const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
 const emit = defineEmits<{
   property: [property: string, value: string | number];
   action: [action: ObjectAction];
@@ -24,6 +24,7 @@ const color = computed(() => {
   return props.dark ? "#a8c1b2" : "#3f6654";
 });
 
+const isMixed = (property: string): boolean => props.mixed?.includes(property) ?? false;
 const fontSize = computed(() => Number(props.element.content.fontSize ?? 18));
 const strokeWidth = computed(() => Number(props.element.content.strokeWidth ?? 3));
 const fillColor = computed(() => {
@@ -91,11 +92,12 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
   <template v-else-if="element.type === 'text'">
     <span class="object-context-divider" aria-hidden="true"></span>
     <select
-      :value="element.content.fontFamily ?? ''"
+      :value="isMixed('fontFamily') ? 'mixed' : element.content.fontFamily ?? ''"
       title="Fonte"
       aria-label="Fonte"
       @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
     >
+      <option v-if="isMixed('fontFamily')" value="mixed" disabled hidden>Várias fontes</option>
       <option value="">{{ FONT_OPTIONS[0].label }}</option>
       <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ font.label }}</option>
     </select>
@@ -114,10 +116,12 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       @click="emit('property', 'italic', element.content.italic !== true)"
     ><Italic :size="15" /></button>
     <button type="button" title="Diminuir fonte" aria-label="Diminuir fonte" @click="adjust('fontSize', -2)"><Minus :size="15" /></button>
-    <span class="context-size" title="Tamanho da fonte">{{ fontSize }}</span>
+    <span class="context-size" title="Tamanho da fonte">{{ isMixed('fontSize') ? "–" : fontSize }}</span>
     <button type="button" title="Aumentar fonte" aria-label="Aumentar fonte" @click="adjust('fontSize', 2)"><Plus :size="15" /></button>
-    <span class="object-context-divider" aria-hidden="true"></span>
-    <button type="button" title="Editar texto" aria-label="Editar texto" @click="emit('action', 'edit-text')"><Pencil :size="15" /></button>
+    <template v-if="!many">
+      <span class="object-context-divider" aria-hidden="true"></span>
+      <button type="button" title="Editar texto" aria-label="Editar texto" @click="emit('action', 'edit-text')"><Pencil :size="15" /></button>
+    </template>
   </template>
 
   <template v-else-if="element.type === 'shape'">
@@ -184,6 +188,6 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
 
   <span class="object-context-divider" aria-hidden="true"></span>
   <button v-if="canCopyId" type="button" title="Copiar ID" aria-label="Copiar ID" @click="emit('action', 'copy-id')"><Hash :size="15" /></button>
-  <button v-if="!pinned && element.type !== 'arrow'" type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
+  <button v-if="!many && !pinned && element.type !== 'arrow'" type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
   <button type="button" class="context-danger" title="Excluir" aria-label="Excluir" @click="emit('action', 'delete')"><Trash2 :size="15" /></button>
 </template>

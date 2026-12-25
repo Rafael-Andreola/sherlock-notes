@@ -67,7 +67,8 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Arrastar um objeto até a borda do quadro, ou além dela, move o quadro nessa direção.
-- O texto quebra de linha dentro da largura do objeto. As alças laterais mudam a largura; a altura acompanha o conteúdo.
+- A caixa do texto acompanha o conteúdo e quebra de linha a partir de 320 px. As alças laterais fixam outra largura; a altura sempre acompanha o conteúdo.
+- Com vários textos selecionados, a barra superior altera fonte, tamanho, cor, negrito e itálico de todos de uma vez.
 - Um quadro vazio mostra uma dica de como começar.
 - O botão de ajuda, ao lado da engrenagem, abre uma página com as funcionalidades e os atalhos.
 - Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.
