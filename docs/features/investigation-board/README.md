@@ -62,7 +62,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Com um objeto selecionado, a barra do topo mostra as propriedades dele no lugar das opções da ferramenta. O clique direito abre um menu com `Copiar ID`, edição, `Duplicar` e `Excluir`.
 - Linhas como `- [ ] item` e `- [x] item` aparecem no texto como caixas de seleção, que podem ser marcadas com um clique. O editor mostra o Markdown como foi digitado.
 - Na aba `Imagens`, o ícone de mira leva até a imagem no quadro. Imagens que só estão em pistas não têm o ícone.
-- `#id` de um objeto do quadro, colado em um texto, vira um link que centraliza e seleciona o objeto.
+- `Copiar ID` copia `[rótulo](#id)`. Colado em um texto, mostra só o rótulo, como um link que centraliza e seleciona o objeto. Um `#id` sozinho mostra o nome do objeto.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.
 - Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.

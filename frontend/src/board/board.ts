@@ -428,7 +428,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           const textNode = new Konva.Text({
             x: cursorX,
             y: cursorY,
-            text: segment.text,
+            // A mention without a label is read as the name of what it points to.
+            text: target && segment.text === `#${target}` ? elementLabel(renderedElements.get(target)!) : segment.text,
             fontSize,
             fontStyle: segment.bold || isHeading || textBold
               ? textItalic || segment.italic ? "bold italic" : "bold"
@@ -794,9 +795,24 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     rerenderObjectElement(element, before);
   }
 
+  /** A short name for an element: its caption or first line, otherwise what kind of thing it is. */
+  function elementLabel(element: BoardElement): string {
+    const { caption, text, shape } = element.content;
+    const own = element.type === "image" ? String(caption ?? "")
+      // Mentions inside are dropped, so two texts naming each other cannot nest.
+      : element.type === "text" ? markdownToPlainText(String(text ?? "").replace(/#[A-Za-z0-9_-]{16,36}/g, "")).split("\n")[0]
+      : "";
+    const name = own.replace(/[[\]()]/g, "").trim();
+    if (name) return name.length > 30 ? `${name.slice(0, 29)}…` : name;
+    if (shape === "pin") return "alfinete";
+    if (shape === "string") return "linha";
+    const kinds: Record<string, string> = { image: "imagem", text: "texto", shape: "forma", drawing: "desenho" };
+    return kinds[element.type] ?? "item";
+  }
+
   async function copyId(element: BoardElement): Promise<void> {
-    await navigator.clipboard.writeText(`#${element.id}`);
-    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "ID copiado: cole em um texto para criar o link" }));
+    await navigator.clipboard.writeText(`[${elementLabel(element)}](#${element.id})`);
+    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "Link copiado: cole em um texto e troque o rótulo se quiser" }));
   }
 
   /** Centers the board on an element and selects it. */

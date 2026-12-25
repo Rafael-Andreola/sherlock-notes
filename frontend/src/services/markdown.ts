@@ -3,7 +3,7 @@ export interface MarkdownSegment {
   bold?: boolean;
   italic?: boolean;
   code?: boolean;
-  /** Id of the board element named by a "#id" mention. */
+  /** Id of the board element named by a "#id" or "[label](#id)" mention. */
   ref?: string;
 }
 
@@ -19,8 +19,9 @@ const TASK = /^(\s*(?:[-*+]\s+)?)\[([ xX]?)\](?!\()\s*(.*)$/;
 
 function parseInline(text: string): MarkdownSegment[] {
   const segments: MarkdownSegment[] = [];
+  const labelled = /^\[([^\]]+)\]\(#([A-Za-z0-9_-]{16,36})\)$/;
   // Mentions come first: ids may contain "_", which would otherwise start italics.
-  const pattern = /(#[A-Za-z0-9_-]{16,36}(?![A-Za-z0-9_-])|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
+  const pattern = /(\[[^\]]+\]\(#[A-Za-z0-9_-]{16,36}\)|#[A-Za-z0-9_-]{16,36}(?![A-Za-z0-9_-])|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
   let cursor = 0;
 
   for (const match of text.matchAll(pattern)) {
@@ -28,7 +29,10 @@ function parseInline(text: string): MarkdownSegment[] {
     if (index > cursor) segments.push({ text: text.slice(cursor, index) });
 
     const value = match[0];
-    if (value.startsWith("#")) {
+    const mention = value.match(labelled);
+    if (mention) {
+      segments.push({ text: mention[1], ref: mention[2] });
+    } else if (value.startsWith("#")) {
       segments.push({ text: value, ref: value.slice(1) });
     } else if (value.startsWith("**") || value.startsWith("__")) {
       segments.push({ text: value.slice(2, -2), bold: true });
@@ -85,6 +89,7 @@ export function markdownToPlainText(markdown: string): string {
   return parseMarkdown(markdown)
     .map((line) => line.text)
     .map((text) => text
+      .replace(/\[([^\]]+)\]\(#[A-Za-z0-9_-]+\)/g, "$1")
       .replace(/\*\*([^*]+)\*\*/g, "$1")
       .replace(/__([^_]+)__/g, "$1")
       .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "$1")
