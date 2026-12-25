@@ -15,6 +15,9 @@ export interface InboxBridge {
   setPlaced: (id: string, placed: boolean) => Promise<void>;
   remove: (id: string) => Promise<void>;
   shortcutRegistered: () => Promise<boolean>;
+  /** Off takes away both the shortcut and the inbox; what is in it is kept. */
+  enabled: () => Promise<boolean>;
+  setEnabled: (enabled: boolean) => Promise<void>;
   onChange: (callback: () => void) => () => void;
 }
 

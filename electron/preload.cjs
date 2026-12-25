@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("sherlockDesktop", {
     setPlaced: (id, placed) => ipcRenderer.invoke("inbox:set-placed", id, placed),
     remove: (id) => ipcRenderer.invoke("inbox:remove", id),
     shortcutRegistered: () => ipcRenderer.invoke("inbox:shortcut-registered"),
+    enabled: () => ipcRenderer.invoke("inbox:enabled"),
+    setEnabled: (enabled) => ipcRenderer.invoke("inbox:set-enabled", enabled),
     /** Returns a function that stops listening. */
     onChange: (callback) => {
       const listener = () => callback();

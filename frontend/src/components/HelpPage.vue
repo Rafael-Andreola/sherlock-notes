@@ -25,6 +25,7 @@ const sections = [
     "Em qualquer programa, copie um texto ou um print (Win+Shift+S) e aperte Ctrl+Alt+S. O app precisa estar aberto, mesmo minimizado.",
     "A captura vai para a caixa de entrada, o botão com a bandeja no topo. A caixa é a mesma para todos os casos.",
     "Arraste uma captura da caixa para o quadro, ou use o botão para colocá-la no centro da tela. Ctrl+Z devolve à caixa.",
+    "Na engrenagem, desligue Captura e caixa de entrada para soltar o atalho e esconder a caixa. O que já está nela é guardado.",
   ] }] : []),
   { title: "Seleção e edição", items: [
     "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",

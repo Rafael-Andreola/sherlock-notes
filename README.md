@@ -16,7 +16,7 @@ Já existe:
 - Quadro Konva.js com texto, formas, alfinetes ligados por linhas, desenho livre, zoom, pan e desfazer.
 - Imagens coladas com `Ctrl+V` ou arrastadas do computador, com moldura e legenda.
 - Molduras nomeadas, que movem o que está dentro delas.
-- Captura por atalho global (`Ctrl+Alt+S`) do que foi copiado, com caixa de entrada para levar ao quadro.
+- Captura por atalho global (`Ctrl+Alt+S`) do que foi copiado, com caixa de entrada para levar ao quadro. Dá para desligar na engrenagem.
 - Pistas com mesa própria, copiáveis para o quadro.
 - Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
 - Persistência em SQLite com conflito por versão.

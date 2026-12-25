@@ -302,6 +302,17 @@ ipcMain.handle("inbox:remove", (_event, id) => {
   inboxChanged();
 });
 ipcMain.handle("inbox:shortcut-registered", () => shortcutRegistered);
+ipcMain.handle("inbox:enabled", () => inbox.isEnabled());
+ipcMain.handle("inbox:set-enabled", (_event, enabled) => {
+  inbox.setEnabled(Boolean(enabled));
+  applyShortcut();
+});
+
+/** Takes the shortcut, or gives it back to the other programs when capture is off. */
+function applyShortcut() {
+  globalShortcut.unregister(CAPTURE_SHORTCUT);
+  shortcutRegistered = inbox.isEnabled() && globalShortcut.register(CAPTURE_SHORTCUT, capture);
+}
 
 function setUpCapture() {
   // Windows shows notifications only for an app with a known identity.
@@ -312,7 +323,7 @@ function setUpCapture() {
   } catch (error) {
     console.error(error);
   }
-  shortcutRegistered = globalShortcut.register(CAPTURE_SHORTCUT, capture);
+  applyShortcut();
 }
 
 app.whenReady().then(() => {

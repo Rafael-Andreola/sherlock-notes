@@ -12,6 +12,21 @@ const MAX_TEXT = 5000;
  */
 function createInbox(dir) {
   const indexFile = path.join(dir, "index.json");
+  const settingsFile = path.join(dir, "settings.json");
+
+  /** Capture is on unless the user turned it off. */
+  function isEnabled() {
+    try {
+      return JSON.parse(fs.readFileSync(settingsFile, "utf8")).enabled !== false;
+    } catch {
+      return true;
+    }
+  }
+
+  function setEnabled(enabled) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(settingsFile, JSON.stringify({ enabled }));
+  }
 
   function read() {
     try {
@@ -87,7 +102,7 @@ function createInbox(dir) {
     write(items.filter((item) => item.id !== id));
   }
 
-  return { add, list, setPlaced, remove, purge };
+  return { add, list, setPlaced, remove, purge, isEnabled, setEnabled };
 }
 
 module.exports = { createInbox };

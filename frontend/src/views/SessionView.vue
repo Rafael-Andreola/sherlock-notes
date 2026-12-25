@@ -48,6 +48,8 @@ const captureCount = ref(0);
 /** Only the desktop app captures. */
 const inbox = inboxBridge();
 let stopWatchingInbox: (() => void) | undefined;
+/** Unknown until the app answers, so the button does not show and vanish. */
+const captureEnabled = ref(false);
 const boardSearch = ref<InstanceType<typeof BoardSearch> | null>(null);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
@@ -99,6 +101,12 @@ function toggleInbox(): void {
   inboxOpen.value = !inboxOpen.value || activeWorkspaceTab.value !== "board";
   activeWorkspaceTab.value = "board";
   sessionMenuOpen.value = exportMenuOpen.value = searchOpen.value = false;
+}
+
+async function setCapture(enabled: boolean): Promise<void> {
+  await inbox?.setEnabled(enabled);
+  captureEnabled.value = enabled;
+  if (!enabled) inboxOpen.value = false;
 }
 
 async function countCaptures(): Promise<void> {
@@ -306,6 +314,7 @@ onMounted(async () => {
   applyTheme(darkMode.value);
   stopWatchingInbox = inbox?.onChange(() => void countCaptures());
   void countCaptures();
+  void inbox?.enabled().then((enabled) => { captureEnabled.value = enabled; });
   // Clues belong to the table (RPG) mode.
   await Promise.all([loadPlayers(), isSolo ? undefined : loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
@@ -384,7 +393,7 @@ onUnmounted(() => {
         <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">{{ isSolo ? "Arquivar" : "Encerrar" }}</button>
         <button id="logout-button" type="button" class="secondary-button" @click="logout">{{ isSolo ? "Meus casos" : "Sair" }}</button>
         <button
-          v-if="inbox"
+          v-if="captureEnabled"
           type="button"
           class="settings-button inbox-button"
           :aria-expanded="inboxOpen"
@@ -455,6 +464,22 @@ onUnmounted(() => {
               :checked="darkMode"
               aria-label="Modo escuro"
               @change="applyTheme(($event.target as HTMLInputElement).checked)"
+            />
+            <span aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div v-if="inbox" class="theme-setting">
+          <div>
+            <strong>Captura e caixa de entrada</strong>
+            <span>Atalho Ctrl+Alt+S, mesmo em outros programas</span>
+          </div>
+          <label class="theme-switch">
+            <input
+              type="checkbox"
+              :checked="captureEnabled"
+              aria-label="Captura e caixa de entrada"
+              @change="setCapture(($event.target as HTMLInputElement).checked)"
             />
             <span aria-hidden="true"></span>
           </label>

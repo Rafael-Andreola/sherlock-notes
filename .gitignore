@@ -34,6 +34,7 @@ data/database/*.db-shm
 data/database/*.db-wal
 data/uploads/*
 !data/uploads/.gitkeep
+data/inbox/
 
 # Editors and operating systems
 .vscode/
