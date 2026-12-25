@@ -8,6 +8,7 @@ import { createPinLayer, isPinOrString, withDependents, type PinLayer } from "./
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
+import { attachAutoPan } from "./auto-pan";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { textContent, textPrefs } from "./text-prefs";
@@ -44,6 +45,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   });
   const layer = new Konva.Layer();
   stage.add(layer);
+  const stopAutoPan = attachAutoPan(stage);
 
   const transformer = new Konva.Transformer({
     rotateEnabled: true,
@@ -1347,6 +1349,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   return () => {
     listeners.abort();
+    stopAutoPan();
     barApp.unmount();
     resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);

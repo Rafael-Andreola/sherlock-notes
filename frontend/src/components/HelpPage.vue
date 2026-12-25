@@ -16,6 +16,7 @@ const sections = [
     "A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele.",
     "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
     "Arraste uma área vazia para mover o quadro e use a roda do mouse para o zoom.",
+    "Leve um objeto até a borda para o quadro andar junto.",
     "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
   ] },
   { title: "Seleção e edição", items: [
