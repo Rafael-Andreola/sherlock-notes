@@ -85,6 +85,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Imagens com moldura ou legenda mantêm a proporção ao redimensionar.
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto, também na mesa da pista. Uma ação em grupo é desfeita de uma vez.
+- `Ctrl+Y` ou `Ctrl+Shift+Z` refaz o que foi desfeito, no quadro do caso. Uma nova alteração descarta o que havia para refazer.
 - `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.
 - Cliques são convertidos para coordenadas relativas do plano, preservando o ponto clicado durante zoom e pan.
 - Um clique em um objeto seleciona o objeto e exibe o Transformer.

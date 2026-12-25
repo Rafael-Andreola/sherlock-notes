@@ -95,6 +95,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     | { kind: "update"; befores: BoardElement[] };
 
   const undoStack: UndoAction[] = [];
+  const redoStack: UndoAction[] = [];
 
   function cloneElement(element: BoardElement): BoardElement {
     return {
@@ -104,6 +105,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   function pushUndo(action: UndoAction): void {
+    // A new change starts another path; what was undone can no longer be redone.
+    redoStack.length = 0;
     undoStack.push(action);
     if (undoStack.length > 50) undoStack.shift();
   }
@@ -1163,25 +1166,27 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     void createElement({ type: "drawing", x: minX, y: minY, width, height, content: { points: normalizedPoints } });
   });
 
-  async function undoLastAction(): Promise<void> {
-    const action = undoStack.pop();
-    if (!action) return;
-
+  /** Reverts an action and returns the one that reverts the reversal, for the other stack. */
+  async function revert(action: UndoAction): Promise<UndoAction> {
     if (action.kind === "create") {
-      for (const id of action.elementIds) await rechangeElement(id);
+      const removed: BoardElement[] = [];
+      // An element may already be gone together with an earlier one.
+      for (const id of action.elementIds) removed.push(...await rechangeElement(id));
       pins.render();
       selection.refresh();
-      return;
+      return { kind: "delete", elements: removed.sort((a, b) => a.z_index - b.z_index) };
     }
 
     if (action.kind === "delete") {
       for (const element of action.elements) await restoreElement(element);
-      return;
+      return { kind: "create", elementIds: action.elements.map(({ id }) => id) };
     }
 
+    const current: BoardElement[] = [];
     [...action.befores].reverse().forEach((before) => {
       const element = renderedElements.get(before.id);
       if (!element) return;
+      current.push(cloneElement(element));
       const { x, y, width, height, rotation, z_index, content } = before;
       Object.assign(element, { x, y, width, height, rotation, z_index, content });
       redrawElement(element);
@@ -1189,6 +1194,19 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
     refreshLinkedArrows();
     refreshMentions();
+    return { kind: "update", befores: current };
+  }
+
+  let history: Promise<void> = Promise.resolve();
+
+  /** Takes the last action of one stack to the other. Keys held down are handled one at a time. */
+  function stepHistory(from: UndoAction[], to: UndoAction[]): void {
+    history = history.then(async () => {
+      const action = from.pop();
+      if (action) to.push(await revert(action));
+    }).catch((error) => {
+      window.alert(error instanceof Error ? error.message : "Não foi possível desfazer ou refazer");
+    });
   }
 
   async function pasteBoardClipboard(): Promise<void> {
@@ -1254,9 +1272,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
 
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
       event.preventDefault();
-      void undoLastAction();
+      // Ctrl+Y or Ctrl+Shift+Z redoes.
+      if (key === "y" || event.shiftKey) stepHistory(redoStack, undoStack);
+      else stepHistory(undoStack, redoStack);
       return;
     }
 

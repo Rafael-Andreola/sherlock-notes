@@ -21,7 +21,7 @@ const sections = [
   ] },
   { title: "Seleção e edição", items: [
     "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
-    "Ctrl+C e Ctrl+V copiam objetos, Delete exclui e Ctrl+Z desfaz.",
+    "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
     "Esc cancela o que está aberto e volta para Selecionar.",
   ] },
   { title: "Texto", items: [
