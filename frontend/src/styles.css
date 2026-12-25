@@ -2761,6 +2761,32 @@ body {
   padding: 3px;
 }
 
+/* Color pickers show as a round sample of the chosen color. */
+.text-tool-bar input[type="color"],
+.object-context-menu input[type="color"] {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+}
+
+.text-tool-bar input[type="color"]::-webkit-color-swatch-wrapper,
+.object-context-menu input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.text-tool-bar input[type="color"]::-webkit-color-swatch,
+.object-context-menu input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+
 .text-tool-bar button.is-active {
   background: var(--forest-strong);
   color: #ffffff;
