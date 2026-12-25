@@ -16,6 +16,7 @@ import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown, toggleTask, type MarkdownSegment } from "../services/markdown";
 import { textMeasurer, wrapSegments } from "./text-layout";
+import { alertDialog } from "../services/dialog";
 import ObjectMenu from "../components/ObjectMenu.vue";
 
 const MIN_TEXT_WIDTH = 80;
@@ -309,7 +310,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
             element.updated_at = retried.updated_at;
             pendingPersistence.delete(element.id);
           } catch (retryError) {
-            window.alert(retryError instanceof Error ? retryError.message : "Conflito ao salvar elemento");
+            void alertDialog(retryError instanceof Error ? retryError.message : "Conflito ao salvar elemento");
           }
         }
       }
@@ -1205,7 +1206,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       const action = from.pop();
       if (action) to.push(await revert(action));
     }).catch((error) => {
-      window.alert(error instanceof Error ? error.message : "Não foi possível desfazer ou refazer");
+      void alertDialog(error instanceof Error ? error.message : "Não foi possível desfazer ou refazer");
     });
   }
 

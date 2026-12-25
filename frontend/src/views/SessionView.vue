@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { CircleHelp, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
@@ -159,7 +160,7 @@ async function renameSession(event: Event): Promise<void> {
     props.auth.session.name = updated.name;
     showFeedback("Nome do caso atualizado");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao renomear o caso");
+    void alertDialog(caught instanceof Error ? caught.message : "Falha ao renomear o caso");
   }
 }
 
@@ -183,7 +184,7 @@ async function changeIcon(event: Event): Promise<void> {
     await saveIcon(await squareIcon(file));
     showFeedback("Ícone do caso atualizado");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao salvar o ícone");
+    void alertDialog(caught instanceof Error ? caught.message : "Falha ao salvar o ícone");
   }
 }
 
@@ -191,12 +192,12 @@ async function removeIcon(): Promise<void> {
   try {
     await saveIcon("");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao remover o ícone");
+    void alertDialog(caught instanceof Error ? caught.message : "Falha ao remover o ícone");
   }
 }
 
 async function removePlayer(playerId: string): Promise<void> {
-  if (!window.confirm("Remover este participante do caso?")) return;
+  if (!(await confirmDialog({ title: "Remover participante", message: "Remover este participante do caso?", confirmLabel: "Remover", danger: true }))) return;
 
   try {
     await apiRequest<void>(`/api/sessions/${props.auth.session.id}/players/${playerId}`, {
@@ -205,12 +206,15 @@ async function removePlayer(playerId: string): Promise<void> {
     });
     players.value = players.value.filter((player) => player.id !== playerId);
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : "Falha ao remover participante");
+    void alertDialog(caught instanceof Error ? caught.message : "Falha ao remover participante");
   }
 }
 
 async function closeSession(): Promise<void> {
-  if (!window.confirm(isSolo ? "Arquivar este caso? Você pode reabri-lo pela lista de casos." : "Encerrar o caso atual?")) return;
+  const confirmed = await confirmDialog(isSolo
+    ? { title: "Arquivar caso", message: "Arquivar este caso? Você pode reabri-lo pela lista de casos.", confirmLabel: "Arquivar" }
+    : { title: "Encerrar caso", message: "Encerrar o caso atual?", confirmLabel: "Encerrar", danger: true });
+  if (!confirmed) return;
 
   try {
     await apiRequest(`/api/sessions/${props.auth.session.id}/close`, {
@@ -221,7 +225,7 @@ async function closeSession(): Promise<void> {
     clearAuth();
     emit("loggedOut");
   } catch (caught) {
-    window.alert(caught instanceof Error ? caught.message : isSolo ? "Falha ao arquivar o caso" : "Falha ao encerrar o caso");
+    void alertDialog(caught instanceof Error ? caught.message : isSolo ? "Falha ao arquivar o caso" : "Falha ao encerrar o caso");
   }
 }
 

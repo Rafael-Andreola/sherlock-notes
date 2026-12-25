@@ -4,6 +4,7 @@ import { Trash2 } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { removeMyCase } from "../services/auth";
+import { confirmDialog } from "../services/dialog";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
 
@@ -58,10 +59,15 @@ function restoreCase(item: CaseSummary): Promise<void> {
   }, "Não foi possível reabrir o caso");
 }
 
-function deleteCase(item: CaseSummary): Promise<void> {
-  const question = `Excluir o caso "${item.name}"? O quadro, os textos e as imagens dele serão apagados para sempre. Isso não pode ser desfeito.`;
-  if (!window.confirm(question)) return Promise.resolve();
-  return run(async () => {
+async function deleteCase(item: CaseSummary): Promise<void> {
+  const confirmed = await confirmDialog({
+    title: "Excluir caso",
+    message: `Excluir o caso "${item.name}"? O quadro, os textos e as imagens dele serão apagados para sempre. Isso não pode ser desfeito.`,
+    confirmLabel: "Excluir",
+    danger: true,
+  });
+  if (!confirmed) return;
+  await run(async () => {
     await apiRequest<void>(`/api/cases/${item.id}`, { method: "DELETE" });
     removeMyCase(item.id);
     await loadCases();
