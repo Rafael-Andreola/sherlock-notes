@@ -8,6 +8,8 @@ import { isSolo } from "../services/desktop";
 import { initializeBoard, setBoardFont, setBoardTheme } from "../board/board";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
+import TextToolBar from "../components/TextToolBar.vue";
+import { FONT_OPTIONS as fontOptions } from "../board/text-prefs";
 import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
@@ -36,12 +38,6 @@ const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
 let disposeBoard: (() => void) | undefined;
 let unmounted = false;
-const fontOptions = [
-  { id: "architects", label: "Architects Daughter", family: "Architects Daughter, cursive" },
-  { id: "courier", label: "Courier Prime", family: "Courier Prime, Courier New, monospace" },
-  { id: "special-elite", label: "Special Elite", family: "Special Elite, Courier New, monospace" },
-  { id: "typewriter", label: "Máquina de escrever", family: "Courier New, monospace" },
-] as const;
 const selectedFont = ref(localStorage.getItem("sherlock-notes-font") || "architects");
 
 function trackBoardTool(event: Event): void {
@@ -392,6 +388,7 @@ onUnmounted(() => {
           <button type="button" role="menuitem" :title="toolHint('pan')" :aria-keyshortcuts="TOOLS.pan.key" data-tool="pan"><span class="tool-symbol">✥</span><span>Mover quadro</span><kbd aria-hidden="true">{{ TOOLS.pan.key }}</kbd></button>
         </div>
         <PinColorBar :tool="boardTool" />
+        <TextToolBar :tool="boardTool" :dark="darkMode" />
         <div id="object-context-menu" class="object-context-menu" role="menu" hidden></div>
       </div>
     </section>

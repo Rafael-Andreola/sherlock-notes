@@ -10,6 +10,7 @@ import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
+import { textContent, textPrefs } from "./text-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 
@@ -345,7 +346,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       offset: { x: 8, y: 4 },
       fontSize,
       lineHeight: 1.35,
-      fontFamily: boardFontFamily,
+      fontFamily: String(element.content.fontFamily || boardFontFamily),
       color: String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520")),
       bold: element.content.bold === true,
       italic: element.content.italic === true,
@@ -364,6 +365,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       const textColor = String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520"));
       const textBold = element.content.bold === true;
       const textItalic = element.content.italic === true;
+      const textFont = String(element.content.fontFamily || boardFontFamily);
       const group = new Konva.Group();
       let cursorY = 4;
 
@@ -381,7 +383,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
             fontStyle: segment.bold || isHeading || textBold
               ? textItalic || segment.italic ? "bold italic" : "bold"
               : textItalic || segment.italic ? "italic" : "normal",
-            fontFamily: boardFontFamily,
+            fontFamily: textFont,
             fill: textColor,
           });
           group.add(textNode);
@@ -1108,17 +1110,21 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
       if (activeTool === "text") {
         const scale = stage.scaleX();
+        const style = textContent();
+        const fontSize = textPrefs.fontSize;
         openTextEditor("", screenPosition, (text) => {
           if (!text.trim()) return;
-          const size = estimateTextSize(text.trim(), 220, 18);
-          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), fontSize: 18 } });
+          const size = estimateTextSize(text.trim(), 220, fontSize);
+          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), ...style } });
         }, null, {
           transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
           offset: { x: 8, y: 4 },
-          fontSize: 18,
+          fontSize,
           lineHeight: 1.35,
-          fontFamily: boardFontFamily,
-          color: darkTheme ? "#f7f8f4" : "#1d2520",
+          fontFamily: textPrefs.fontFamily || boardFontFamily,
+          color: textPrefs.color || (darkTheme ? "#f7f8f4" : "#1d2520"),
+          bold: textPrefs.bold,
+          italic: textPrefs.italic,
         });
         return;
       }

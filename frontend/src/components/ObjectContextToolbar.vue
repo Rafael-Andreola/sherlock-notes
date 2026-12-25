@@ -4,6 +4,7 @@ import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions,
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
+import { FONT_OPTIONS } from "../board/text-prefs";
 
 const props = defineProps<{ element: BoardElement; dark: boolean }>();
 const emit = defineEmits<{
@@ -89,6 +90,15 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
 
   <template v-else-if="element.type === 'text'">
     <span class="object-context-divider" aria-hidden="true"></span>
+    <select
+      :value="element.content.fontFamily ?? ''"
+      title="Fonte"
+      aria-label="Fonte"
+      @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
+    >
+      <option value="">Fonte do quadro</option>
+      <option v-for="font in FONT_OPTIONS" :key="font.id" :value="font.family">{{ font.label }}</option>
+    </select>
     <button
       type="button"
       :class="{ 'is-active': element.content.bold === true }"

@@ -2704,3 +2704,69 @@ body {
 .board-empty[hidden] {
   display: none;
 }
+
+.text-tool-bar {
+  position: absolute;
+  z-index: 12;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 22px rgba(31, 40, 33, 0.14);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.text-tool-bar button,
+.text-tool-bar select,
+.text-tool-bar input[type="color"],
+.object-context-menu select {
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.82rem var(--ui-font);
+}
+
+.text-tool-bar button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  padding: 0 8px;
+}
+
+.text-tool-bar select {
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.object-context-menu select {
+  width: auto;
+  max-width: 150px;
+}
+
+.text-tool-bar input[type="color"] {
+  flex: none;
+  width: 34px;
+  padding: 3px;
+}
+
+.text-tool-bar button.is-active {
+  background: var(--forest-strong);
+  color: #ffffff;
+}
+
+.text-tool-bar .context-size {
+  min-width: 24px;
+  font-size: 0.82rem;
+  text-align: center;
+}

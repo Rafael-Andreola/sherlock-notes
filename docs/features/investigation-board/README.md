@@ -56,6 +56,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 
 - Konva.js renderiza o stage e os elementos.
 - No desktop, uma barra fixa na lateral do quadro tem seleção, texto, caixa, círculo, alfinete, linha, desenho e pan. O botão direito em área vazia abre o mesmo menu; em telas de toque ele abre pelo botão `Adicionar`.
+- Com a ferramenta Texto, uma barra no topo do quadro define fonte, tamanho, negrito, itálico e cor dos próximos textos. A fonte também pode ser trocada no menu de um texto já criado.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.
 - Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.

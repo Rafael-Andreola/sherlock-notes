@@ -189,7 +189,7 @@ export function createEvidenceStage(
           text: String(element.content.text ?? "Texto"),
           fontSize: Number(element.content.fontSize ?? 18),
           fontStyle,
-          fontFamily: boardFont(),
+          fontFamily: String(element.content.fontFamily || boardFont()),
           fill: String(element.content.color ?? defaultColors(isDarkTheme()).ink),
           width: element.width,
           height: element.height,
