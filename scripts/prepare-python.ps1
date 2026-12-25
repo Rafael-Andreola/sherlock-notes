@@ -1,6 +1,10 @@
 ﻿# Builds build/python: the portable Python that the installer ships, with the backend dependencies.
 $ErrorActionPreference = "Stop"
 
+# Started from PowerShell 7 (as on GitHub Actions), Windows PowerShell inherits its module path and loads
+# modules that do not work here, which breaks Expand-Archive. Only its own modules are needed.
+$env:PSModulePath = "$PSHOME\Modules"
+
 $version = "3.14.7"
 $sha256 = "d297e5ff019966817ad8502465176139f2d3d840fa4ed84b13bed399a6ab1f15"
 $root = Split-Path -Parent $PSScriptRoot
@@ -18,10 +22,7 @@ New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
 if (-not (Test-Path $archive)) {
     Invoke-WebRequest "https://www.python.org/ftp/python/$version/python-$version-embed-amd64.zip" -OutFile $archive
 }
-# Get-FileHash is missing when Windows PowerShell is started from PowerShell 7 through npm, as on GitHub Actions.
-$bytes = [System.IO.File]::ReadAllBytes($archive)
-$hash = [System.BitConverter]::ToString([System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)) -replace '-'
-if ($hash -ne $sha256) {
+if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $sha256) {
     Remove-Item $archive
     throw "O arquivo do Python baixado não confere com o esperado."
 }
