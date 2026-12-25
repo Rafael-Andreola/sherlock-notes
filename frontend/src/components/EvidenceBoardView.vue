@@ -5,6 +5,7 @@ import ObjectContextToolbar from "./ObjectContextToolbar.vue";
 import PinColorBar from "./PinColorBar.vue";
 import { withDependents } from "../board/pins";
 import { adoptStoredImage } from "../board/nodes";
+import type { PlacedImage } from "../board/file-drop";
 import { TOOLS, announceTool, toolForKey, toolHint } from "../board/shortcuts";
 import { createEvidenceStage, type EvidenceStageController } from "../board/evidence-board";
 import type { AuthData, BoardElement, Evidence, EvidenceElement, ObjectAction } from "../models/domain";
@@ -49,7 +50,7 @@ const objectContextStyle = ref<Record<string, string>>({});
 let controller: EvidenceStageController | null = null;
 
 type UndoAction =
-  | { kind: "create"; elementId: string }
+  | { kind: "create"; elementIds: string[] }
   | { kind: "delete"; elements: EvidenceElement[] }
   | { kind: "update"; befores: EvidenceElement[] };
 
@@ -335,11 +336,30 @@ function createElement(payload: {
   return enqueue(async () => {
     try {
       const created = await postElement(evidence.id, payload);
-      pushUndo(evidence.id, { kind: "create", elementId: created.id });
+      pushUndo(evidence.id, { kind: "create", elementIds: [created.id] });
       await loadElements();
     } catch (caught) {
       emit("feedback", caught instanceof Error ? caught.message : "Não foi possível adicionar o elemento");
     }
+  });
+}
+
+/** All the images of one drop are undone together. */
+function addDroppedImages(images: PlacedImage[]): Promise<void> {
+  const evidence = selectedEvidence.value;
+  if (!evidence || !isMaster.value) return Promise.resolve();
+  return enqueue(async () => {
+    const elementIds: string[] = [];
+    try {
+      for (const { src, name, x, y, width, height } of images) {
+        const created = await postElement(evidence.id, { type: "image", x, y, width, height, content: { src, name } });
+        elementIds.push(created.id);
+      }
+    } catch (caught) {
+      emit("feedback", caught instanceof Error ? caught.message : "Não foi possível adicionar a imagem");
+    }
+    if (elementIds.length > 0) pushUndo(evidence.id, { kind: "create", elementIds });
+    await loadElements();
   });
 }
 
@@ -409,7 +429,7 @@ function undoLastAction(): Promise<void> {
     closeMenus();
     try {
       if (action.kind === "create") {
-        await removeElement(evidence.id, action.elementId);
+        for (const id of action.elementIds) await removeElement(evidence.id, id);
       } else if (action.kind === "delete") {
         // Same ids, so pins and strings find each other again.
         for (const { id, type, x, y, width, height, rotation, z_index, content } of action.elements) {
@@ -518,6 +538,8 @@ onMounted(() => {
       onOpenObjectContextMenu: openObjectContextMenu,
       onCloseMenus: closeMenus,
       onCopyElement: copyElementToBoard,
+      onDropImages: (images) => void addDroppedImages(images),
+      onFeedback: (message) => emit("feedback", message),
     });
   }
   syncSelectedEvidence();

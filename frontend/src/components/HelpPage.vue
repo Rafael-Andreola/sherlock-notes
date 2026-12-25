@@ -35,6 +35,7 @@ const sections = [
     "#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id).",
   ] },
   { title: "Imagens", items: [
+    "Arraste arquivos de imagem do computador para o quadro, um ou vários de uma vez.",
     "Dois cliques editam a legenda.",
     "Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho.",
     "A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro.",

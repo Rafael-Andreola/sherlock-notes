@@ -5,6 +5,7 @@ import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { openTextEditor } from "./text-editor";
+import { acceptImageDrop, type PlacedImage } from "./file-drop";
 import { attachLongPress, boardFont, createShapeNode, defaultColors, isDarkTheme } from "./nodes";
 
 export interface EvidenceStageCallbacks {
@@ -23,6 +24,8 @@ export interface EvidenceStageCallbacks {
   onOpenObjectContextMenu: (element: EvidenceElement, clientX: number, clientY: number) => void;
   onCloseMenus: () => void;
   onCopyElement: (element: EvidenceElement) => Promise<void>;
+  onDropImages: (images: PlacedImage[]) => void;
+  onFeedback: (message: string) => void;
 }
 
 export interface EvidenceStageController {
@@ -422,6 +425,17 @@ export function createEvidenceStage(
   };
   window.addEventListener("keydown", handleKeyDown);
 
+  const dropListeners = new AbortController();
+  acceptImageDrop({
+    stage,
+    target: editorContainer,
+    // Without a clue open there is no tool button, and nowhere to put an image.
+    isEnabled: () => isMaster && editorContainer.querySelector("#evidence-tool-menu-button") !== null,
+    onDrop: callbacks.onDropImages,
+    onRefused: callbacks.onFeedback,
+    signal: dropListeners.signal,
+  });
+
   const resize = (): void => {
     const width = stageContainer.clientWidth;
     const height = stageContainer.clientHeight;
@@ -449,6 +463,7 @@ export function createEvidenceStage(
     destroy: () => {
       stageContainer.removeEventListener("contextmenu", handleStageContextMenu);
       resizeObserver.disconnect();
+      dropListeners.abort();
       window.removeEventListener("resize", resize);
       window.removeEventListener("keydown", handleKeyDown);
       stage.destroy();

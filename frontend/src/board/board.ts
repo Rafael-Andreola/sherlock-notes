@@ -9,6 +9,7 @@ import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { attachAutoPan } from "./auto-pan";
+import { acceptImageDrop, type PlacedImage } from "./file-drop";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
@@ -1445,6 +1446,29 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       return;
     }
     if (element?.type === "text") editText(element);
+  });
+
+  /** All the images of one drop are undone together. */
+  async function addDroppedImages(images: PlacedImage[]): Promise<void> {
+    const elementIds: string[] = [];
+    try {
+      for (const { src, name, x, y, width, height } of images) {
+        const created = await createElement({ type: "image", x, y, width, height, content: { src, name } }, false);
+        if (created) elementIds.push(created.id);
+      }
+    } catch (caught) {
+      void alertDialog(caught instanceof Error ? caught.message : "Não foi possível adicionar a imagem");
+    }
+    if (elementIds.length > 0) pushUndo({ kind: "create", elementIds });
+  }
+
+  acceptImageDrop({
+    stage,
+    target: stageContainer.parentElement ?? stageContainer,
+    isEnabled: () => true,
+    onDrop: (images) => void addDroppedImages(images),
+    onRefused: (message) => window.dispatchEvent(new CustomEvent("app-feedback", { detail: message })),
+    signal: listeners.signal,
   });
 
   function insertPastedImageSource(src: string, name: string): void {

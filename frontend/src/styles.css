@@ -1016,6 +1016,18 @@ button {
   cursor: grabbing;
 }
 
+/* Drawn over the canvas, so the outline is not hidden by it. */
+.board-canvas-wrap.is-file-over::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: 20;
+  border: 2px dashed #5f806f;
+  border-radius: 12px;
+  background: rgba(95, 128, 111, 0.08);
+  pointer-events: none;
+}
+
 .board-stage.is-connecting {
   cursor: crosshair;
 }
