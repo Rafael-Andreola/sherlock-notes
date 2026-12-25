@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from "vue";
+import { X } from "@lucide/vue";
+import { TOOLS } from "../board/shortcuts";
+
+const emit = defineEmits<{ close: [] }>();
+const closeButton = ref<HTMLButtonElement | null>(null);
+
+const tools = ["select", "text", "shape", "pin", "string", "drawing", "pan"].map((id) => ({ id, ...TOOLS[id] }));
+
+const sections = [
+  { title: "Quadro", items: [
+    "Cole um print com Ctrl+V.",
+    "Com uma ferramenta escolhida, dê dois cliques em uma área vazia para criar.",
+    "A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele.",
+    "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
+    "Arraste uma área vazia para mover o quadro e use a roda do mouse para o zoom.",
+    "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
+  ] },
+  { title: "Seleção e edição", items: [
+    "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
+    "Ctrl+C e Ctrl+V copiam objetos, Delete exclui e Ctrl+Z desfaz.",
+    "Esc cancela o que está aberto e volta para Selecionar.",
+  ] },
+  { title: "Texto", items: [
+    "Dois cliques editam. Enter salva e Shift+Enter quebra a linha.",
+    "# Título, **negrito**, *itálico* e - item de lista.",
+    "- [ ] tarefa e - [x] tarefa feita viram caixas que você marca com um clique.",
+    "#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id).",
+  ] },
+  { title: "Imagens", items: [
+    "Dois cliques editam a legenda.",
+    "Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho.",
+    "A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro.",
+    "Na aba Imagens, o rótulo de uma imagem é o nome que os links para ela mostram.",
+  ] },
+  { title: "Alfinetes e linhas", items: [
+    "O alfinete prende no item embaixo dele e acompanha quando o item se move.",
+    "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
+  ] },
+  { title: "Pistas e casos", items: [
+    "A aba Pistas guarda cada pista com a própria mesa.",
+    "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro.",
+  ] },
+];
+
+// Capturing keeps the board shortcuts, such as Delete, from acting behind the page.
+function onKey(event: KeyboardEvent): void {
+  event.stopPropagation();
+  if (event.key === "Escape") emit("close");
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", onKey, true);
+  closeButton.value?.focus();
+});
+onUnmounted(() => window.removeEventListener("keydown", onKey, true));
+</script>
+
+<template>
+  <div class="help-overlay" @click.self="emit('close')">
+    <section class="help-page" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <header>
+        <h2 id="help-title">Funcionalidades</h2>
+        <button ref="closeButton" type="button" class="help-close" title="Fechar" aria-label="Fechar" @click="emit('close')"><X :size="18" /></button>
+      </header>
+      <div class="help-sections">
+        <article>
+          <h3>Atalhos das ferramentas</h3>
+          <ul class="help-shortcuts">
+            <li v-for="tool in tools" :key="tool.id"><kbd>{{ tool.key }}</kbd>{{ tool.label }}</li>
+          </ul>
+        </article>
+        <article v-for="section in sections" :key="section.title">
+          <h3>{{ section.title }}</h3>
+          <ul>
+            <li v-for="item in section.items" :key="item">{{ item }}</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </div>
+</template>

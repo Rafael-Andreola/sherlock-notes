@@ -66,6 +66,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
 - Um quadro vazio mostra uma dica de como começar.
+- O botão de ajuda, ao lado da engrenagem, abre uma página com as funcionalidades e os atalhos.
 - Cada ferramenta tem um atalho de uma tecla, no quadro e na mesa da pista: `S` selecionar, `T` texto, `C` caixa, `O` círculo, `A` alfinete, `L` linha, `D` desenho livre e `M` mover quadro. `I` insere imagem, só na mesa da pista.
 - `Esc` sai da ferramenta atual e volta para selecionar. Com um texto, uma legenda, uma linha ou um menu aberto, o primeiro `Esc` só cancela isso.
 - Os atalhos ficam na dica e ao lado de cada botão do menu. Não valem enquanto se digita nem com `Ctrl`, `Alt` ou `Shift` pressionados.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
+import { CircleHelp, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -12,6 +12,7 @@ import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
 import CaseImagesView from "../components/CaseImagesView.vue";
+import HelpPage from "../components/HelpPage.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
 
 const props = defineProps<{ auth: AuthData }>();
@@ -34,6 +35,7 @@ const evidenceDescription = ref("");
 const activeWorkspaceTab = ref<"board" | "evidence" | "images">("board");
 const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
+const helpOpen = ref(false);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
 const feedbackMessage = ref("");
@@ -310,6 +312,13 @@ onUnmounted(() => {
         <button
           type="button"
           class="settings-button"
+          aria-label="Ajuda"
+          title="Ajuda"
+          @click="helpOpen = true; sessionMenuOpen = false"
+        ><CircleHelp :size="18" /></button>
+        <button
+          type="button"
+          class="settings-button"
           :aria-expanded="sessionMenuOpen"
           aria-controls="session-menu"
           aria-label="Configurações do caso"
@@ -378,6 +387,8 @@ onUnmounted(() => {
         </ul>
       </div>
     </header>
+
+    <HelpPage v-if="helpOpen" @close="helpOpen = false" />
 
     <Transition name="feedback">
       <div v-if="feedbackMessage" class="app-feedback" role="status" aria-live="polite">
