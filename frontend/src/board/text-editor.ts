@@ -19,13 +19,22 @@ export interface CanvasTextStyle {
   node?: Konva.Node;
 }
 
+/** Controls that change the look of the text being typed, so using them does not end the edit. */
+const STYLE_CONTROLS = ".text-tool-bar";
+
+export interface TextEditorHandle {
+  /** Applies a new look to the text being typed. */
+  restyle(style: Partial<CanvasTextStyle>): void;
+}
+
 export function openTextEditor(
   initialText: string,
   position: { x: number; y: number },
   onSave: (text: string) => void,
   targetContainer?: HTMLElement | null,
   canvasStyle?: CanvasTextStyle,
-): void {
+  onClose?: () => void,
+): TextEditorHandle | void {
   document.querySelector(".inline-text-editor")?.remove();
   const isDesktop = window.matchMedia("(pointer: fine) and (min-width: 761px)").matches;
 
@@ -55,17 +64,20 @@ export function openTextEditor(
         transformOrigin: "0 0",
         transform: `matrix(${transform.join(",")}) translate(${offset.x}px, ${offset.y}px)`,
       });
+      applyStyle(canvasStyle);
+      if (width) textarea.style.width = `${width}px`;
+    }
+    function applyStyle(style: CanvasTextStyle): void {
       Object.assign(textarea.style, {
-        fontFamily: canvasStyle.fontFamily,
-        fontSize: `${canvasStyle.fontSize}px`,
-        lineHeight: String(canvasStyle.lineHeight),
-        fontWeight: canvasStyle.bold ? "bold" : "normal",
-        fontStyle: canvasStyle.italic ? "italic" : "normal",
-        color: canvasStyle.color,
-        caretColor: canvasStyle.color,
+        fontFamily: style.fontFamily,
+        fontSize: `${style.fontSize}px`,
+        lineHeight: String(style.lineHeight),
+        fontWeight: style.bold ? "bold" : "normal",
+        fontStyle: style.italic ? "italic" : "normal",
+        color: style.color,
+        caretColor: style.color,
         maxHeight: "none",
       });
-      if (width) textarea.style.width = `${width}px`;
     }
     const opacity = canvasStyle?.node?.opacity() ?? 1;
     canvasStyle?.node?.opacity(0);
@@ -96,11 +108,26 @@ export function openTextEditor(
     const close = (save: boolean): void => {
       if (finished) return;
       finished = true;
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("change", refocus, true);
       editor.remove();
       canvasStyle?.node?.opacity(opacity);
       canvasStyle?.node?.getLayer()?.batchDraw();
       if (save) onSave(textarea.value);
+      onClose?.();
     };
+
+    const inStyleControls = (target: EventTarget | null): boolean => target instanceof Element && Boolean(target.closest(STYLE_CONTROLS));
+    // Once a style control holds the focus, the textarea no longer reports clicks elsewhere.
+    function closeOutside(event: Event): void {
+      if (!editor.contains(event.target as Node) && !inStyleControls(event.target)) close(true);
+    }
+    // Back to typing after picking a font or a color.
+    function refocus(event: Event): void {
+      if (inStyleControls(event.target)) textarea.focus({ preventScroll: true });
+    }
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("change", refocus, true);
 
     textarea.addEventListener("input", resize);
     textarea.addEventListener("keydown", (event) => {
@@ -112,12 +139,20 @@ export function openTextEditor(
         close(true);
       }
     });
-    textarea.addEventListener("blur", () => close(true));
+    textarea.addEventListener("blur", (event) => {
+      if (!inStyleControls(event.relatedTarget)) close(true);
+    });
 
     resize();
     textarea.focus({ preventScroll: true });
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
-    return;
+    return {
+      restyle(style) {
+        if (finished || !canvasStyle) return;
+        applyStyle(Object.assign(canvasStyle, style));
+        resize();
+      },
+    };
   }
 
   const editor = document.createElement("div");

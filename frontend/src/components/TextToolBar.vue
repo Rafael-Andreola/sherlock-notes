@@ -7,10 +7,15 @@ defineProps<{ tool: string; dark: boolean }>();
 function resize(delta: number): void {
   textPrefs.fontSize = Math.max(10, Math.min(72, textPrefs.fontSize + delta));
 }
+
+/** Clicking the bar must not take the caret out of a text being typed. */
+function keepTextFocus(event: MouseEvent): void {
+  if (!(event.target as Element).closest("select, input")) event.preventDefault();
+}
 </script>
 
 <template>
-  <div v-if="tool === 'text'" class="text-tool-bar" role="group" aria-label="Opções do texto">
+  <div v-if="tool === 'text'" class="text-tool-bar" role="group" aria-label="Opções do texto" @mousedown="keepTextFocus">
     <select v-model="textPrefs.fontFamily" title="Fonte" aria-label="Fonte">
       <option value="">{{ FONT_OPTIONS[0].label }}</option>
       <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ font.label }}</option>

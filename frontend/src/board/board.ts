@@ -1,5 +1,5 @@
 import Konva from "konva";
-import { createApp, h, shallowRef, type App } from "vue";
+import { createApp, h, shallowRef, type App, watch } from "vue";
 import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
 import type { AuthData, Board, BoardElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
@@ -1325,23 +1325,27 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
       if (activeTool === "text") {
         const scale = stage.scaleX();
-        const style = textContent();
-        const fontSize = textPrefs.fontSize;
-        openTextEditor("", screenPosition, (text) => {
-          if (!text.trim()) return;
-          const size = estimateTextSize(text.trim(), 220, fontSize);
-          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), ...style } });
-        }, null, {
-          transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
-          offset: { x: 8, y: 4 },
-          width: 220 - 16,
-          fontSize,
-          lineHeight: 1.35,
+        const look = () => ({
+          fontSize: textPrefs.fontSize,
           fontFamily: textPrefs.fontFamily || boardFontFamily,
           color: textPrefs.color || (darkTheme ? "#f7f8f4" : "#1d2520"),
           bold: textPrefs.bold,
           italic: textPrefs.italic,
         });
+        let stopFollowing: (() => void) | null = null;
+        const editor = openTextEditor("", screenPosition, (text) => {
+          if (!text.trim()) return;
+          const size = estimateTextSize(text.trim(), AUTO_TEXT_WIDTH, textPrefs.fontSize);
+          void createElement({ type: "text", x: position.x, y: position.y, width: size.width, height: size.height, content: { text: text.trim(), ...textContent() } });
+        }, null, {
+          transform: [scale, 0, 0, scale, screenPosition.x, screenPosition.y],
+          offset: { x: 8, y: 4 },
+          width: AUTO_TEXT_WIDTH - 16,
+          lineHeight: 1.35,
+          ...look(),
+        }, () => stopFollowing?.());
+        // Choices made in the bar while typing apply to this text.
+        if (editor) stopFollowing = watch(textPrefs, () => editor.restyle(look()));
         return;
       }
 
