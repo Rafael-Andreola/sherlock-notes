@@ -2374,6 +2374,33 @@ body {
   text-align: left;
 }
 
+.case-item {
+  display: flex;
+  gap: 6px;
+}
+
+.case-item > .my-case-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.case-delete {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.case-delete:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
 .my-case-row:hover {
   border-color: #aab9a4;
   background: #f1f5ef;

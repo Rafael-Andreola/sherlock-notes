@@ -1,7 +1,9 @@
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from app.core.config import settings
 from app.core.database import database_connection
+from app.core.media import FILE_NAME
 from app.modules.sessions.service import create_session, issue_token, now_iso
 
 
@@ -72,6 +74,39 @@ def open_case(case_id: str) -> dict | None:
         "session": dict(session),
         "player": {**dict(profile), "last_seen_at": now_iso()},
     }
+
+
+# Everything in the database that can name a stored image.
+CASE_MEDIA_QUERY = """
+    SELECT icon AS text, id AS session_id FROM sessions
+    UNION ALL
+    SELECT be.content_json, b.session_id
+    FROM board_elements be JOIN investigation_boards b ON b.id = be.board_id
+    UNION ALL
+    SELECT ee.content_json, e.session_id
+    FROM evidence_elements ee JOIN evidences e ON e.id = ee.evidence_id
+"""
+
+
+def delete_case(case_id: str) -> bool:
+    """Erase the case, its contents and the image files that no other case uses."""
+    with database_connection() as connection:
+        if connection.execute("SELECT 1 FROM sessions WHERE id = ?", (case_id,)).fetchone() is None:
+            return False
+        own: set[str] = set()
+        others: set[str] = set()
+        for row in connection.execute(CASE_MEDIA_QUERY):
+            names = own if row["session_id"] == case_id else others
+            names.update(match[0] for match in FILE_NAME.finditer(row["text"] or ""))
+        # Clues and the board go first: their rows point at the players the session takes with it.
+        connection.execute("DELETE FROM evidences WHERE session_id = ?", (case_id,))
+        connection.execute("DELETE FROM investigation_boards WHERE session_id = ?", (case_id,))
+        connection.execute("DELETE FROM sessions WHERE id = ?", (case_id,))
+        connection.commit()
+
+    for name in own - others:
+        (settings.uploads_path / name).unlink(missing_ok=True)
+    return True
 
 
 def restore_case(case_id: str) -> dict | None:

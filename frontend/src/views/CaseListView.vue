@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { Trash2 } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiRequest } from "../services/api";
+import { removeMyCase } from "../services/auth";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
 
@@ -56,6 +58,16 @@ function restoreCase(item: CaseSummary): Promise<void> {
   }, "Não foi possível reabrir o caso");
 }
 
+function deleteCase(item: CaseSummary): Promise<void> {
+  const question = `Excluir o caso "${item.name}"? O quadro, os textos e as imagens dele serão apagados para sempre. Isso não pode ser desfeito.`;
+  if (!window.confirm(question)) return Promise.resolve();
+  return run(async () => {
+    await apiRequest<void>(`/api/cases/${item.id}`, { method: "DELETE" });
+    removeMyCase(item.id);
+    await loadCases();
+  }, "Não foi possível excluir o caso");
+}
+
 onMounted(async () => {
   await run(loadCases, "Não foi possível carregar os casos");
   loading.value = false;
@@ -80,37 +92,12 @@ onMounted(async () => {
 
       <template v-else>
         <div v-if="activeCases.length" class="my-cases-list">
-          <button
-            v-for="item in activeCases"
-            :key="item.id"
-            type="button"
-            class="my-case-row"
-            :disabled="busy"
-            @click="openCase(item)"
-          >
-            <span class="case-icon" aria-hidden="true">
-              <img v-if="item.icon" :src="item.icon" alt="" />
-              <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
-            </span>
-            <span class="case-text">
-              <strong>{{ item.name }}</strong>
-              <small>{{ describe(item) }}</small>
-            </span>
-            <b>Abrir</b>
-          </button>
-        </div>
-        <p v-else-if="!error" class="my-cases-empty">Nenhum caso em aberto. Crie um para começar.</p>
-
-        <details v-if="archivedCases.length" class="case-archive">
-          <summary>Arquivados ({{ archivedCases.length }})</summary>
-          <div class="my-cases-list">
+          <div v-for="item in activeCases" :key="item.id" class="case-item">
             <button
-              v-for="item in archivedCases"
-              :key="item.id"
               type="button"
               class="my-case-row"
               :disabled="busy"
-              @click="restoreCase(item)"
+              @click="openCase(item)"
             >
               <span class="case-icon" aria-hidden="true">
                 <img v-if="item.icon" :src="item.icon" alt="" />
@@ -120,8 +107,35 @@ onMounted(async () => {
                 <strong>{{ item.name }}</strong>
                 <small>{{ describe(item) }}</small>
               </span>
-              <b>Reabrir</b>
+              <b>Abrir</b>
             </button>
+            <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+          </div>
+        </div>
+        <p v-else-if="!error" class="my-cases-empty">Nenhum caso em aberto. Crie um para começar.</p>
+
+        <details v-if="archivedCases.length" class="case-archive">
+          <summary>Arquivados ({{ archivedCases.length }})</summary>
+          <div class="my-cases-list">
+            <div v-for="item in archivedCases" :key="item.id" class="case-item">
+              <button
+                type="button"
+                class="my-case-row"
+                :disabled="busy"
+                @click="restoreCase(item)"
+              >
+                <span class="case-icon" aria-hidden="true">
+                  <img v-if="item.icon" :src="item.icon" alt="" />
+                  <template v-else>{{ item.name.charAt(0).toUpperCase() }}</template>
+                </span>
+                <span class="case-text">
+                  <strong>{{ item.name }}</strong>
+                  <small>{{ describe(item) }}</small>
+                </span>
+                <b>Reabrir</b>
+              </button>
+              <button type="button" class="case-delete" :disabled="busy" title="Excluir caso" :aria-label="`Excluir o caso ${item.name}`" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+            </div>
           </div>
         </details>
       </template>

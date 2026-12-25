@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
 from app.core.config import settings
 from app.modules.cases.schemas import CaseResponse, CreateCaseRequest
-from app.modules.cases.service import create_case, get_case, list_cases, open_case, restore_case
+from app.modules.cases.service import create_case, delete_case, get_case, list_cases, open_case, restore_case
 from app.modules.sessions.schemas import AuthResponse
 
 
@@ -52,6 +52,12 @@ def enter_case(case_id: str) -> dict:
     if auth is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caso sem perfil local")
     return auth
+
+
+@router.delete("/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_case(case_id: str) -> None:
+    if not delete_case(case_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Caso não encontrado")
 
 
 @router.post("/{case_id}/restore", response_model=CaseResponse)

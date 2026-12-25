@@ -98,6 +98,36 @@ def test_archived_case_is_listed_and_can_be_restored(client: TestClient) -> None
     assert client.post(f"/api/cases/{case_id}/open").status_code == 200
 
 
+def test_deleting_a_case_erases_its_contents_and_unused_images(client: TestClient) -> None:
+    shared = "data:image/png;base64,iVBORw0KGgo="
+    own = "data:image/png;base64,iVBORw0KGgoAAAA="
+    doomed, kept = (client.post("/api/cases", json={"name": name}).json() for name in ("Sai", "Fica"))
+
+    def paste(auth: dict, src: str) -> str:
+        picture = {"type": "image", "x": 0, "y": 0, "width": 10, "height": 10, "content": {"src": src}}
+        url = f"/api/board/elements?session_id={auth['session']['id']}"
+        created = client.post(url, headers=bearer(auth), json=picture)
+        assert created.status_code == 201
+        return created.json()["content"]["src"]
+
+    own_url, shared_url = paste(doomed, own), paste(doomed, shared)
+    paste(kept, shared)
+    case_id = doomed["session"]["id"]
+    clue = client.post(f"/api/evidence?session_id={case_id}", headers=bearer(doomed),
+                       json={"title": "Bilhete", "description": "", "visibility_status": "hidden"})
+    assert clue.status_code == 201
+
+    assert client.delete(f"/api/cases/{case_id}").status_code == 204
+    assert [case["name"] for case in client.get("/api/cases").json()] == ["Fica"]
+    assert client.get(own_url).status_code == 404
+    assert client.get(shared_url).status_code == 200
+    with database_connection() as connection:
+        counts = [connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                  for table in ("players", "investigation_boards", "board_elements", "evidences")]
+    assert counts == [1, 1, 1, 0]
+    assert client.delete(f"/api/cases/{case_id}").status_code == 404
+
+
 def test_unknown_case(client: TestClient) -> None:
     assert client.post("/api/cases/nada/open").status_code == 404
     assert client.post("/api/cases/nada/restore").status_code == 404
@@ -108,6 +138,7 @@ SOLO_ROUTES = [
     ("POST", "/api/cases"),
     ("POST", "/api/cases/x/open"),
     ("POST", "/api/cases/x/restore"),
+    ("DELETE", "/api/cases/x"),
 ]
 
 
