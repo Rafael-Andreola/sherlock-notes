@@ -11,6 +11,7 @@ import { openCaptionEditor } from "./caption-editor";
 import { attachAutoPan } from "./auto-pan";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
+import { exportBoard, type Area, type BoardExportFormat } from "./export";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
@@ -1102,10 +1103,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     setView(next, { x: anchor.x - point.x * next, y: anchor.y - point.y * next });
   }
 
-  function fitAll(): void {
+  /** Where each element is, in board coordinates. */
+  function contentBoxes(skipShadow: boolean): Area[] {
     const boxesOf = (elements: BoardElement[]) => elements.flatMap(({ id }) => {
       const node = renderedNodes.get(id) ?? pins.getPinNode(id);
-      const box = node?.getClientRect({ relativeTo: stage, skipShadow: true });
+      const box = node?.getClientRect({ relativeTo: stage, skipShadow });
       return box && [box.x, box.y, box.width, box.height].every((value) => Math.abs(value) < 1e6) ? [box] : [];
     });
     const all = [...renderedElements.values()];
@@ -1113,14 +1115,28 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     // count when the board has nothing else.
     let boxes = boxesOf(all.filter((element) => element.type !== "arrow"));
     if (boxes.length === 0) boxes = boxesOf(all);
+    return boxes;
+  }
+
+  /** The smallest area that holds all the boxes. */
+  function boundsOf(boxes: Area[]): Area {
+    const x = Math.min(...boxes.map((box) => box.x));
+    const y = Math.min(...boxes.map((box) => box.y));
+    return {
+      x,
+      y,
+      width: Math.max(1, Math.max(...boxes.map((box) => box.x + box.width)) - x),
+      height: Math.max(1, Math.max(...boxes.map((box) => box.y + box.height)) - y),
+    };
+  }
+
+  function fitAll(): void {
+    const boxes = contentBoxes(true);
     if (boxes.length === 0) {
       setView(1, { x: 0, y: 0 });
       return;
     }
-    const left = Math.min(...boxes.map((box) => box.x));
-    const top = Math.min(...boxes.map((box) => box.y));
-    const width = Math.max(1, Math.max(...boxes.map((box) => box.x + box.width)) - left);
-    const height = Math.max(1, Math.max(...boxes.map((box) => box.y + box.height)) - top);
+    const { x: left, y: top, width, height } = boundsOf(boxes);
     // Leaves room for the toolbar on the left and the zoom buttons at the bottom.
     const margin = { left: 76, right: 32, top: 32, bottom: 72 };
     const freeWidth = stage.width() - margin.left - margin.right;
@@ -1141,6 +1157,28 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       y: margin.top + freeHeight / 2 - center.y * scale,
     });
   }
+
+  /** Saves a picture of the whole board, without the selection marks. */
+  async function saveBoard(format: BoardExportFormat): Promise<void> {
+    const boxes = contentBoxes(false);
+    if (boxes.length === 0) {
+      window.dispatchEvent(new CustomEvent("app-feedback", { detail: "O quadro está vazio" }));
+      return;
+    }
+    const selected = selection.ids();
+    pins.cancelString();
+    select(null);
+    // The picture is drawn before the first pause, so the selection comes back at once.
+    const saved = exportBoard(stage, boundsOf(boxes), format, `${auth.session.name} - quadro`, darkTheme ? "#171c18" : "#f7f8f4");
+    selection.set(selected);
+    await saved;
+  }
+
+  window.addEventListener("board-export", (event) => {
+    saveBoard((event as CustomEvent<BoardExportFormat>).detail).catch((error) => {
+      void alertDialog(error instanceof Error ? error.message : "Não foi possível exportar o quadro");
+    });
+  }, { signal: listeners.signal });
 
   const onClick = (selector: string, handler: () => void): void => {
     document.querySelector(selector)?.addEventListener("click", handler, { signal: listeners.signal });

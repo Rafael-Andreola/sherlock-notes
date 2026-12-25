@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { CircleHelp, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
+import { CircleHelp, Download, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -37,6 +37,7 @@ const activeWorkspaceTab = ref<"board" | "evidence" | "images">("board");
 const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
 const helpOpen = ref(false);
+const exportMenuOpen = ref(false);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
 const feedbackMessage = ref("");
@@ -44,6 +45,11 @@ const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
 let disposeBoard: (() => void) | undefined;
 let unmounted = false;
+
+function exportBoard(format: "png" | "pdf"): void {
+  exportMenuOpen.value = false;
+  window.dispatchEvent(new CustomEvent("board-export", { detail: format }));
+}
 
 function trackBoardTool(event: Event): void {
   const button = (event.target as HTMLElement).closest<HTMLElement>("[data-tool]");
@@ -239,19 +245,21 @@ const handleEvidenceUpdatedEvent = (event: Event): void => {
   if (updated) handleEvidenceUpdated(updated);
 };
 
-/** A click or Esc outside the settings menu closes it; its own buttons already toggle it. */
-function closeSessionMenu(event: Event): void {
+/** A click or Esc outside a menu closes it; its own buttons already toggle it. */
+function closeMenus(event: Event): void {
   if (event instanceof KeyboardEvent) {
-    if (event.key === "Escape") sessionMenuOpen.value = false;
-  } else if (!(event.target as Element).closest('#session-menu, [aria-controls="session-menu"]')) {
-    sessionMenuOpen.value = false;
+    if (event.key === "Escape") sessionMenuOpen.value = exportMenuOpen.value = false;
+    return;
   }
+  const target = event.target as Element;
+  if (!target.closest('#session-menu, [aria-controls="session-menu"]')) sessionMenuOpen.value = false;
+  if (!target.closest('#export-menu, [aria-controls="export-menu"]')) exportMenuOpen.value = false;
 }
 
 onMounted(async () => {
   // Captured, because the board stops some events before they reach the window.
-  window.addEventListener("pointerdown", closeSessionMenu, true);
-  window.addEventListener("keydown", closeSessionMenu, true);
+  window.addEventListener("pointerdown", closeMenus, true);
+  window.addEventListener("keydown", closeMenus, true);
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
@@ -265,8 +273,8 @@ onMounted(async () => {
 onUnmounted(() => {
   unmounted = true;
   disposeBoard?.();
-  window.removeEventListener("pointerdown", closeSessionMenu, true);
-  window.removeEventListener("keydown", closeSessionMenu, true);
+  window.removeEventListener("pointerdown", closeMenus, true);
+  window.removeEventListener("keydown", closeMenus, true);
   if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
   window.removeEventListener("app-feedback", handleAppFeedback);
   window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
@@ -444,6 +452,18 @@ onUnmounted(() => {
           <button type="button" id="zoom-level" title="Voltar para 100%">100%</button>
           <button type="button" id="zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><Plus :size="16" /></button>
           <button type="button" id="zoom-fit" title="Enquadrar tudo" aria-label="Enquadrar tudo"><Maximize :size="16" /></button>
+          <button
+            type="button"
+            title="Exportar quadro"
+            aria-label="Exportar quadro"
+            aria-controls="export-menu"
+            :aria-expanded="exportMenuOpen"
+            @click="exportMenuOpen = !exportMenuOpen"
+          ><Download :size="16" /></button>
+        </div>
+        <div v-if="exportMenuOpen" id="export-menu" class="export-menu" role="menu" aria-label="Exportar quadro">
+          <button type="button" role="menuitem" @click="exportBoard('png')">Salvar como imagem (PNG)</button>
+          <button type="button" role="menuitem" @click="exportBoard('pdf')">Salvar como PDF</button>
         </div>
         <button
           type="button"

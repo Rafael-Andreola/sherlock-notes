@@ -2706,6 +2706,33 @@ body {
   min-width: 38px;
 }
 
+.export-menu {
+  position: absolute;
+  z-index: 13;
+  right: 12px;
+  bottom: 66px;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(31, 40, 33, 0.16);
+}
+
+.export-menu button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.export-menu button:hover {
+  background: rgba(95, 128, 111, 0.18);
+}
+
 .zoom-bar #zoom-level {
   min-width: 56px;
   font: 600 0.78rem var(--ui-font);

@@ -18,6 +18,7 @@ const sections = [
     "Arraste uma área vazia para mover o quadro e use a roda do mouse para o zoom.",
     "Leve um objeto até a borda para o quadro andar junto.",
     "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
+    "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF.",
   ] },
   { title: "Seleção e edição", items: [
     "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",

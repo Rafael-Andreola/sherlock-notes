@@ -18,6 +18,7 @@ Já existe:
 - Pistas com mesa própria, copiáveis para o quadro.
 - Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
 - Persistência em SQLite com conflito por versão.
+- Exportação do quadro inteiro como imagem (PNG) ou PDF.
 - Backup: exportar um caso com as imagens para um arquivo `.zip` e importá-lo de volta.
 
 Próximas etapas:
