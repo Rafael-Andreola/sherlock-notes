@@ -12,6 +12,7 @@ import { attachAutoPan } from "./auto-pan";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
+import { searchElements, type SearchRequest } from "./search";
 import { textContent, textPrefs } from "./text-prefs";
 import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs";
 import { adoptStoredImage, attachLongPress, boardFont, createShapeNode, isDarkTheme } from "./nodes";
@@ -929,6 +930,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       }
     });
     refreshMentions();
+  }, { signal: listeners.signal });
+
+  window.addEventListener("board-search", (event) => {
+    const request = (event as CustomEvent<SearchRequest>).detail;
+    request.results = searchElements(renderedElements.values(), request.query, (id) => {
+      const target = renderedElements.get(id);
+      return target ? elementLabel(target) : null;
+    });
   }, { signal: listeners.signal });
 
   /** Centers the board on an element and selects it. */

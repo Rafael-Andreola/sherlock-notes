@@ -17,6 +17,7 @@ const sections = [
     "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
     "Arraste uma área vazia para mover o quadro e use a roda do mouse para o zoom.",
     "Leve um objeto até a borda para o quadro andar junto.",
+    "A lupa no topo (Ctrl+F) busca nos textos, rótulos e legendas. Enter vai até o próximo resultado.",
     "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
     "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF.",
   ] },

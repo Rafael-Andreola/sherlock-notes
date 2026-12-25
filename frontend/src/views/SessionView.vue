@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { CircleHelp, Download, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Shapes, Spline, Type } from "@lucide/vue";
+import { CircleHelp, Download, Hand, Maximize, Minus, MousePointer2, Pencil, Pin, Plus, Search, Shapes, Spline, Type } from "@lucide/vue";
 import type { AuthData, Evidence, Player } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
@@ -12,6 +12,7 @@ import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
+import BoardSearch from "../components/BoardSearch.vue";
 import CaseImagesView from "../components/CaseImagesView.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
@@ -38,6 +39,8 @@ const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
 const helpOpen = ref(false);
 const exportMenuOpen = ref(false);
+const searchOpen = ref(false);
+const boardSearch = ref<InstanceType<typeof BoardSearch> | null>(null);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
 const feedbackMessage = ref("");
@@ -63,6 +66,23 @@ async function showOnBoard(elementId: string): Promise<void> {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     window.dispatchEvent(new CustomEvent("board-go-to", { detail: elementId }));
   }));
+}
+
+/** The search looks at the board, so it opens there. */
+async function openSearch(): Promise<void> {
+  activeWorkspaceTab.value = "board";
+  sessionMenuOpen.value = exportMenuOpen.value = false;
+  searchOpen.value = true;
+  await nextTick();
+  boardSearch.value?.focus();
+}
+
+function handleSearchKey(event: KeyboardEvent): void {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "f") return;
+  // A dialog or the help page on top keeps the keyboard.
+  if (helpOpen.value || document.querySelector('[aria-modal="true"]')) return;
+  event.preventDefault();
+  void openSearch();
 }
 
 /** The board owns its elements, so it saves what the images tab changes. */
@@ -260,6 +280,7 @@ onMounted(async () => {
   // Captured, because the board stops some events before they reach the window.
   window.addEventListener("pointerdown", closeMenus, true);
   window.addEventListener("keydown", closeMenus, true);
+  window.addEventListener("keydown", handleSearchKey);
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   applyTheme(darkMode.value);
@@ -275,6 +296,7 @@ onUnmounted(() => {
   disposeBoard?.();
   window.removeEventListener("pointerdown", closeMenus, true);
   window.removeEventListener("keydown", closeMenus, true);
+  window.removeEventListener("keydown", handleSearchKey);
   if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
   window.removeEventListener("app-feedback", handleAppFeedback);
   window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
@@ -338,6 +360,14 @@ onUnmounted(() => {
         >{{ auth.session.access_code }}</button>
         <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">{{ isSolo ? "Arquivar" : "Encerrar" }}</button>
         <button id="logout-button" type="button" class="secondary-button" @click="logout">{{ isSolo ? "Meus casos" : "Sair" }}</button>
+        <button
+          type="button"
+          class="settings-button"
+          aria-label="Buscar no caso"
+          title="Buscar no caso (Ctrl+F)"
+          aria-keyshortcuts="Control+F"
+          @click="openSearch"
+        ><Search :size="18" /></button>
         <button
           type="button"
           class="settings-button"
@@ -435,6 +465,7 @@ onUnmounted(() => {
           <strong>Quadro vazio</strong>
           <span>Cole um print com Ctrl+V, ou escolha Texto e dê dois cliques no quadro.</span>
         </p>
+        <BoardSearch v-if="searchOpen" ref="boardSearch" @close="searchOpen = false" @locate="showOnBoard" />
         <div class="tool-rail" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical" @click="trackBoardTool">
           <button
             v-for="tool in railTools"
