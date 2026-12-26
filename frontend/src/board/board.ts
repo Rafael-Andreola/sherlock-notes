@@ -361,6 +361,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const node = renderedNodes.get(element.id);
     if (!node) return;
     const fontSize = Number(element.content.fontSize ?? 18);
+    // Without the handles around it, the editor's outline shows that the text can be typed in.
+    select(null);
     openTextEditor(String(element.content.text ?? ""), node.getAbsolutePosition(), (text) => {
       if (!text.trim() || text.trim() === String(element.content.text ?? "").trim()) return;
       const before = cloneElement(element);

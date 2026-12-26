@@ -1,10 +1,14 @@
 /** Mouse behaviour shared by the case board and the clue table. */
-import type Konva from "konva";
+import Konva from "konva";
 
 /** A press that moves further than this, in screen pixels, is a drag and not a click. */
 export const CLICK_SLOP = 5;
 /** A second press this soon, in the same place, belongs to a double click. */
 const REPEAT_TIME = 500;
+// Konva's own limits are tighter: a mouse that shook while clicking dragged the item instead, and
+// an unhurried double click did not open a text.
+Konva.dragDistance = CLICK_SLOP;
+Konva.dblClickWindow = REPEAT_TIME;
 /** What a click elsewhere only closes. */
 const OPEN_OVERLAYS = '.inline-text-editor, .photo-caption-editor, [role="menu"]:not([hidden])';
 

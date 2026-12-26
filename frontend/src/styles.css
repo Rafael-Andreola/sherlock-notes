@@ -2582,6 +2582,13 @@ body {
     background: transparent;
   }
 
+  /* Text that already exists is outlined, so that editing it does not look like having selected it. */
+  .inline-text-editor-desktop.is-editing .desktop-textarea,
+  .inline-text-editor-desktop.is-editing .desktop-textarea:focus {
+    outline: 2px solid var(--forest);
+    outline-offset: 6px;
+  }
+
   .dark-theme .inline-text-editor-desktop .desktop-textarea {
     color: #f1f4ef;
     caret-color: #f1f4ef;

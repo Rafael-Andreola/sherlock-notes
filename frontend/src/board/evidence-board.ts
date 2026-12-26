@@ -128,6 +128,7 @@ export function createEvidenceStage(
     if (!isMaster) return;
     const node = renderedNodes.get(element.id);
     const pos = node?.getAbsolutePosition() ?? { x: element.x, y: element.y };
+    select(null);
     openTextEditor(
       String(element.content.text ?? ""),
       pos,

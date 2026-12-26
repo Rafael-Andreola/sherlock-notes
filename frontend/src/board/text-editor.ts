@@ -44,6 +44,7 @@ export function openTextEditor(
   if (isDesktop) {
     const editor = document.createElement("div");
     editor.className = "inline-text-editor inline-text-editor-desktop";
+    editor.classList.toggle("is-editing", initialText !== "");
     editor.style.left = `${Math.max(8, position.x)}px`;
     editor.style.top = `${Math.max(8, position.y)}px`;
 
