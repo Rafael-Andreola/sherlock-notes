@@ -1258,7 +1258,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     pins.cancelString();
     select(null);
     // The picture is drawn before the first pause, so the selection comes back at once.
-    const saved = exportBoard(stage, boundsOf(boxes), format, `${auth.session.name} - quadro`, darkTheme ? "#171c18" : "#f7f8f4");
+    const saved = exportBoard(stage, boundsOf(boxes), format, `${auth.session.name} - quadro`, darkTheme ? "#171c18" : "#ecebe4");
     selection.set(selected);
     await saved;
   }

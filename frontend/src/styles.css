@@ -522,7 +522,7 @@ button {
   background:
     linear-gradient(rgba(29, 37, 32, 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgba(29, 37, 32, 0.055) 1px, transparent 1px),
-    #f7f8f4;
+    var(--paper);
   background-size: 24px 24px;
   overflow: hidden;
 }
@@ -1347,6 +1347,8 @@ button {
   --line: #d8ddd4;
   --surface: #ffffff;
   --canvas: #f4f6f1;
+  /* The board in light mode: a warm off-white, easier on the eyes than a near-white. */
+  --paper: #ecebe4;
   --forest: #2f5141;
   --forest-strong: #213a30;
   --red: #9d3328;
@@ -1643,7 +1645,7 @@ body {
 .board-stage {
   background:
     radial-gradient(circle at 1px 1px, rgba(47, 81, 65, 0.09) 1px, transparent 1.5px),
-    #f7f8f4;
+    var(--paper);
   background-size: 24px 24px;
 }
 
