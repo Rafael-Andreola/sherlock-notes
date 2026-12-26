@@ -7,7 +7,7 @@
 **Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas.**
 
 [![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?label=vers%C3%A3o)](https://github.com/Rafael-Andreola/sherlock-notes/releases)
-[![Licença](https://img.shields.io/github/license/Rafael-Andreola/sherlock-notes?label=licen%C3%A7a)](LICENSE)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
 ![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-blue)
 
 [Baixar](https://github.com/Rafael-Andreola/sherlock-notes/releases) · [Reportar bug](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=bug.yml) · [Pedir funcionalidade](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=feature.yml) · [Contribuir](CONTRIBUTING.md)
