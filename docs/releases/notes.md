@@ -1,4 +1,4 @@
-O app ainda está em desenvolvimento (versões 0.x) e pode ter falhas. Faça cópias dos casos importantes.
+O app segue em desenvolvimento e pode ter falhas. Faça cópias dos casos importantes.
 
 ## Instalar (Windows 10 ou 11, 64 bits)
 

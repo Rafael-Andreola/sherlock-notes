@@ -17,7 +17,7 @@
 Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu computador.
 
 > [!WARNING]
-> O projeto ainda está em desenvolvimento (versões 0.x) e pode ter falhas. Faça cópias dos casos importantes.
+> O projeto segue em desenvolvimento e pode ter falhas. Faça cópias dos casos importantes.
 
 ## Sumário
 
@@ -140,11 +140,11 @@ Gera o instalador do Windows em `dist-electron/`, com um Python portátil e as d
 Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera os instaladores e os publica em Releases; versões com sufixo, como `-beta`, saem como pré-lançamento. Rodar o workflow Release à mão gera os arquivos sem publicar.
 
 ```powershell
-git tag v0.1.0
+git tag v1.0.0
 ```
 
 ```powershell
-git push origin main v0.1.0
+git push origin main v1.0.0
 ```
 
 ### Testes
