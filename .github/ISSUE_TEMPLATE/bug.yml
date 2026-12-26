@@ -1,0 +1,23 @@
+name: Reportar bug
+description: Algo não funcionou como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: O que aconteceu?
+      description: Conte o que você fez, o que esperava e o que apareceu. Pode colar um print aqui.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do app
+      description: Aparece no fim da lista de casos.
+  - type: dropdown
+    id: system
+    attributes:
+      label: Sistema
+      options:
+        - Windows
+        - Linux

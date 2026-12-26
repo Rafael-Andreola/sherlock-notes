@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { X } from "@lucide/vue";
 import { TOOLS } from "../board/shortcuts";
+import { FEEDBACK_URL } from "../services/feedback";
 import { appVersion } from "../services/version";
 
 const emit = defineEmits<{ close: [] }>();
@@ -93,6 +94,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
         <h2 id="help-title">Funcionalidades <span v-if="appVersion" class="app-version">Versão {{ appVersion }}</span></h2>
         <button ref="closeButton" type="button" class="help-close" title="Fechar" aria-label="Fechar" @click="emit('close')"><X :size="18" /></button>
       </header>
+      <p class="help-feedback">Achou um bug ou tem uma ideia? <a :href="FEEDBACK_URL" target="_blank" rel="noopener">Conte nas issues do GitHub</a>.</p>
       <div class="help-sections">
         <article>
           <h3>Atalhos</h3>

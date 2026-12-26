@@ -1,0 +1,11 @@
+name: Pedir funcionalidade
+description: Uma ideia ou melhoria para o app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: O que você gostaria de fazer?
+      description: Descreva a ideia e em que situação ela ajudaria.
+    validations:
+      required: true
