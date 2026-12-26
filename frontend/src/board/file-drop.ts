@@ -1,4 +1,5 @@
 /** Images dragged from the computer onto a board. */
+import { t } from "../services/i18n";
 import type Konva from "konva";
 
 export interface PlacedImage {
@@ -111,8 +112,8 @@ export function acceptImageDrop(options: {
       const images = read.filter((image) => image !== null);
       if (images.length < files.length) {
         onRefused(images.length === 0
-          ? "Só imagens PNG, JPG, WebP, GIF ou BMP podem ir para o quadro"
-          : "Alguns arquivos não são imagens aceitas e ficaram de fora");
+          ? t("drop.refused")
+          : t("drop.partial"));
       }
       onDrop(arrange(images, point));
     });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { computed, ref } from "vue";
 import { Star } from "@lucide/vue";
 import { REPO_URL } from "../services/feedback";
@@ -19,10 +20,10 @@ function answer(): void {
 
 <template>
   <aside v-if="visible" class="update-notice star-notice" role="status">
-    <p><strong>Gostando do Sherlock Notes?</strong> Se puder, marque o projeto com uma estrela no GitHub. Isso ajuda muito.</p>
+    <p><strong>{{ t('star.title') }}</strong> {{ t('star.message') }}</p>
     <div>
-      <button type="button" class="secondary-button" @click="answer">Agora não</button>
-      <a class="primary-button" :href="REPO_URL" target="_blank" rel="noopener" @click="answer"><Star :size="15" /> Dar estrela</a>
+      <button type="button" class="secondary-button" @click="answer">{{ t('star.later') }}</button>
+      <a class="primary-button" :href="REPO_URL" target="_blank" rel="noopener" @click="answer"><Star :size="15" /> {{ t('star.give') }}</a>
     </div>
   </aside>
 </template>

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("sherlockDesktop", {
   isElectron: true,
   readClipboardImage: () => ipcRenderer.invoke("read-clipboard-image"),
   version: () => ipcRenderer.invoke("app:version"),
+  setNotificationTexts: (texts) => ipcRenderer.invoke("app:set-notification-texts", texts),
   updates: {
     state: () => ipcRenderer.invoke("updates:state"),
     check: () => ipcRenderer.invoke("updates:check"),

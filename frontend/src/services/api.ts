@@ -1,3 +1,5 @@
+import { BACKEND_MESSAGES } from "./backend-messages";
+import { t } from "./i18n";
 async function send(path: string, options: RequestInit): Promise<Response> {
   let response: Response;
 
@@ -7,18 +9,18 @@ async function send(path: string, options: RequestInit): Promise<Response> {
       headers: { "Content-Type": "application/json", ...options.headers },
     });
   } catch {
-    throw new Error("Servidor local indisponível. Reinicie o aplicativo ou o backend.");
+    throw new Error(t("errors.offline"));
   }
 
   if (!response.ok) {
     const text = await response.text();
-    let detail = "Operação não realizada";
+    let detail = t("errors.notDone");
     try {
       const body = JSON.parse(text) as { detail?: string | unknown };
-      detail = typeof body.detail === "string" ? body.detail : detail;
+      if (typeof body.detail === "string") detail = body.detail in BACKEND_MESSAGES ? t(BACKEND_MESSAGES[body.detail]) : body.detail;
     } catch {
       detail = text.trim().startsWith("<!doctype")
-        ? "Servidor indisponível ou resposta inválida. Reinicie o backend."
+        ? t("errors.badServer")
         : detail;
     }
     throw new Error(detail);
@@ -40,6 +42,6 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error("Resposta inválida do servidor: JSON esperado.");
+    throw new Error(t("errors.notJson"));
   }
 }

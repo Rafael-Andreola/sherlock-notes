@@ -1,3 +1,4 @@
+import { t } from "../services/i18n";
 import Konva from "konva";
 import { downloadBlob, fileName } from "../services/files";
 
@@ -38,7 +39,7 @@ function drawArea(stage: Konva.Stage, area: Area, background: string): HTMLCanva
   canvas.width = drawn.width;
   canvas.height = drawn.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Não foi possível desenhar o quadro");
+  if (!context) throw new Error(t("export.drawFailed"));
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(drawn, 0, 0);
@@ -99,6 +100,6 @@ export async function exportBoard(
   const blob = format === "pdf"
     ? toPdf(canvas, area.width + MARGIN * 2)
     : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Não foi possível gerar a imagem do quadro");
+  if (!blob) throw new Error(t("export.imageFailed"));
   downloadBlob(blob, fileName(title, format));
 }

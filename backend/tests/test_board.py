@@ -181,7 +181,7 @@ def test_case_images_come_from_the_board_and_the_clues(client: TestClient, add_c
     images = client.get(f"/api/board/images?session_id={session_id}", headers=headers).json()
     assert len(images) == 1
     assert images[0]["name"] == "print.png"
-    assert sorted(images[0]["places"]) == ["Bilhete", "Quadro"]
+    assert sorted(images[0]["places"]) == ["", "Bilhete"]
     assert images[0]["element_id"] in on_board
     assert images[0]["label"] == ""
 

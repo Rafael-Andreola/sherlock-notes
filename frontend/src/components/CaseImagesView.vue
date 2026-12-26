@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { localeTag, t } from "../services/i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { ArrowLeft, Folder, LocateFixed } from "@lucide/vue";
 import type { AuthData, CaseImage } from "../models/domain";
@@ -20,9 +21,12 @@ const folders = computed(() => {
   images.value.forEach((image) => {
     if (image.folder) counts.set(image.folder, (counts.get(image.folder) ?? 0) + 1);
   });
-  return [...counts].sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, localeTag()));
 });
 const shown = computed(() => images.value.filter((image) => image.folder === folder.value));
+
+/** The board has no name in the answer; any other place is a title someone wrote. */
+const placeName = (place: string): string => place || t("session.board");
 
 function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === "Escape") opened.value = null;
@@ -66,7 +70,7 @@ onMounted(async () => {
       headers: { Authorization: `Bearer ${props.auth.token}` },
     });
   } catch (caught) {
-    error.value = caught instanceof Error ? caught.message : "Não foi possível carregar as imagens";
+    error.value = caught instanceof Error ? caught.message : t("images.loadFailed");
   }
   loading.value = false;
 });
@@ -77,14 +81,14 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
 <template>
   <section class="images-section" role="tabpanel">
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-else-if="loading" class="images-empty">Carregando imagens...</p>
-    <p v-else-if="images.length === 0" class="images-empty">Nenhuma imagem ainda. Cole um print no quadro com Ctrl+V.</p>
+    <p v-else-if="loading" class="images-empty">{{ t('images.loading') }}</p>
+    <p v-else-if="images.length === 0" class="images-empty">{{ t('images.empty') }}</p>
     <template v-else>
       <div v-if="folder" class="folder-heading">
-        <button type="button" class="secondary-button" title="Voltar (solte uma imagem aqui para tirá-la da pasta)" @click="folder = ''" @dragover.prevent @drop.prevent="drop('')"><ArrowLeft :size="16" />Todas</button>
-        <input :value="folder" maxlength="60" aria-label="Nome da pasta" @change="renameFolder" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+        <button type="button" class="secondary-button" :title="t('images.back')" @click="folder = ''" @dragover.prevent @drop.prevent="drop('')"><ArrowLeft :size="16" />{{ t('images.all') }}</button>
+        <input :value="folder" maxlength="60" :aria-label="t('images.folderName')" @change="renameFolder" @keydown.enter="($event.target as HTMLInputElement).blur()" />
       </div>
-      <p v-else class="images-hint">Para criar uma pasta, escreva o nome dela no campo "Pasta" de uma imagem. Depois é só arrastar as outras para cima dela.</p>
+      <p v-else class="images-hint">{{ t('images.folderHint') }}</p>
 
       <ul class="images-grid">
         <template v-if="!folder">
@@ -92,23 +96,23 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
             <button type="button" class="image-folder" @click="folder = name" @dragover.prevent @drop.prevent="drop(name)">
               <Folder :size="48" />
               <strong>{{ name }}</strong>
-              <small>{{ count === 1 ? "1 imagem" : `${count} imagens` }}</small>
+              <small>{{ t('images.count', count) }}</small>
             </button>
           </li>
         </template>
         <li v-for="image in shown" :key="image.src">
-          <button type="button" :title="image.name || 'Ampliar imagem'" :draggable="Boolean(image.element_id)" @dragstart="dragged = image" @dragend="dragged = null" @click="opened = image">
+          <button type="button" :title="image.name || t('images.enlarge')" :draggable="Boolean(image.element_id)" @dragstart="dragged = image" @dragend="dragged = null" @click="opened = image">
             <img :src="image.src" :alt="image.name" loading="lazy" draggable="false" />
-            <strong>{{ image.label || image.name || "Imagem" }}</strong>
-            <small>{{ image.places.join(", ") }}</small>
+            <strong>{{ image.label || image.name || t('images.image') }}</strong>
+            <small>{{ image.places.map(placeName).join(", ") }}</small>
           </button>
           <template v-if="image.element_id">
             <input
               class="image-field"
               :value="image.label"
               maxlength="60"
-              placeholder="Rótulo nos links"
-              aria-label="Rótulo da imagem nos links"
+              :placeholder="t('images.label')"
+              :aria-label="t('images.labelField')"
               @change="rename(image, $event)"
               @keydown.enter="($event.target as HTMLInputElement).blur()"
             />
@@ -117,12 +121,12 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
               :value="image.folder"
               maxlength="60"
               list="image-folders"
-              placeholder="Pasta"
-              aria-label="Pasta da imagem"
+              :placeholder="t('images.folder')"
+              :aria-label="t('images.folderField')"
               @change="moveFromField(image, $event)"
               @keydown.enter="($event.target as HTMLInputElement).blur()"
             />
-            <button type="button" class="image-locate" title="Ver no quadro" aria-label="Ver no quadro" @click="$emit('locate', image.element_id)"><LocateFixed :size="16" /></button>
+            <button type="button" class="image-locate" :title="t('images.show')" :aria-label="t('images.show')" @click="$emit('locate', image.element_id)"><LocateFixed :size="16" /></button>
           </template>
         </li>
       </ul>
@@ -131,9 +135,9 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
       </datalist>
     </template>
 
-    <div v-if="opened" class="image-viewer" role="dialog" aria-modal="true" aria-label="Imagem ampliada" @click="opened = null">
+    <div v-if="opened" class="image-viewer" role="dialog" aria-modal="true" :aria-label="t('images.enlarged')" @click="opened = null">
       <img :src="opened.src" :alt="opened.name" />
-      <button type="button" class="secondary-button">Fechar</button>
+      <button type="button" class="secondary-button">{{ t('common.close') }}</button>
     </div>
   </section>
 </template>

@@ -14,8 +14,7 @@ function parse(markdown: string): Release[] {
   for (const line of markdown.split(/\r?\n/)) {
     const heading = line.match(/^## (\S+) - (\S+)$/);
     if (heading) {
-      const [year, month, day] = heading[2].split("-");
-      releases.push({ version: heading[1], date: `${day}/${month}/${year}`, summary: [], groups: [] });
+      releases.push({ version: heading[1], date: heading[2], summary: [], groups: [] });
       continue;
     }
     const release = releases.at(-1);

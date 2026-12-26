@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { computed, nextTick, onMounted, ref } from "vue";
 
 const props = defineProps<{ initialText: string }>();
@@ -51,8 +52,8 @@ onMounted(async () => {
   <div class="text-editor-shell">
     <header class="text-editor-header">
       <div>
-        <span class="text-editor-kicker">Texto</span>
-        <strong>Editar elemento</strong>
+        <span class="text-editor-kicker">{{ t('tools.text') }}</span>
+        <strong>{{ t('editor.title') }}</strong>
       </div>
       <span class="text-editor-count">{{ characterCount }}/500</span>
     </header>
@@ -60,7 +61,7 @@ onMounted(async () => {
     <textarea
       ref="textarea"
       v-model="text"
-      aria-label="Texto do elemento"
+      :aria-label="t('editor.field')"
       maxlength="500"
       enterkeyhint="enter"
       @input="handleInput"
@@ -68,9 +69,9 @@ onMounted(async () => {
     ></textarea>
 
     <footer class="text-editor-actions">
-      <button type="button" class="text-editor-cancel" @click="emit('cancel')">Cancelar</button>
+      <button type="button" class="text-editor-cancel" @click="emit('cancel')">{{ t('common.cancel') }}</button>
       <button type="button" class="text-editor-save" @click="emit('save', text)">
-        <span>Concluir</span>
+        <span>{{ t('editor.done') }}</span>
         <kbd>Ctrl ↵</kbd>
       </button>
     </footer>

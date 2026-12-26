@@ -1,0 +1,408 @@
+{
+  "languageName": "English",
+  "cases": {
+    "title": "My cases",
+    "import": "Import case",
+    "newName": "Name of the new case",
+    "create": "Create case",
+    "loading": "Loading cases...",
+    "open": "Open",
+    "export": "Export case (backup)",
+    "exportNamed": "Export the case {name}",
+    "delete": "Delete case",
+    "deleteNamed": "Delete the case {name}",
+    "none": "No open cases. Create one to start.",
+    "archived": "Archived ({count})",
+    "reopen": "Reopen",
+    "today": "Today, {time}",
+    "yesterday": "Yesterday, {time}",
+    "createFailed": "Could not create the case",
+    "openFailed": "Could not open the case",
+    "reopenFailed": "Could not reopen the case",
+    "exportFailed": "Could not export the case",
+    "imported": "Case \"{name}\" imported.",
+    "importFailed": "Could not import the case",
+    "deleteConfirm": "Delete the case \"{name}\"? Its board, texts and images will be erased for good. This cannot be undone.",
+    "deleteFailed": "Could not delete the case",
+    "loadFailed": "Could not load the cases"
+  },
+  "links": {
+    "feedbackHint": "Report a bug or ask for a feature (opens GitHub)",
+    "feedback": "Feedback",
+    "githubHint": "See the project on GitHub",
+    "supportHint": "Support the project with a Pix (Brazilian instant payment)",
+    "support": "Support",
+    "tied": "Tied by a string",
+    "tiedCount": "Tied by a string ({count})",
+    "noneTied": "No object tied by a string",
+    "goToObject": "Go to the object",
+    "relatedTexts": "Related texts",
+    "relatedCount": "Related ({count})",
+    "noneRelated": "No related texts",
+    "goToText": "Go to the text"
+  },
+  "theme": {
+    "useLight": "Use light mode",
+    "useDark": "Use dark mode",
+    "dark": "Dark mode",
+    "hint": "Switch the look of the app"
+  },
+  "app": {
+    "version": "Version {version}",
+    "whatsNew": "What's new",
+    "language": "Language",
+    "installed": "installed",
+    "help": "Help",
+    "fileName": "case"
+  },
+  "common": {
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "wrong": "Something went wrong",
+    "gotIt": "Got it",
+    "close": "Close",
+    "save": "Save",
+    "remove": "Remove"
+  },
+  "star": {
+    "title": "Enjoying Sherlock Notes?",
+    "message": "If you can, give the project a star on GitHub. It helps a lot.",
+    "later": "Not now",
+    "give": "Give a star"
+  },
+  "support": {
+    "copy": "Copy Pix code",
+    "copied": "Code copied",
+    "copyFailed": "Could not copy",
+    "title": "Support Sherlock Notes",
+    "message": "The app is free. If you want to help, send any amount by Pix (Brazilian instant payment): scan the QR code in your bank app or copy the code.",
+    "qr": "Pix QR code to support the project"
+  },
+  "updates": {
+    "checking": "Checking for updates...",
+    "downloading": "Downloading version {version}...",
+    "install": "Update to version {version} (restarts the app)",
+    "current": "You are on the latest version. Click to check again.",
+    "update": "Update",
+    "ready": "Version {version} is ready.",
+    "onClose": "If you choose later, it is installed when you close the app.",
+    "later": "Later",
+    "restart": "Restart and update"
+  },
+  "inbox": {
+    "discardTitle": "Discard capture",
+    "discardConfirm": "Discard this capture? This cannot be undone.",
+    "discard": "Discard",
+    "title": "Inbox",
+    "close": "Close inbox",
+    "shortcutTaken": "Another program is using the Ctrl+Alt+S shortcut. Close it and open Sherlock again.",
+    "empty": "Nothing here. Copy a text or a screenshot and press Ctrl+Alt+S, in any program.",
+    "drag": "Drag to the board.",
+    "placeCenter": "Place in the middle of the board",
+    "place": "Place on the board",
+    "hint": "Inbox (capture: Ctrl+Alt+S)",
+    "setting": "Capture and inbox",
+    "settingHint": "Ctrl+Alt+S shortcut, even in other programs"
+  },
+  "drawing": {
+    "options": "Drawing options",
+    "color": "Stroke color",
+    "thinner": "Thinner stroke",
+    "width": "Stroke width",
+    "thicker": "Thicker stroke",
+    "solid": "Solid line",
+    "dashed": "Dashed",
+    "dotted": "Dotted"
+  },
+  "tools": {
+    "autoColor": "Automatic color (follows the theme)",
+    "auto": "Auto",
+    "color": "Color",
+    "title": "Tools",
+    "shapeKeys": "Shape (C / O)",
+    "text": "Text",
+    "frame": "Frame",
+    "select": "Select",
+    "box": "Box",
+    "shape": "Shape",
+    "pin": "Pin",
+    "string": "String",
+    "drawing": "Freehand drawing",
+    "pan": "Move board",
+    "announce": "Tool: {tool}"
+  },
+  "pins": {
+    "pinColor": "Pin color",
+    "stringColor": "String color",
+    "pinHint": "Click to stick a pin",
+    "stringHint": "Connect one pin to another"
+  },
+  "shape": {
+    "options": "Shape options",
+    "squareKey": "Square (C)",
+    "square": "Square",
+    "circleKey": "Circle (O)",
+    "circle": "Circle",
+    "fill": "Fill",
+    "fillColor": "Fill color",
+    "noFill": "No fill",
+    "border": "Border",
+    "borderColor": "Border color",
+    "thinner": "Thinner border",
+    "borderWidth": "Border width",
+    "thicker": "Thicker border",
+    "restoreFill": "Restore fill",
+    "removeFill": "Remove fill"
+  },
+  "text": {
+    "options": "Text options",
+    "font": "Font",
+    "smaller": "Smaller text",
+    "size": "Text size",
+    "larger": "Larger text",
+    "bold": "Bold",
+    "italic": "Italic",
+    "color": "Text color",
+    "typewriter": "Typewriter",
+    "mixedFonts": "Several fonts"
+  },
+  "object": {
+    "copyId": "Copy ID",
+    "editText": "Edit text",
+    "caption": "Caption",
+    "rename": "Rename",
+    "duplicate": "Duplicate",
+    "color": "Object color",
+    "frameColor": "Frame color",
+    "thinnerLine": "Thinner line",
+    "lineWidth": "Line width",
+    "thickerLine": "Thicker line",
+    "add": "Add object",
+    "properties": "Object properties",
+    "idCopied": "ID copied: paste it in a text to create the link"
+  },
+  "photo": {
+    "noFrame": "No frame",
+    "polaroid": "Polaroid",
+    "instant": "Landscape instant photo",
+    "cross": "Red X"
+  },
+  "images": {
+    "labelSaved": "Label saved",
+    "moved": "Image moved to {folder}",
+    "removedFromFolder": "Image taken out of the folder",
+    "loadFailed": "Could not load the images",
+    "loading": "Loading images...",
+    "empty": "No images yet. Paste a screenshot on the board with Ctrl+V.",
+    "back": "Back (drop an image here to take it out of the folder)",
+    "all": "All",
+    "folderName": "Folder name",
+    "folderHint": "To create a folder, type its name in the \"Folder\" field of an image. Then drag the others onto it.",
+    "enlarge": "Enlarge image",
+    "image": "Image",
+    "label": "Label in links",
+    "labelField": "Label of the image in links",
+    "folder": "Folder",
+    "folderField": "Image folder",
+    "show": "Show on the board",
+    "enlarged": "Enlarged image",
+    "count": "{count} image | {count} images"
+  },
+  "session": {
+    "renamed": "Case name updated",
+    "renameFailed": "Could not rename the case",
+    "iconSaved": "Case icon updated",
+    "iconSaveFailed": "Could not save the icon",
+    "iconRemoveFailed": "Could not remove the icon",
+    "archiveTitle": "Archive case",
+    "archiveConfirm": "Archive this case? You can reopen it from the case list.",
+    "archive": "Archive",
+    "archiveFailed": "Could not archive the case",
+    "case": "Case",
+    "area": "Case area",
+    "board": "Board",
+    "images": "Images",
+    "settings": "Case settings",
+    "name": "Case name",
+    "icon": "Case icon",
+    "chooseImage": "Choose image"
+  },
+  "search": {
+    "title": "Search the case",
+    "titleKey": "Search the case (Ctrl+F)",
+    "previousHint": "Previous (Shift+Enter)",
+    "previous": "Previous result",
+    "nextHint": "Next (Enter)",
+    "next": "Next result",
+    "closeHint": "Close (Esc)",
+    "close": "Close search",
+    "none": "Nothing found",
+    "position": "{current} of {total}",
+    "imageLabel": "Image label",
+    "imageCaption": "Image caption",
+    "results": "{count} result | {count} results"
+  },
+  "board": {
+    "name": "Investigation board",
+    "emptyTitle": "Empty board",
+    "emptyHint": "Paste a screenshot with Ctrl+V, drag images from your computer, or pick Text and click the board.",
+    "loadFailed": "Could not load the board.",
+    "gone": "That item is no longer on the board",
+    "isEmpty": "The board is empty"
+  },
+  "zoom": {
+    "title": "Zoom",
+    "out": "Zoom out",
+    "reset": "Back to 100%",
+    "in": "Zoom in",
+    "fit": "Fit everything"
+  },
+  "export": {
+    "title": "Export board",
+    "png": "Save as image (PNG)",
+    "pdf": "Save as PDF",
+    "failed": "Could not export the board",
+    "drawFailed": "Could not draw the board",
+    "imageFailed": "Could not make the image of the board"
+  },
+  "editor": {
+    "title": "Edit element",
+    "field": "Element text",
+    "done": "Done",
+    "caption": "Edit caption",
+    "textField": "Edit element text"
+  },
+  "colors": {
+    "red": "Red",
+    "blue": "Blue",
+    "green": "Green",
+    "yellow": "Yellow",
+    "purple": "Purple",
+    "black": "Black",
+    "white": "White"
+  },
+  "errors": {
+    "saveConflict": "Conflict while saving the element",
+    "undo": "Could not undo or redo",
+    "addImage": "Could not add the image",
+    "placeCapture": "Could not place the capture on the board",
+    "offline": "Local server unavailable. Restart the app or the backend.",
+    "notDone": "The operation was not done",
+    "badServer": "Server unavailable or invalid response. Restart the backend.",
+    "notJson": "Invalid response from the server: JSON expected.",
+    "readImage": "Could not read the image",
+    "prepareImage": "Could not prepare the image"
+  },
+  "kinds": {
+    "pin": "pin",
+    "string": "string",
+    "image": "image",
+    "text": "text",
+    "shape": "shape",
+    "drawing": "drawing",
+    "item": "item"
+  },
+  "drop": {
+    "refused": "Only PNG, JPG, WebP, GIF or BMP images can go on the board",
+    "partial": "Some files are not accepted images and were left out"
+  },
+  "backend": {
+    "fileNotFound": "File not found",
+    "routeNotFound": "API route not found",
+    "sessionInactive": "The session is not active",
+    "elementNotFound": "Element not found",
+    "elementExists": "Element already exists",
+    "elementChanged": "The element was updated by another operation",
+    "elementType": "Invalid element type",
+    "badBackup": "This file is not a valid case backup",
+    "desktopOnly": "Only the desktop app can do this",
+    "caseName": "Enter the name of the case",
+    "caseNotFound": "Case not found",
+    "caseArchived": "The case is archived",
+    "noProfile": "Case without a local profile",
+    "tokenRequired": "Access token required",
+    "tokenInvalid": "Invalid or expired token",
+    "sessionNotFound": "Session not found"
+  },
+  "help": {
+    "title": "Features",
+    "bugQuestion": "Found a bug or have an idea?",
+    "bugLink": "Tell us in the GitHub issues",
+    "shortcuts": "Shortcuts",
+    "captureKey": "Capture what was copied, even from another program",
+    "board": {
+      "paste": "Paste a screenshot with Ctrl+V.",
+      "create": "With Text or Shape, click an empty area to create one, or drag to set its size.",
+      "doubleClick": "With Select, double-clicking an empty area creates a text.",
+      "drawing": "With Freehand drawing (D), pick the color, stroke (solid, dashed or dotted) and width in the top bar.",
+      "topBar": "The top bar shows the tool options. With an object selected, it shows its properties.",
+      "context": "Right-click an object to copy its ID, edit, duplicate or delete it.",
+      "pan": "Drag with the middle mouse button to move the board, with any tool and over any item. With Select, dragging an empty area also moves it.",
+      "wheel": "Use the mouse wheel to zoom.",
+      "edges": "Drag to the edge to make the board follow, while moving, resizing, drawing or selecting an area.",
+      "search": "The magnifier at the top (Ctrl+F) searches texts, labels and captions. Enter goes to the next result.",
+      "zoom": "The buttons in the bottom right corner zoom, go back to 100% and fit everything. A case opens already fitted.",
+      "export": "The last button in that corner saves the whole board as an image (PNG) or PDF."
+    },
+    "inbox": {
+      "capture": "In any program, copy a text or a screenshot (on Windows, Win+Shift+S) and press Ctrl+Alt+S. The app must be open, even if minimized.",
+      "where": "The capture goes to the inbox, the tray button at the top. The inbox is the same for all cases.",
+      "place": "Drag a capture from the inbox to the board, or use the button to place it in the middle of the screen. Ctrl+Z puts it back.",
+      "off": "In the gear menu, turn off Capture and inbox to release the shortcut and hide the inbox. What is in it is kept."
+    },
+    "selection": {
+      "add": "Ctrl+click adds to or removes from the selection; Shift+drag selects an area.",
+      "keys": "Ctrl+C and Ctrl+V copy objects, Delete removes them, Ctrl+Z undoes and Ctrl+Y redoes.",
+      "escape": "Esc cancels what is open and goes back to Select.",
+      "title": "Selection and editing"
+    },
+    "text": {
+      "edit": "Double-click to edit. Enter saves and Shift+Enter breaks the line.",
+      "width": "Select a text and pull its side handles to change the width.",
+      "several": "With several texts selected, font, size, color, bold and italic apply to all of them.",
+      "markdown": "# Heading, **bold**, *italic* and - list item.",
+      "tasks": "- [ ] task and - [x] done task become boxes you tick with a click.",
+      "links": "#id creates a link to an object on the board, with its name. To write another name: [name](#id).",
+      "related": "Right-clicking an object lists under Related the texts that link to it. Click one to go to it."
+    },
+    "images": {
+      "drop": "Drag image files from your computer to the board, one or several at once.",
+      "caption": "Double-click to edit the caption.",
+      "frames": "In the top bar: polaroid or instant photo frame, caption and red X.",
+      "tab": "The Images tab gathers the case images: click to enlarge or use the target button to find one on the board.",
+      "label": "In the Images tab, the label of an image is the name shown by links to it."
+    },
+    "frames": {
+      "draw": "With the Frame tool (F), drag on an empty area to draw one.",
+      "move": "Drag a frame by its border or name: what is inside goes with it.",
+      "rename": "Double-click the name or border to rename it. The search also finds that name.",
+      "delete": "Deleting a frame keeps what is inside.",
+      "title": "Frames"
+    },
+    "pins": {
+      "stick": "A pin sticks to the item under it and follows when the item moves.",
+      "connect": "To connect two pins, drag from one to the other or click one and then the other.",
+      "tied": "Right-clicking a pinned object lists the objects that strings tie to it. Click one to go to it.",
+      "title": "Pins and strings"
+    },
+    "cases": {
+      "settings": "In the gear menu you rename the case, choose its icon and turn on dark mode, which also has a button on the My cases screen.",
+      "backup": "In the case list, export a case to a backup file, with its images. Import case brings it back as a new case.",
+      "language": "Choose the language with the button at the top of the case list or in the case gear menu. The texts you write do not change.",
+      "title": "Cases"
+    },
+    "updates": {
+      "auto": "The installed app looks for new versions by itself and downloads them in the background.",
+      "button": "The button at the top of the case list, next to the language, shows a check when there is no new version (click to check again) and becomes Update when one is ready.",
+      "apply": "When one is ready, choose Restart and update, or just close the app. Your cases are kept.",
+      "title": "Updates"
+    }
+  },
+  "notifications": {
+    "nothing": "Nothing to capture: copy a text or a screenshot and press the shortcut.",
+    "repeated": "That is already in the inbox.",
+    "text": "Text in the inbox",
+    "image": "Image in the inbox.",
+    "failed": "Could not capture."
+  }
+}

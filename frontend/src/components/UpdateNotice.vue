@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { computed, ref } from "vue";
 import { installUpdate, installing, updateState } from "../services/updates";
 
@@ -8,10 +9,10 @@ const version = computed(() => (updateState.value?.status === "ready" ? updateSt
 
 <template>
   <aside v-if="version && version !== dismissed" class="update-notice" role="status">
-    <p><strong>Versão {{ version }} pronta.</strong> Se preferir depois, ela é instalada quando você fechar o app.</p>
+    <p><strong>{{ t('updates.ready', { version }) }}</strong> {{ t('updates.onClose') }}</p>
     <div>
-      <button type="button" class="secondary-button" :disabled="installing" @click="dismissed = version">Depois</button>
-      <button type="button" class="primary-button" :disabled="installing" @click="installUpdate">Reiniciar e atualizar</button>
+      <button type="button" class="secondary-button" :disabled="installing" @click="dismissed = version">{{ t('updates.later') }}</button>
+      <button type="button" class="primary-button" :disabled="installing" @click="installUpdate">{{ t('updates.restart') }}</button>
     </div>
   </aside>
 </template>

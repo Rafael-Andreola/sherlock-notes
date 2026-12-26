@@ -1,3 +1,4 @@
+import { t } from "../services/i18n";
 import Konva from "konva";
 import { layoutPhoto, type PhotoElement, type PhotoStyle } from "./photo";
 
@@ -20,7 +21,7 @@ export function openCaptionEditor(options: {
 
   const textarea = document.createElement("textarea");
   textarea.className = "photo-caption-editor";
-  textarea.setAttribute("aria-label", "Editar legenda");
+  textarea.setAttribute("aria-label", t("editor.caption"));
   textarea.maxLength = 500;
   textarea.value = initial;
   container.append(textarea);

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { msg, t } from "../services/i18n";
 import { computed, ref, watch } from "vue";
 import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { isFrame } from "../board/frames";
-import { FONT_OPTIONS } from "../board/text-prefs";
+import { FONT_OPTIONS, fontLabel } from "../board/text-prefs";
 import { LINE_STYLES } from "../board/drawing-prefs";
 import LineStyleIcon from "./LineStyleIcon.vue";
 
@@ -16,9 +17,9 @@ const emit = defineEmits<{
 }>();
 
 const frames = [
-  { value: "none", label: "Sem moldura", icon: Image },
-  { value: "polaroid", label: "Polaroid", icon: RectangleVertical },
-  { value: "instant", label: "Instantânea deitada", icon: RectangleHorizontal },
+  { value: "none", label: msg("photo.noFrame"), icon: Image },
+  { value: "polaroid", label: msg("photo.polaroid"), icon: RectangleVertical },
+  { value: "instant", label: msg("photo.instant"), icon: RectangleHorizontal },
 ] as const;
 const pinned = computed(() => isPinOrString(props.element));
 const color = computed(() => {
@@ -74,8 +75,8 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
     v-if="element.type !== 'shape' && element.type !== 'image'"
     type="color"
     :value="color"
-    title="Cor"
-    :aria-label="`Cor do objeto`"
+    :title="t('tools.color')"
+    :aria-label="t('object.color')"
     @change="emit('property', 'color', ($event.target as HTMLInputElement).value)"
   />
 
@@ -87,83 +88,83 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       class="pin-swatch"
       :class="{ 'is-active': color === option.value }"
       :style="{ background: option.value }"
-      :title="option.label"
-      :aria-label="option.label"
+      :title="t(option.label)"
+      :aria-label="t(option.label)"
       @click="emit('property', 'color', option.value)"
     ></button>
   </template>
 
   <template v-else-if="isFrame(element)">
-    <input type="color" :value="color" title="Cor da moldura" aria-label="Cor da moldura" @change="emit('property', 'color', ($event.target as HTMLInputElement).value)" />
-    <button type="button" title="Renomear" aria-label="Renomear" @click="emit('action', 'edit-title')"><Pencil :size="15" /></button>
+    <input type="color" :value="color" :title="t('object.frameColor')" :aria-label="t('object.frameColor')" @change="emit('property', 'color', ($event.target as HTMLInputElement).value)" />
+    <button type="button" :title="t('object.rename')" :aria-label="t('object.rename')" @click="emit('action', 'edit-title')"><Pencil :size="15" /></button>
   </template>
 
   <template v-else-if="element.type === 'text'">
     <span class="object-context-divider" aria-hidden="true"></span>
     <select
       :value="isMixed('fontFamily') ? 'mixed' : element.content.fontFamily ?? ''"
-      title="Fonte"
-      aria-label="Fonte"
+      :title="t('text.font')"
+      :aria-label="t('text.font')"
       @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
     >
-      <option v-if="isMixed('fontFamily')" value="mixed" disabled hidden>Várias fontes</option>
-      <option value="">{{ FONT_OPTIONS[0].label }}</option>
-      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ font.label }}</option>
+      <option v-if="isMixed('fontFamily')" value="mixed" disabled hidden>{{ t('text.mixedFonts') }}</option>
+      <option value="">{{ fontLabel(FONT_OPTIONS[0]) }}</option>
+      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ fontLabel(font) }}</option>
     </select>
     <button
       type="button"
       :class="{ 'is-active': element.content.bold === true }"
-      title="Negrito"
-      aria-label="Negrito"
+      :title="t('text.bold')"
+      :aria-label="t('text.bold')"
       @click="emit('property', 'bold', element.content.bold !== true)"
     ><Bold :size="15" /></button>
     <button
       type="button"
       :class="{ 'is-active': element.content.italic === true }"
-      title="Itálico"
-      aria-label="Itálico"
+      :title="t('text.italic')"
+      :aria-label="t('text.italic')"
       @click="emit('property', 'italic', element.content.italic !== true)"
     ><Italic :size="15" /></button>
-    <button type="button" title="Diminuir fonte" aria-label="Diminuir fonte" @click="adjust('fontSize', -2)"><Minus :size="15" /></button>
-    <span class="context-size" title="Tamanho da fonte">{{ isMixed('fontSize') ? "–" : fontSize }}</span>
-    <button type="button" title="Aumentar fonte" aria-label="Aumentar fonte" @click="adjust('fontSize', 2)"><Plus :size="15" /></button>
+    <button type="button" :title="t('text.smaller')" :aria-label="t('text.smaller')" @click="adjust('fontSize', -2)"><Minus :size="15" /></button>
+    <span class="context-size" :title="t('text.size')">{{ isMixed('fontSize') ? "–" : fontSize }}</span>
+    <button type="button" :title="t('text.larger')" :aria-label="t('text.larger')" @click="adjust('fontSize', 2)"><Plus :size="15" /></button>
     <template v-if="!many">
       <span class="object-context-divider" aria-hidden="true"></span>
-      <button type="button" title="Editar texto" aria-label="Editar texto" @click="emit('action', 'edit-text')"><Pencil :size="15" /></button>
+      <button type="button" :title="t('object.editText')" :aria-label="t('object.editText')" @click="emit('action', 'edit-text')"><Pencil :size="15" /></button>
     </template>
   </template>
 
   <template v-else-if="element.type === 'shape'">
     <template v-if="canReshape">
-      <button type="button" title="Quadrado" aria-label="Quadrado" :class="{ 'is-active': element.content.shape !== 'circle' }" @click="element.content.shape === 'circle' && emit('property', 'shape', 'rect')"><Square :size="15" /></button>
-      <button type="button" title="Círculo" aria-label="Círculo" :class="{ 'is-active': element.content.shape === 'circle' }" @click="element.content.shape !== 'circle' && emit('property', 'shape', 'circle')"><Circle :size="15" /></button>
+      <button type="button" :title="t('shape.square')" :aria-label="t('shape.square')" :class="{ 'is-active': element.content.shape !== 'circle' }" @click="element.content.shape === 'circle' && emit('property', 'shape', 'rect')"><Square :size="15" /></button>
+      <button type="button" :title="t('shape.circle')" :aria-label="t('shape.circle')" :class="{ 'is-active': element.content.shape === 'circle' }" @click="element.content.shape !== 'circle' && emit('property', 'shape', 'circle')"><Circle :size="15" /></button>
     </template>
     <span class="object-context-divider" aria-hidden="true"></span>
     <input
       type="color"
       :value="fillColor"
-      title="Cor do preenchimento"
-      aria-label="Cor do preenchimento"
+      :title="t('shape.fillColor')"
+      :aria-label="t('shape.fillColor')"
       @change="emit('property', 'fill', ($event.target as HTMLInputElement).value)"
     />
     <button
       type="button"
       :class="{ 'is-active': fillIsTransparent }"
-      :title="fillIsTransparent ? 'Restaurar preenchimento' : 'Remover preenchimento'"
-      :aria-label="fillIsTransparent ? 'Restaurar preenchimento' : 'Remover preenchimento'"
+      :title="fillIsTransparent ? t('shape.restoreFill') : t('shape.removeFill')"
+      :aria-label="fillIsTransparent ? t('shape.restoreFill') : t('shape.removeFill')"
       @click="toggleTransparency"
     ><PaintBucket :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
     <input
       type="color"
       :value="color"
-      title="Cor da borda"
-      aria-label="Cor da borda"
+      :title="t('shape.borderColor')"
+      :aria-label="t('shape.borderColor')"
       @change="emit('property', 'color', ($event.target as HTMLInputElement).value)"
     />
-    <button type="button" title="Borda mais fina" aria-label="Borda mais fina" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
-    <span class="context-size" title="Espessura da borda">{{ strokeWidth }}</span>
-    <button type="button" title="Borda mais grossa" aria-label="Borda mais grossa" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>
+    <button type="button" :title="t('shape.thinner')" :aria-label="t('shape.thinner')" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
+    <span class="context-size" :title="t('shape.borderWidth')">{{ strokeWidth }}</span>
+    <button type="button" :title="t('shape.thicker')" :aria-label="t('shape.thicker')" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>
   </template>
 
   <template v-else-if="element.type === 'image'">
@@ -172,17 +173,17 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       :key="frame.value"
       type="button"
       :class="{ 'is-active': photoFrame(element) === frame.value }"
-      :title="frame.label"
-      :aria-label="frame.label"
+      :title="t(frame.label)"
+      :aria-label="t(frame.label)"
       @click="emit('property', 'frame', frame.value)"
     ><component :is="frame.icon" :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
-    <button type="button" title="Legenda" aria-label="Legenda" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
+    <button type="button" :title="t('object.caption')" :aria-label="t('object.caption')" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
     <button
       type="button"
       :class="{ 'is-active': element.content.crossed === true }"
-      title="X vermelho"
-      aria-label="X vermelho"
+      :title="t('photo.cross')"
+      :aria-label="t('photo.cross')"
       @click="emit('property', 'crossed', element.content.crossed !== true)"
     ><CircleX :size="15" /></button>
   </template>
@@ -194,20 +195,20 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
         v-for="style in LINE_STYLES"
         :key="style.value"
         type="button"
-        :title="style.label"
-        :aria-label="style.label"
+        :title="t(style.label)"
+        :aria-label="t(style.label)"
         :class="{ 'is-active': (element.content.lineStyle ?? 'solid') === style.value }"
         @click="emit('property', 'lineStyle', style.value)"
       ><LineStyleIcon :kind="style.value" /></button>
     </template>
     <span class="object-context-divider" aria-hidden="true"></span>
-    <button type="button" title="Linha mais fina" aria-label="Linha mais fina" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
-    <span class="context-size" title="Espessura da linha">{{ strokeWidth }}</span>
-    <button type="button" title="Linha mais grossa" aria-label="Linha mais grossa" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>
+    <button type="button" :title="t('object.thinnerLine')" :aria-label="t('object.thinnerLine')" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
+    <span class="context-size" :title="t('object.lineWidth')">{{ strokeWidth }}</span>
+    <button type="button" :title="t('object.thickerLine')" :aria-label="t('object.thickerLine')" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>
   </template>
 
   <span class="object-context-divider" aria-hidden="true"></span>
-  <button v-if="canCopyId" type="button" title="Copiar ID" aria-label="Copiar ID" @click="emit('action', 'copy-id')"><Hash :size="15" /></button>
-  <button v-if="!many && !pinned && element.type !== 'arrow'" type="button" title="Duplicar" aria-label="Duplicar" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
-  <button type="button" class="context-danger" title="Excluir" aria-label="Excluir" @click="emit('action', 'delete')"><Trash2 :size="15" /></button>
+  <button v-if="canCopyId" type="button" :title="t('object.copyId')" :aria-label="t('object.copyId')" @click="emit('action', 'copy-id')"><Hash :size="15" /></button>
+  <button v-if="!many && !pinned && element.type !== 'arrow'" type="button" :title="t('object.duplicate')" :aria-label="t('object.duplicate')" @click="emit('action', 'duplicate')"><Copy :size="15" /></button>
+  <button type="button" class="context-danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="emit('action', 'delete')"><Trash2 :size="15" /></button>
 </template>

@@ -198,7 +198,8 @@ def list_case_images(session_id: str) -> list[dict]:
         image["folder"] = image["folder"] or str(content.get("folder") or "")
         image["name"] = image["name"] or str(content.get("caption") or content.get("name") or "")
         image["element_id"] = image["element_id"] or row["element_id"]
-        place = row["clue_title"] or "Quadro"
+        # Empty for the board itself, which the app names in its own language.
+        place = row["clue_title"] or ""
         if place not in image["places"]:
             image["places"].append(place)
     return list(images.values())

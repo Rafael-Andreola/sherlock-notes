@@ -1,3 +1,4 @@
+import { t } from "../services/i18n";
 import type Konva from "konva";
 import { createApp } from "vue";
 import TextEditorView from "../views/TextEditorView.vue";
@@ -50,7 +51,7 @@ export function openTextEditor(
 
     const textarea = document.createElement("textarea");
     textarea.className = "desktop-textarea";
-    textarea.setAttribute("aria-label", "Editar texto do elemento");
+    textarea.setAttribute("aria-label", t("editor.textField"));
     textarea.maxLength = 500;
     textarea.value = initialText;
     editor.append(textarea);

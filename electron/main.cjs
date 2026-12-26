@@ -24,6 +24,14 @@ let mainWindow;
 let inbox;
 let updates;
 let shortcutRegistered = false;
+// The page sends these in the chosen language; a capture can only happen after it has loaded.
+const notificationTexts = {
+  nothing: "Nothing to capture: copy a text or a screenshot and press the shortcut.",
+  repeated: "That is already in the inbox.",
+  text: "Text in the inbox",
+  image: "Image in the inbox.",
+  failed: "Could not capture.",
+};
 
 function reservePort() {
   return new Promise((resolve, reject) => {
@@ -296,19 +304,21 @@ async function capture() {
     const text = (await clipboard.readText()).trim();
     const image = text ? null : await readClipboardImage();
     if (!text && !image) {
-      notify("Nada para capturar: copie um texto ou um print e aperte o atalho.");
+      notify(notificationTexts.nothing);
       return;
     }
     const added = inbox.add(text ? { text } : { ...image, image: image.data });
     if (!added) {
-      notify("Isso já está na caixa de entrada.");
+      notify(notificationTexts.repeated);
       return;
     }
     inboxChanged();
-    notify(added.kind === "text" ? `Texto na caixa de entrada: ${added.text.slice(0, 80)}` : "Imagem na caixa de entrada.");
+    notify(added.kind === "text"
+      ? `${notificationTexts.text}: ${added.text.slice(0, 80)}`
+      : notificationTexts.image);
   } catch (error) {
     console.error(error);
-    notify("Não foi possível capturar.");
+    notify(notificationTexts.failed);
   }
 }
 
@@ -347,6 +357,11 @@ function setUpCapture() {
 }
 
 ipcMain.handle("app:version", () => app.getVersion());
+ipcMain.handle("app:set-notification-texts", (_event, texts) => {
+  for (const key of Object.keys(notificationTexts)) {
+    if (typeof texts?.[key] === "string") notificationTexts[key] = texts[key].slice(0, 200);
+  }
+});
 ipcMain.handle("updates:state", () => updates?.state() ?? { status: "current", version: null });
 ipcMain.handle("updates:check", () => updates?.check());
 ipcMain.handle("updates:install", () => {
