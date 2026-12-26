@@ -2,119 +2,129 @@
 
 Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas. Tudo fica no seu computador: pistas, quadro de ligações e anotações.
 
-O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade à parte, para depois.
+Está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes. O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade à parte, para depois.
 
-## Estado atual
+## Funcionalidades
 
-A etapa 1 da especificação 2.0 (modo solo) está implementada: o app abre na lista de casos e entra em um caso sem pedir credenciais.
+**Casos**
 
-Já existe:
+- Lista de casos como tela inicial: criar, abrir, reabrir os arquivados, excluir.
+- Nome e ícone próprios para cada caso, e modo escuro.
+- Backup: exportar um caso com as imagens para um arquivo `.zip` e importá-lo como um caso novo.
 
-- App Electron que inicia o backend FastAPI em `127.0.0.1`.
-- Lista de casos como tela inicial, com criar, abrir, arquivar e reabrir.
-- Perfil local criado automaticamente em cada caso.
-- Quadro Konva.js com texto, formas, alfinetes ligados por linhas, desenho livre, zoom, pan e desfazer.
-- Imagens coladas com `Ctrl+V` ou arrastadas do computador, com moldura e legenda.
+**Quadro de investigação**
+
+- Textos, caixas e círculos, criados com um clique ou arrastando para definir o tamanho.
+- Alfinetes ligados por linhas, que acompanham os itens presos neles, e desenho livre.
 - Molduras nomeadas, que movem o que está dentro delas.
-- Captura por atalho global (`Ctrl+Alt+S`) do que foi copiado, com caixa de entrada para levar ao quadro. Dá para desligar na engrenagem.
-- Pistas com mesa própria, copiáveis para o quadro.
-- Modo de mesa guardado: sessões, participantes e permissões, acessíveis pelo navegador.
-- Persistência em SQLite com conflito por versão.
+- Formatação nos textos: título, negrito, itálico, listas e tarefas que se marcam com um clique.
+- Links entre objetos (`#id` ou `[nome](#id)`), com os textos relacionados no menu do botão direito.
+- Busca nos textos, rótulos e legendas.
+- Zoom, arrastar o quadro (também com o botão do meio), desfazer e refazer.
 - Exportação do quadro inteiro como imagem (PNG) ou PDF.
-- Backup: exportar um caso com as imagens para um arquivo `.zip` e importá-lo de volta.
 
-Próximas etapas:
+**Imagens**
 
-1. Status, etiquetas, busca, perguntas e hipóteses.
-2. Extras.
+- Coladas com `Ctrl+V` ou arrastadas do computador, com moldura, legenda e X vermelho.
+- Aba Imagens com todas as imagens do caso, para ampliar ou localizar no quadro.
 
-## Tecnologias
+**Captura**
 
-- Python e FastAPI.
-- SQLite.
-- HTML, CSS e TypeScript.
-- Vite.
-- Konva.js.
-- Uvicorn.
-- pytest.
+- Copie um texto ou um print em qualquer programa e aperte `Ctrl+Alt+S`. A captura vai para a caixa de entrada, de onde é arrastada para o quadro. Dá para desligar na engrenagem.
 
-## Pré-requisitos
+**Atualizações**
 
-- Python 3.14 ou versão compatível.
-- Node.js LTS. Uma distribuição portátil foi preparada em `tools/node/node-v26.15.1-win-x64/`.
+- O app instalado baixa as versões novas e oferece reiniciar para atualizar; se preferir, instala ao fechar. Isso só funciona com o repositório público: enquanto for privado, baixe o instalador em Releases.
 
-## Instalação
+A lista completa de gestos está dentro do app, na página Funcionalidades.
 
-### Backend
+## Atalhos
+
+| Tecla | Ação |
+| --- | --- |
+| `S` | Selecionar |
+| `T` | Texto |
+| `C` / `O` | Forma: caixa ou círculo |
+| `F` | Moldura |
+| `A` | Alfinete |
+| `L` | Linha |
+| `D` | Desenho livre |
+| `M` | Mover quadro |
+| `Esc` | Cancelar e voltar para Selecionar |
+| `Ctrl+F` | Buscar no caso |
+| `Ctrl+C` / `Ctrl+V` | Copiar e colar objetos ou um print |
+| `Delete` | Excluir a seleção |
+| `Ctrl+Z` / `Ctrl+Y` | Desfazer e refazer |
+| `Ctrl+clique` | Adicionar ou remover da seleção |
+| `Shift+arrastar` | Selecionar uma área |
+| `Ctrl+Alt+S` | Capturar o que foi copiado, mesmo de outro programa |
+
+## Instalar
+
+Baixe em [Releases](https://github.com/Rafael-Andreola/sherlock-notes/releases). Não é preciso ter Python nem Node.js.
+
+- **Windows 10 ou 11 (64 bits):** execute `SherlockNotes-Setup-<versão>.exe`. O instalador não é assinado; se o Windows avisar, clique em **Mais informações** e em **Executar assim mesmo**.
+- **Linux (64 bits):** marque `SherlockNotes-<versão>-x86_64.AppImage` como executável e abra. Essa versão ainda não foi testada em uso, e em sessões Wayland o atalho de captura pode não funcionar fora do app.
+
+Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos ao atualizar.
+
+## Desenvolvimento
+
+Tecnologias: Python com FastAPI e SQLite no backend; Vue, TypeScript, Vite e Konva.js na interface; Electron no app desktop.
+
+Pré-requisitos: Python 3.14 e Node.js 22 ou mais novo.
+
+Preparar o ambiente (Windows):
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-```
-
-### Frontend
-
-```powershell
-$node = "$PWD\tools\node\node-v26.15.1-win-x64"
-$env:PATH = "$node;$env:PATH"
-Set-Location frontend
 npm install
-npm run build
-Set-Location ..
+npm install --prefix frontend
 ```
 
-## Executar
+No Linux, o Python do ambiente é `.venv/bin/python`.
 
-### Navegador local (modo de mesa)
-
-Iniciado assim, o backend não oferece a entrada sem senha.
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
-```
-
-A aplicação ficará disponível em:
-
-- `http://localhost:8000`
-- `http://<IP-DO-HOST>:8000` para dispositivos na rede local.
-
-### Aplicativo Electron
-
-```powershell
-$node = "$PWD\tools\node\node-v26.15.1-win-x64"
-$env:PATH = "$node;$env:PATH"
-npm install
-npm run electron
-```
-
-O Electron inicia o backend FastAPI em uma porta local livre, espera o endpoint de saúde e abre a interface já compilada em uma janela nativa. Banco e uploads seguem isolados em `data/` durante o modo de desenvolvimento.
-
-Para desenvolvimento com Vue HMR e atualização ao vivo:
+Rodar o app com atualização ao vivo da interface:
 
 ```powershell
 npm run electron:dev
 ```
 
-O Electron inicia o backend em `http://127.0.0.1:8000`, que precisa estar livre, abre `http://127.0.0.1:5173` e o Vite encaminha `/api` para o backend. Mudanças no backend exigem reiniciar o comando.
+O backend inicia em `http://127.0.0.1:8000`, que precisa estar livre, e a interface vem do Vite em `http://127.0.0.1:5173`. Mudanças no backend exigem reiniciar o comando.
 
-### Instalador Windows
+Rodar o app com a interface compilada:
+
+```powershell
+npm run electron
+```
+
+Nos dois casos, o banco e os arquivos ficam em `data/`, separados dos do app instalado.
+
+Para o modo de mesa, pelo navegador (sem a entrada sem senha, depois de `npm run build:frontend`):
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
+```
+
+### Gerar os instaladores
 
 ```powershell
 npm run electron:build
 ```
 
-Gera `dist-electron\SherlockNotes-Setup-<versão>.exe`. O comando baixa o Python portátil de python.org, instala nele as dependências do `requirements.txt` e o inclui no instalador, então quem instala não precisa de Python nem Node.js. Exige o Python 3.14 na máquina que gera o instalador. O ícone é `build/icon.png`, gerado por `scripts/generate_icon.py`.
+Gera o instalador do Windows em `dist-electron/`, com um Python portátil e as dependências do `requirements.txt` dentro. No Linux, `npm run electron:build:linux` gera o AppImage.
 
 ### Publicar uma versão
 
-Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera o instalador e o publica em Releases; versões com sufixo, como `-alpha`, saem como pré-lançamento.
+Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera os instaladores e os publica em Releases; versões com sufixo, como `-alpha`, saem como pré-lançamento. Rodar o workflow Release à mão gera os arquivos sem publicar.
 
 ```powershell
-git tag v0.1.0-alpha
+git tag v0.1.0-alpha.4
 ```
 
 ```powershell
-git push origin main v0.1.0-alpha
+git push origin main v0.1.0-alpha.4
 ```
 
 ## APIs de casos
@@ -144,31 +154,19 @@ Disponíveis somente para o app desktop:
 .\.venv\Scripts\python.exe -m pytest backend/tests -v
 ```
 
-## Build do frontend
-
-```powershell
-$node = "$PWD\tools\node\node-v26.15.1-win-x64"
-$env:PATH = "$node;$env:PATH"
-Set-Location frontend
-npm run build
-Set-Location ..
-```
-
-O resultado será publicado em `frontend/dist/` e servido pelo FastAPI.
-
 ## Estrutura
 
 ```text
-backend/     Backend FastAPI, configurações e testes
-frontend/    Interface TypeScript e compilação Vite
-  src/models/   Tipos de sessão, participante e quadro
-  src/services/ API HTTP e armazenamento de autenticação
-  src/views/    Lista de casos, caso e entrada do modo de mesa
-  src/board/    Integração Konva e editor inline de texto
-data/        Banco SQLite e arquivos enviados
-docs/        Arquitetura, features e documento principal
-scripts/     Utilitários de manutenção e documentação
-tools/       Ferramentas portáteis locais
+backend/     Backend FastAPI e testes
+electron/    App desktop: janela, captura e atualizações
+frontend/    Interface em Vue e TypeScript
+  src/board/       Quadro em Konva
+  src/components/  Barras, menus e painéis
+  src/views/       Lista de casos, caso e entrada do modo de mesa
+  src/services/    API, autenticação e diálogos
+data/        Banco SQLite e arquivos enviados em desenvolvimento
+docs/        Arquitetura e funcionalidades
+scripts/     Utilitários de build e documentação
 ```
 
 ## Documentação
@@ -183,14 +181,11 @@ tools/       Ferramentas portáteis locais
 - [Quadro de investigação](docs/features/investigation-board/README.md)
 - [Documento principal](docs/InvestigationApp.docx)
 
-## Dados locais
+## Próximas etapas
 
-- Banco SQLite: `data/database/investigation.db`
-- Arquivos enviados: `data/uploads/`
+1. Status, etiquetas, perguntas e hipóteses.
+2. Extras.
 
-Ambientes virtuais, builds, caches, logs, runtime Node portátil e arquivos persistentes locais são ignorados pelo Git. Mantenha esses itens fora de commits e backups devem ser realizados por fluxo específico da aplicação.
+## Licença
 
-## Limitações atuais
-
-- O atalho global captura o que foi copiado, não a tela.
-- O instalador não é assinado, então o Windows avisa antes de executar.
+[MIT](LICENSE).
