@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ChevronRight, Download, Folder, MessageSquarePlus, Moon, Plus, RotateCcw, Sun, Trash2, Upload } from "@lucide/vue";
+import { ChevronRight, Download, Folder, MessageSquarePlus, Moon, Plus, RotateCcw, Star, Sun, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiBlob, apiRequest } from "../services/api";
 import { confirmDialog } from "../services/dialog";
-import { FEEDBACK_URL } from "../services/feedback";
+import { FEEDBACK_URL, REPO_URL } from "../services/feedback";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
+import StarNotice from "../components/StarNotice.vue";
 import UpdateButton from "../components/UpdateButton.vue";
 import { appVersion } from "../services/version";
 
@@ -132,6 +133,7 @@ onMounted(async () => {
           <h1>Meus casos</h1>
         </div>
         <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" title="Reportar um bug ou pedir uma funcionalidade (abre o GitHub)"><MessageSquarePlus :size="15" /> Feedback</a>
+        <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" title="Ver o projeto no GitHub"><Star :size="15" /> GitHub</a>
         <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
         <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
         <button
@@ -198,5 +200,6 @@ onMounted(async () => {
 
       <p v-if="appVersion" class="app-version">Versão {{ appVersion }}</p>
     </div>
+    <StarNotice />
   </main>
 </template>

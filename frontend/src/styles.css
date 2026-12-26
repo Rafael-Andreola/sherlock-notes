@@ -1467,18 +1467,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: min(680px, 100%);
+  width: min(780px, 100%);
 }
 
 .home-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 4px;
   margin-bottom: 8px;
 }
 
 .home-logo {
+  margin-right: 10px;
   width: 52px;
   height: 52px;
   flex: none;
@@ -1526,6 +1527,7 @@ body {
 .home .home-feedback,
 .home .home-import,
 .home .home-theme {
+  padding-inline: 8px;
   border-color: transparent;
   background: transparent;
   color: var(--muted);
@@ -2457,6 +2459,20 @@ body {
   user-select: text;
 }
 
+.star-notice a.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 14px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.dark-theme .star-notice a.primary-button {
+  color: #101512;
+}
+
 .help-feedback {
   margin: 0;
   padding: 14px 20px 0;
@@ -2472,6 +2488,7 @@ body {
 }
 
 .home .update-button {
+  padding-inline: 8px;
   border-color: transparent;
   background: transparent;
   color: var(--muted);
