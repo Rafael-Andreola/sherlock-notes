@@ -97,14 +97,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const persistenceQueues = new Map<string, Promise<void>>();
   const pendingPersistence = new Map<string, BoardElement>();
 
-  const handleEvidenceTaken = (event: Event): void => {
-    const element = (event as CustomEvent<BoardElement>).detail;
-    if (!element) return;
-    addElement(element);
-    pushUndo({ kind: "create", elementIds: [element.id] });
-  };
   const listeners = new AbortController();
-  window.addEventListener("evidence-taken", handleEvidenceTaken, { signal: listeners.signal });
   window.addEventListener("board-go-to", (event) => goToElement((event as CustomEvent<string>).detail), { signal: listeners.signal });
 
   // `captureId` marks the placement of a capture, so undoing it brings the capture back to the inbox.
@@ -282,7 +275,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
               height: latest.height,
               rotation: latest.rotation,
               z_index: latest.z_index,
-              evidence_id: latest.evidence_id,
               content: latest.content,
             }),
           },
@@ -319,7 +311,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
                   height: latest.height,
                   rotation: latest.rotation,
                   z_index: latest.z_index,
-                  evidence_id: latest.evidence_id,
                   content: latest.content,
                 }),
               },
@@ -858,7 +849,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         height: element.height,
         rotation: element.rotation,
         z_index: element.z_index,
-        evidence_id: element.evidence_id,
         content: element.content,
       }),
     }));

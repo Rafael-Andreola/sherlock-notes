@@ -239,14 +239,14 @@ def import_case(data: bytes) -> dict:
     except (zipfile.BadZipFile, zlib.error, KeyError, ValueError, RuntimeError, NotImplementedError, EOFError) as error:
         raise InvalidBackup("Este arquivo não é um backup de caso válido") from error
 
-    session, *_ = create_session(_free_name(case.name), LOCAL_PROFILE_NAME, None)
+    case_id = create_session(_free_name(case.name), LOCAL_PROFILE_NAME)
     try:
         with database_connection() as connection:
-            _insert_case(connection, case, session["id"])
+            _insert_case(connection, case, case_id)
             connection.commit()
     except Exception as error:
-        delete_case(session["id"])
+        delete_case(case_id)
         if isinstance(error, sqlite3.IntegrityError):
             raise InvalidBackup("Este arquivo não é um backup de caso válido") from error
         raise
-    return get_case(session["id"])
+    return get_case(case_id)

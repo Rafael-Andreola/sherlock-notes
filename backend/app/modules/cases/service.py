@@ -8,13 +8,12 @@ from app.modules.sessions.service import create_session, issue_token, now_iso
 
 
 LOCAL_PROFILE_NAME = "Perfil local"
-# The app can stay open beside a game for days, so solo tokens outlive table-mode ones.
+# The app can stay open beside a game for days, so these tokens outlive the default ones.
 SOLO_TOKEN_LIFETIME = timedelta(days=30)
 
 # updated_at mixes SQLite and ISO 8601 formats, so both sides are normalized before comparing.
 CASE_QUERY = """
     SELECT s.id, s.name, s.status, s.icon,
-           (SELECT COUNT(*) FROM evidences e WHERE e.session_id = s.id) AS clue_count,
            MAX(
                strftime('%Y-%m-%dT%H:%M:%fZ', s.updated_at),
                COALESCE(
@@ -42,13 +41,11 @@ def get_case(case_id: str) -> dict | None:
 
 
 def create_case(name: str) -> dict:
-    # Solo access uses neither password nor access code, so none is hashed.
-    session, *_ = create_session(name, LOCAL_PROFILE_NAME, None)
-    return open_case(session["id"])
+    return open_case(create_session(name, LOCAL_PROFILE_NAME))
 
 
 def open_case(case_id: str) -> dict | None:
-    """Authenticate as the case owner, whether created in solo or in table mode."""
+    """Authenticate as the case owner, the first master profile, whatever its name."""
     with database_connection() as connection:
         session = connection.execute(
             "SELECT id, name, status, icon FROM sessions WHERE id = ? AND status = 'active'", (case_id,)

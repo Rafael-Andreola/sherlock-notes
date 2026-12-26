@@ -2,7 +2,7 @@
 
 Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas. Tudo fica no seu computador: pistas, quadro de ligações e anotações.
 
-Está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes. O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade à parte, para depois.
+Está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes. O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade para depois; o código que já existia está na branch `mesa-rpg`.
 
 ## Funcionalidades
 
@@ -101,12 +101,6 @@ npm run electron
 
 Nos dois casos, o banco e os arquivos ficam em `data/`, separados dos do app instalado.
 
-Para o modo de mesa, pelo navegador (sem a entrada sem senha, depois de `npm run build:frontend`):
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
-```
-
 ### Gerar os instaladores
 
 ```powershell
@@ -138,16 +132,6 @@ Disponíveis somente para o app desktop:
 - `GET /api/cases/{case_id}/export`: baixa o caso e as imagens em um `.zip`.
 - `POST /api/cases/import`: cria um caso novo a partir desse `.zip`.
 
-## APIs de sessão
-
-- `POST /api/sessions`: cria sessão e mestre.
-- `POST /api/sessions/join`: entra em uma sessão.
-- `POST /api/auth/login`: autentica participante.
-- `POST /api/auth/logout`: encerra autenticação local.
-- `GET /api/sessions/{session_id}/players`: lista participantes como mestre.
-- `DELETE /api/sessions/{session_id}/players/{player_id}`: remove participante.
-- `POST /api/sessions/{session_id}/close`: encerra sessão como mestre.
-
 ## Testes
 
 ```powershell
@@ -162,8 +146,8 @@ electron/    App desktop: janela, captura e atualizações
 frontend/    Interface em Vue e TypeScript
   src/board/       Quadro em Konva
   src/components/  Barras, menus e painéis
-  src/views/       Lista de casos, caso e entrada do modo de mesa
-  src/services/    API, autenticação e diálogos
+  src/views/       Lista de casos, caso e editor de texto
+  src/services/    API, diálogos e integração com o app desktop
 data/        Banco SQLite e arquivos enviados em desenvolvimento
 docs/        Arquitetura e funcionalidades
 scripts/     Utilitários de build e documentação
@@ -172,14 +156,11 @@ scripts/     Utilitários de build e documentação
 ## Documentação
 
 - [Especificação](investigation_app_especificacao.md)
-- [Modo de mesa (futuro)](docs/features/table-mode/especificacao.md)
 - [Arquitetura](docs/architecture/overview.md)
 - [Configuração](docs/development/setup.md)
 - [Feature de fundação](docs/features/foundation/README.md)
 - [Modo solo](docs/features/solo-mode/README.md)
-- [Gerenciamento de sessões](docs/features/session-management/README.md)
 - [Quadro de investigação](docs/features/investigation-board/README.md)
-- [Documento principal](docs/InvestigationApp.docx)
 
 ## Próximas etapas
 

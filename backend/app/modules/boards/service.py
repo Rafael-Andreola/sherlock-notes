@@ -29,36 +29,20 @@ def ensure_board(session_id: str) -> dict:
         return dict(row)
 
 
-def get_board(session_id: str, role: str = "master") -> dict:
+def get_board(session_id: str) -> dict:
     board = ensure_board(session_id)
     with database_connection() as connection:
-        if role == "master":
-            rows = connection.execute(
-                """
-                SELECT id, board_id, evidence_id, type, x, y, width, height,
-                       rotation, z_index, content_json, version, created_by,
-                       created_at, updated_at
-                FROM board_elements
-                WHERE board_id = ? AND evidence_id IS NULL
-                ORDER BY z_index ASC, created_at ASC
-                """,
-                (board["id"],),
-            ).fetchall()
-        else:
-            rows = connection.execute(
-                """
-                SELECT be.id, be.board_id, be.evidence_id, be.type, be.x, be.y,
-                       be.width, be.height, be.rotation, be.z_index,
-                       be.content_json, be.version, be.created_by,
-                       be.created_at, be.updated_at
-                FROM board_elements AS be
-                LEFT JOIN evidences AS ev ON ev.id = be.evidence_id
-                WHERE be.board_id = ?
-                  AND be.evidence_id IS NULL
-                ORDER BY be.z_index ASC, be.created_at ASC
-                """,
-                (board["id"],),
-            ).fetchall()
+        # Rows with an evidence_id belong to the clues of the table mode, kept from older cases.
+        rows = connection.execute(
+            """
+            SELECT id, board_id, type, x, y, width, height, rotation, z_index,
+                   content_json, version, created_by, created_at, updated_at
+            FROM board_elements
+            WHERE board_id = ? AND evidence_id IS NULL
+            ORDER BY z_index ASC, created_at ASC
+            """,
+            (board["id"],),
+        ).fetchall()
 
     elements = []
     for row in rows:
@@ -68,22 +52,12 @@ def get_board(session_id: str, role: str = "master") -> dict:
     return {**board, "elements": elements}
 
 
-def get_element(session_id: str, element_id: str, role: str = "master") -> dict | None:
+def get_element(session_id: str, element_id: str) -> dict | None:
     board = ensure_board(session_id)
     with database_connection() as connection:
         row = connection.execute(
-            """
-            SELECT board_elements.* FROM board_elements
-            LEFT JOIN evidences ON evidences.id = board_elements.evidence_id
-            WHERE board_elements.id = ?
-              AND board_elements.board_id = ?
-              AND (
-                ? = 'master'
-                OR board_elements.evidence_id IS NULL
-                OR evidences.visibility_status = 'revealed'
-              )
-            """,
-            (element_id, board["id"], role),
+            "SELECT * FROM board_elements WHERE id = ? AND board_id = ?",
+            (element_id, board["id"]),
         ).fetchone()
     if row is None:
         return None
@@ -102,14 +76,13 @@ def create_element(session_id: str, created_by: str, payload: dict) -> dict:
         connection.execute(
             """
             INSERT INTO board_elements
-                (id, board_id, evidence_id, type, x, y, width, height,
+                (id, board_id, type, x, y, width, height,
                  rotation, z_index, content_json, version, created_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
             """,
             (
                 element_id,
                 board["id"],
-                payload.get("evidence_id"),
                 payload["type"],
                 payload["x"],
                 payload["y"],
@@ -146,7 +119,7 @@ def update_element(session_id: str, element_id: str, payload: dict) -> tuple[str
             current["content"] = json.loads(current.pop("content_json"))
             return "conflict", current
 
-        fields = ("x", "y", "width", "height", "rotation", "z_index", "evidence_id", "content")
+        fields = ("x", "y", "width", "height", "rotation", "z_index", "content")
         updates = []
         values = []
         for field in fields:
@@ -195,8 +168,8 @@ def delete_element(session_id: str, element_id: str) -> bool:
         return True
 
 
-def list_case_images(session_id: str, role: str = "master") -> list[dict]:
-    """Images in use on the board and in the clues, one entry per file. Players see revealed clues only."""
+def list_case_images(session_id: str) -> list[dict]:
+    """Images in use on the board and in the clues of older cases, one entry per file."""
     board = ensure_board(session_id)
     with database_connection() as connection:
         rows = connection.execute(
@@ -208,10 +181,10 @@ def list_case_images(session_id: str, role: str = "master") -> list[dict]:
             SELECT ee.content_json, ee.created_at, ev.title, NULL
             FROM evidence_elements AS ee
             JOIN evidences AS ev ON ev.id = ee.evidence_id
-            WHERE ev.session_id = ? AND ee.type = 'image' AND (? = 'master' OR ev.visibility_status = 'revealed')
+            WHERE ev.session_id = ? AND ee.type = 'image'
             ORDER BY 2 DESC
             """,
-            (board["id"], session_id, role),
+            (board["id"], session_id),
         ).fetchall()
 
     images: dict[str, dict] = {}

@@ -4,7 +4,7 @@
 **Data:** 24/12/2026
 **Status:** Especificação vigente
 
-A versão 1.0, focada em RPG de mesa, está em [docs/features/table-mode/especificacao.md](docs/features/table-mode/especificacao.md) e passa a descrever um modo futuro.
+A versão 1.0, focada em RPG de mesa, descreve um modo futuro. Ela e o código desse modo estão na branch `mesa-rpg`.
 
 ---
 
@@ -111,10 +111,10 @@ Electron, Python, FastAPI, SQLite, TypeScript, Vue 3, Vite e Konva.js.
 |---|---|
 | `sessions` | Caso |
 | `players` com papel `master` | Perfil local, criado automaticamente |
-| `evidences` e `evidence_elements` | Pista e sua mesa de detalhe |
+| `evidences` e `evidence_elements` | Pista e sua mesa de detalhe; hoje sem tela, mantidas para casos e backups antigos |
 | `visibility_status` | Sem uso no modo solo; o status da pista é um campo novo |
 | `investigation_boards` e `board_elements` | Quadro do caso |
-| Código de acesso, senha e entrada de jogadores | Guardados para o modo de mesa |
+| Colunas de código de acesso e senha | Sem uso; o modo de mesa está na branch `mesa-rpg` |
 
 Os nomes internos podem continuar como estão na primeira etapa. A interface usa os nomes desta especificação.
 
@@ -135,7 +135,7 @@ Os nomes internos podem continuar como estão na primeira etapa. A interface usa
 | 2. Captura rápida | Atalho global e caixa de entrada | Um print feito com o jogo em primeiro plano aparece no caso aberto |
 | 3. Ferramentas de enigma | Status, etiquetas, busca, perguntas e hipóteses | É possível ver o que está em aberto e quais pistas sustentam cada hipótese |
 | 4. Extras e distribuição | Sempre por cima, decifradores, backup e instalador | O instalador funciona em um Windows sem Python instalado |
-| Futuro | Modo de mesa (RPG) | Ver a especificação própria |
+| Futuro | Modo de mesa (RPG) | Ver a especificação na branch `mesa-rpg` |
 
 ---
 

@@ -22,11 +22,10 @@ Abrir o app e entrar em um caso sem criar sessão nem digitar senha.
 - O app desktop sempre abre na lista de casos, ordenada pela atividade mais recente.
 - Criar um caso cria também o seu perfil local.
 - Cada caso pode ter um ícone quadrado, escolhido em Configurações; a imagem é recortada no centro. Sem ícone, aparece a primeira letra do nome.
-- Casos feitos no fluxo antigo aparecem na lista e são abertos com o perfil do mestre original.
+- Casos feitos no fluxo antigo, do modo de mesa, aparecem na lista e são abertos com o perfil do mestre original.
 - Sessões encerradas aparecem como casos arquivados e podem ser reabertas.
 - Um caso pode ser excluído pela lista, depois de uma confirmação. Os dados e as imagens que só ele usa são apagados para sempre.
-- Código de acesso, participantes e ocultar/revelar não aparecem no modo solo.
-- A aba `Pistas` é do modo de mesa (RPG) e fica escondida no modo solo. As pistas já criadas continuam no banco.
+- O modo de mesa (RPG), com participantes e a aba `Pistas`, está na branch `mesa-rpg`. Pistas já criadas continuam no banco e nos backups, e as imagens delas aparecem na aba `Imagens`.
 
 ## Dados
 

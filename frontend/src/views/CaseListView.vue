@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from "vue";
 import { ChevronRight, Download, Folder, Moon, Plus, RotateCcw, Sun, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiBlob, apiRequest } from "../services/api";
-import { removeMyCase } from "../services/auth";
 import { confirmDialog } from "../services/dialog";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
@@ -107,7 +106,6 @@ async function deleteCase(item: CaseSummary): Promise<void> {
   if (!confirmed) return;
   await run(async () => {
     await apiRequest<void>(`/api/cases/${item.id}`, { method: "DELETE" });
-    removeMyCase(item.id);
     await loadCases();
   }, "Não foi possível excluir o caso");
 }

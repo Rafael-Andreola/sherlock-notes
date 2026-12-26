@@ -20,7 +20,7 @@ Estabelecer a base executável da aplicação com backend FastAPI, banco SQLite 
 
 ## Comportamento esperado
 
-- A aplicação inicia em `0.0.0.0:8000`.
+- O app desktop inicia o backend em `127.0.0.1`.
 - `GET /api/health` confirma que o backend está disponível.
 - `GET /api/info` retorna nome e versão.
 - O frontend compilado é servido pelo backend.
@@ -36,4 +36,4 @@ Estabelecer a base executável da aplicação com backend FastAPI, banco SQLite 
 
 - Testes HTTP para health e info.
 - Build TypeScript e Vite.
-- Inicialização do servidor por outro dispositivo na LAN.
+- Inicialização do app desktop.

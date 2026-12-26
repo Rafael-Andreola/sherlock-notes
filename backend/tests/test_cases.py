@@ -28,13 +28,8 @@ def bearer(auth: dict) -> dict:
     return {"Authorization": f"Bearer {auth['token']}"}
 
 
-def create_table_session(client: TestClient, name: str = "Caso antigo") -> dict:
-    response = client.post(
-        "/api/sessions",
-        json={"name": name, "master_name": "Mestre", "master_password": "senha-mestre"},
-    )
-    assert response.status_code == 201
-    return response.json()
+def new_case(client: TestClient, name: str) -> str:
+    return client.post("/api/cases", json={"name": name}).json()["session"]["id"]
 
 
 def test_create_and_open_case_without_credentials(client: TestClient) -> None:
@@ -42,7 +37,6 @@ def test_create_and_open_case_without_credentials(client: TestClient) -> None:
     assert created.status_code == 201
     auth = created.json()
     assert auth["session"]["name"] == "Caso novo"
-    assert auth["session"]["access_code"] is None
 
     case_id = auth["session"]["id"]
     opened = client.post(f"/api/cases/{case_id}/open")
@@ -55,27 +49,20 @@ def test_blank_name_is_rejected(client: TestClient) -> None:
     assert client.post("/api/cases", json={"name": "   "}).status_code == 422
 
 
-def test_existing_session_keeps_its_content(client: TestClient) -> None:
-    old = create_table_session(client)
-    case_id = old["session"]["id"]
-    clue = client.post(
-        f"/api/evidence?session_id={case_id}",
-        headers=bearer(old),
-        json={"title": "Relógio parado", "description": "", "visibility_status": "hidden"},
-    )
-    assert clue.status_code == 201
-
-    listed = client.get("/api/cases").json()
-    assert [(case["id"], case["clue_count"]) for case in listed] == [(case_id, 1)]
+def test_case_made_in_the_table_mode_opens_as_its_master(client: TestClient) -> None:
+    case_id = new_case(client, "Caso antigo")
+    with database_connection() as connection:
+        connection.execute("UPDATE players SET display_name = 'Mestre' WHERE session_id = ?", (case_id,))
+        connection.commit()
 
     opened = client.post(f"/api/cases/{case_id}/open").json()
-    assert opened["player"]["id"] == old["player"]["id"]
-    clues = client.get(f"/api/evidence?session_id={case_id}", headers=bearer(opened)).json()
-    assert [item["title"] for item in clues] == ["Relógio parado"]
+
+    assert opened["player"]["display_name"] == "Mestre"
+    assert client.get(f"/api/board?session_id={case_id}", headers=bearer(opened)).status_code == 200
 
 
 def test_list_orders_by_most_recent_activity(client: TestClient) -> None:
-    ids = [create_table_session(client, name)["session"]["id"] for name in ("A", "B", "C")]
+    ids = [new_case(client, name) for name in ("A", "B", "C")]
     with database_connection() as connection:
         # Same day in the two formats found in real databases.
         for case_id, moment in zip(
@@ -98,7 +85,7 @@ def test_archived_case_is_listed_and_can_be_restored(client: TestClient) -> None
     assert client.post(f"/api/cases/{case_id}/open").status_code == 200
 
 
-def test_deleting_a_case_erases_its_contents_and_unused_images(client: TestClient) -> None:
+def test_deleting_a_case_erases_its_contents_and_unused_images(client: TestClient, add_clue) -> None:
     shared = "data:image/png;base64,iVBORw0KGgo="
     own = "data:image/png;base64,iVBORw0KGgoAAAA="
     doomed, kept = (client.post("/api/cases", json={"name": name}).json() for name in ("Sai", "Fica"))
@@ -113,9 +100,7 @@ def test_deleting_a_case_erases_its_contents_and_unused_images(client: TestClien
     own_url, shared_url = paste(doomed, own), paste(doomed, shared)
     paste(kept, shared)
     case_id = doomed["session"]["id"]
-    clue = client.post(f"/api/evidence?session_id={case_id}", headers=bearer(doomed),
-                       json={"title": "Bilhete", "description": "", "visibility_status": "hidden"})
-    assert clue.status_code == 201
+    add_clue(case_id)
 
     assert client.delete(f"/api/cases/{case_id}").status_code == 204
     assert [case["name"] for case in client.get("/api/cases").json()] == ["Fica"]
@@ -155,7 +140,7 @@ def test_solo_routes_are_closed_outside_the_desktop_app(database, monkeypatch, m
     remote = TestClient(app, client=("192.168.0.20", 50000))
     assert remote.request(method, path, json=body, headers=DESKTOP).status_code == 404
 
-    # Backend started by hand, as in table mode: no token configured.
+    # Backend started by hand: no token configured.
     monkeypatch.setattr(settings, "desktop_token", None)
     assert local.request(method, path, json=body, headers=DESKTOP).status_code == 404
     assert local.request(method, path, json=body, headers={"X-Desktop-Token": ""}).status_code == 404

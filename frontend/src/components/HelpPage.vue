@@ -2,7 +2,6 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { X } from "@lucide/vue";
 import { TOOLS } from "../board/shortcuts";
-import { isSolo } from "../services/desktop";
 import { appVersion } from "../services/version";
 
 const emit = defineEmits<{ close: [] }>();
@@ -25,12 +24,12 @@ const sections = [
     "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Um caso abre já enquadrado.",
     "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF.",
   ] },
-  ...(isSolo ? [{ title: "Captura e caixa de entrada", items: [
+  { title: "Captura e caixa de entrada", items: [
     "Em qualquer programa, copie um texto ou um print (no Windows, Win+Shift+S) e aperte Ctrl+Alt+S. O app precisa estar aberto, mesmo minimizado.",
     "A captura vai para a caixa de entrada, o botão com a bandeja no topo. A caixa é a mesma para todos os casos.",
     "Arraste uma captura da caixa para o quadro, ou use o botão para colocá-la no centro da tela. Ctrl+Z devolve à caixa.",
     "Na engrenagem, desligue Captura e caixa de entrada para soltar o atalho e esconder a caixa. O que já está nela é guardado.",
-  ] }] : []),
+  ] },
   { title: "Seleção e edição", items: [
     "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
     "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
@@ -63,16 +62,15 @@ const sections = [
     "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
     "O botão direito em um objeto com alfinete mostra os objetos que as linhas ligam a ele. Clique em um para ir até ele.",
   ] },
-  { title: isSolo ? "Casos" : "Pistas e casos", items: [
-    ...(isSolo ? [] : ["A aba Pistas guarda cada pista com a própria mesa."]),
+  { title: "Casos", items: [
     "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro, que também tem um botão na tela Meus casos.",
-    ...(isSolo ? ["Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo."] : []),
+    "Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo.",
   ] },
-  ...(isSolo ? [{ title: "Atualizações", items: [
+  { title: "Atualizações", items: [
     "O app instalado procura versões novas sozinho e as baixa em segundo plano.",
     "O botão ao lado do modo escuro, na lista de casos, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta.",
     "Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos.",
-  ] }] : []),
+  ] },
 ];
 
 // Capturing keeps the board shortcuts, such as Delete, from acting behind the page.
@@ -101,7 +99,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
           <ul class="help-shortcuts">
             <li v-for="tool in tools" :key="tool.id"><kbd>{{ tool.key }}</kbd>{{ tool.label }}</li>
             <li><kbd>Ctrl+F</kbd>Buscar no caso</li>
-            <li v-if="isSolo"><kbd>Ctrl+Alt+S</kbd>Capturar o que foi copiado, mesmo de outro programa</li>
+            <li><kbd>Ctrl+Alt+S</kbd>Capturar o que foi copiado, mesmo de outro programa</li>
           </ul>
         </article>
         <article v-for="section in sections" :key="section.title">

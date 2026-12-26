@@ -2,14 +2,11 @@
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { CircleHelp, Download, Inbox, Maximize, Minus, Plus, Search } from "@lucide/vue";
-import type { AuthData, Evidence, Player } from "../models/domain";
+import type { AuthData } from "../models/domain";
 import { apiRequest } from "../services/api";
-import { clearAuth, removeMyCase } from "../services/auth";
-import { isSolo } from "../services/desktop";
 import { squareIcon } from "../services/icon";
 import { initializeBoard } from "../board/board";
 import { applyTheme, darkMode } from "../services/theme";
-import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
@@ -25,11 +22,7 @@ import { BOARD_TOOLS, TOOL_ICONS } from "../board/tool-icons";
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ loggedOut: [] }>();
 
-const players = ref<Player[]>([]);
-const evidences = ref<Evidence[]>([]);
-const evidenceTitle = ref("");
-const evidenceDescription = ref("");
-const activeWorkspaceTab = ref<"board" | "evidence" | "images">("board");
+const activeWorkspaceTab = ref<"board" | "images">("board");
 const boardTool = ref("select");
 const sessionMenuOpen = ref(false);
 const helpOpen = ref(false);
@@ -110,60 +103,6 @@ function changeImage(src: string, change: { label?: string; folder?: string }): 
   showFeedback(change.folder === undefined ? "Rótulo salvo" : change.folder ? `Imagem movida para ${change.folder}` : "Imagem tirada da pasta");
 }
 
-async function loadEvidences(): Promise<void> {
-  try {
-    evidences.value = await apiRequest<Evidence[]>(`/api/evidence?session_id=${props.auth.session.id}`, {
-      headers: { Authorization: `Bearer ${props.auth.token}` },
-    });
-  } catch (caught) {
-    showFeedback(caught instanceof Error ? caught.message : "Não foi possível carregar as pistas");
-  }
-}
-
-async function createEvidence(event: Event): Promise<void> {
-  event.preventDefault();
-  const title = evidenceTitle.value.trim();
-  if (!title) return;
-
-  try {
-    await apiRequest<Evidence>(`/api/evidence?session_id=${props.auth.session.id}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${props.auth.token}` },
-      body: JSON.stringify({
-        title,
-        description: evidenceDescription.value.trim(),
-        visibility_status: "hidden",
-      }),
-    });
-    evidenceTitle.value = "";
-    evidenceDescription.value = "";
-    await loadEvidences();
-  } catch (caught) {
-    showFeedback(caught instanceof Error ? caught.message : "Não foi possível criar a pista");
-  }
-}
-
-function handleEvidenceUpdated(updated: Evidence): void {
-  evidences.value = evidences.value.map((item) => (item.id === updated.id ? updated : item));
-}
-
-function handleEvidenceDeleted(evidenceId: string): void {
-  evidences.value = evidences.value.filter((item) => item.id !== evidenceId);
-}
-
-async function loadPlayers(): Promise<void> {
-  if (isSolo || props.auth.player.role !== "master") return;
-
-  try {
-    players.value = await apiRequest<Player[]>(`/api/sessions/${props.auth.session.id}/players`, {
-      headers: { Authorization: `Bearer ${props.auth.token}` },
-    });
-  } catch (caught) {
-    clearAuth();
-    emit("loggedOut");
-  }
-}
-
 function showFeedback(message: string): void {
   feedbackMessage.value = message;
   if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
@@ -171,17 +110,6 @@ function showFeedback(message: string): void {
     feedbackMessage.value = "";
     feedbackTimer = null;
   }, 2400);
-}
-
-async function copyAccessCode(): Promise<void> {
-  if (!props.auth.session.access_code) return;
-  await navigator.clipboard.writeText(props.auth.session.access_code);
-  showFeedback("Código copiado");
-}
-
-function logout(): void {
-  clearAuth();
-  emit("loggedOut");
 }
 
 async function renameSession(event: Event): Promise<void> {
@@ -234,24 +162,8 @@ async function removeIcon(): Promise<void> {
   }
 }
 
-async function removePlayer(playerId: string): Promise<void> {
-  if (!(await confirmDialog({ title: "Remover participante", message: "Remover este participante do caso?", confirmLabel: "Remover", danger: true }))) return;
-
-  try {
-    await apiRequest<void>(`/api/sessions/${props.auth.session.id}/players/${playerId}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${props.auth.token}` },
-    });
-    players.value = players.value.filter((player) => player.id !== playerId);
-  } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : "Falha ao remover participante");
-  }
-}
-
-async function closeSession(): Promise<void> {
-  const confirmed = await confirmDialog(isSolo
-    ? { title: "Arquivar caso", message: "Arquivar este caso? Você pode reabri-lo pela lista de casos.", confirmLabel: "Arquivar" }
-    : { title: "Encerrar caso", message: "Encerrar o caso atual?", confirmLabel: "Encerrar", danger: true });
+async function archiveCase(): Promise<void> {
+  const confirmed = await confirmDialog({ title: "Arquivar caso", message: "Arquivar este caso? Você pode reabri-lo pela lista de casos.", confirmLabel: "Arquivar" });
   if (!confirmed) return;
 
   try {
@@ -259,22 +171,15 @@ async function closeSession(): Promise<void> {
       method: "POST",
       headers: { Authorization: `Bearer ${props.auth.token}` },
     });
-    removeMyCase(props.auth.session.id);
-    clearAuth();
     emit("loggedOut");
   } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : isSolo ? "Falha ao arquivar o caso" : "Falha ao encerrar o caso");
+    void alertDialog(caught instanceof Error ? caught.message : "Falha ao arquivar o caso");
   }
 }
 
 const handleAppFeedback = (event: Event): void => {
   const detail = (event as CustomEvent<string>).detail;
   if (detail) showFeedback(detail);
-};
-
-const handleEvidenceUpdatedEvent = (event: Event): void => {
-  const updated = (event as CustomEvent<Evidence>).detail;
-  if (updated) handleEvidenceUpdated(updated);
 };
 
 /** A click or Esc outside a menu closes it; its own buttons already toggle it. */
@@ -294,12 +199,9 @@ onMounted(async () => {
   window.addEventListener("keydown", closeMenus, true);
   window.addEventListener("keydown", handleSearchKey);
   window.addEventListener("app-feedback", handleAppFeedback);
-  window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
   stopWatchingInbox = inbox?.onChange(() => void countCaptures());
   void countCaptures();
   void inbox?.enabled().then((enabled) => { captureEnabled.value = enabled; });
-  // Clues belong to the table (RPG) mode.
-  await Promise.all([loadPlayers(), isSolo ? undefined : loadEvidences()]);
   const dispose = await initializeBoard(props.auth);
   if (unmounted) dispose?.();
   else disposeBoard = dispose;
@@ -314,7 +216,6 @@ onUnmounted(() => {
   window.removeEventListener("keydown", handleSearchKey);
   if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
   window.removeEventListener("app-feedback", handleAppFeedback);
-  window.removeEventListener("evidence-updated", handleEvidenceUpdatedEvent);
 });
 </script>
 
@@ -326,7 +227,7 @@ onUnmounted(() => {
         <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
       </div>
       <div class="topbar-title case-title">
-        <span class="eyebrow">{{ isSolo ? "Caso" : auth.player.role === "master" ? "Mestre · Caso" : "Jogador · Caso" }}</span>
+        <span class="eyebrow">Caso</span>
         <strong id="session-name-label" :title="auth.session.name">{{ auth.session.name }}</strong>
       </div>
 
@@ -339,14 +240,6 @@ onUnmounted(() => {
           @click="activeWorkspaceTab = 'board'"
         >Quadro</button>
         <button
-          v-if="!isSolo"
-          type="button"
-          role="tab"
-          :class="{ active: activeWorkspaceTab === 'evidence' }"
-          :aria-selected="activeWorkspaceTab === 'evidence'"
-          @click="activeWorkspaceTab = 'evidence'"
-        >Pistas <span v-if="evidences.length">{{ evidences.length }}</span></button>
-        <button
           type="button"
           role="tab"
           :class="{ active: activeWorkspaceTab === 'images' }"
@@ -356,16 +249,8 @@ onUnmounted(() => {
       </div>
 
       <div class="topbar-actions">
-        <button
-          v-if="!isSolo && auth.session.access_code"
-          id="copy-access-code"
-          type="button"
-          class="access-code-button"
-          title="Copiar código"
-          @click="copyAccessCode"
-        >{{ auth.session.access_code }}</button>
-        <button v-if="auth.player.role === 'master'" id="close-button" type="button" class="quiet-button" @click="closeSession">{{ isSolo ? "Arquivar" : "Encerrar" }}</button>
-        <button id="logout-button" type="button" class="secondary-button" @click="logout">{{ isSolo ? "Meus casos" : "Sair" }}</button>
+        <button id="close-button" type="button" class="quiet-button" @click="archiveCase">Arquivar</button>
+        <button id="logout-button" type="button" class="secondary-button" @click="emit('loggedOut')">Meus casos</button>
         <button
           v-if="captureEnabled"
           type="button"
@@ -402,7 +287,7 @@ onUnmounted(() => {
       </div>
 
       <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" aria-label="Configurações do caso">
-        <form v-if="auth.player.role === 'master'" id="rename-session-form" class="session-name-form" @submit.prevent="renameSession">
+        <form id="rename-session-form" class="session-name-form" @submit.prevent="renameSession">
           <label for="session-name-input">Nome do caso</label>
           <div class="session-name-row">
             <input id="session-name-input" name="name" :value="auth.session.name" maxlength="100" required />
@@ -410,7 +295,7 @@ onUnmounted(() => {
           </div>
         </form>
 
-        <div v-if="auth.player.role === 'master'" class="icon-setting">
+        <div class="icon-setting">
           <div class="case-icon" aria-hidden="true">
             <img v-if="caseIcon" :src="caseIcon" alt="" />
             <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
@@ -423,10 +308,6 @@ onUnmounted(() => {
           <button v-if="caseIcon" type="button" class="quiet-button" @click="removeIcon">Remover</button>
         </div>
 
-        <div v-if="!isSolo" class="participant-heading">
-          <p class="eyebrow">Participantes</p>
-          <span id="participant-count">{{ players.length }}</span>
-        </div>
         <div class="theme-setting">
           <div>
             <strong>Modo escuro</strong>
@@ -458,23 +339,6 @@ onUnmounted(() => {
             <span aria-hidden="true"></span>
           </label>
         </div>
-
-        <ul v-if="!isSolo" id="participant-list" class="participant-list">
-          <li v-for="player in players" :key="player.id">
-            <div>
-              <strong>{{ player.display_name }}</strong>
-              <span>{{ player.role === "master" ? "Mestre" : "Jogador" }}</span>
-            </div>
-            <button
-              v-if="player.role === 'player'"
-              type="button"
-              class="remove-player-button"
-              :aria-label="`Remover ${player.display_name}`"
-              @click="removePlayer(player.id)"
-            >Remover</button>
-          </li>
-          <li v-if="players.length === 0"><span>Nenhum participante além deste usuário.</span></li>
-        </ul>
       </div>
     </header>
 
@@ -555,24 +419,6 @@ onUnmounted(() => {
         <div id="selection-bar" class="object-context-menu selection-bar" role="toolbar" aria-label="Propriedades do objeto" hidden></div>
         <div id="object-context-menu" class="object-context-menu object-menu" role="menu" hidden></div>
       </div>
-    </section>
-
-    <section v-if="!isSolo" v-show="activeWorkspaceTab === 'evidence'" class="evidence-section" role="tabpanel">
-      <form v-if="auth.player.role === 'master'" class="evidence-form evidence-form-page" @submit="createEvidence">
-        <input v-model="evidenceTitle" maxlength="200" required placeholder="Título da pista" />
-        <input v-model="evidenceDescription" type="text" maxlength="5000" placeholder="Descrição da pista" />
-        <button type="submit" class="primary-button">Adicionar</button>
-      </form>
-
-      <EvidenceBoardView
-        :auth="auth"
-        :evidences="evidences"
-        :active="activeWorkspaceTab === 'evidence'"
-        :dark="darkMode"
-        @evidence-updated="handleEvidenceUpdated"
-        @evidence-deleted="handleEvidenceDeleted"
-        @feedback="showFeedback"
-      />
     </section>
   </main>
 </template>

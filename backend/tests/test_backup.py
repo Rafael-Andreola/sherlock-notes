@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import settings
-from app.core.database import initialize_database
+from app.core.database import database_connection, initialize_database
 from app.main import app
 
 
@@ -39,7 +39,19 @@ def board(client: TestClient, case_id: str) -> list[dict]:
     return client.get(f"/api/board?session_id={case_id}", headers=open_case(client, case_id)).json()["elements"]
 
 
-def build_case(client: TestClient) -> str:
+def clues(case_id: str) -> list[str]:
+    with database_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT e.title FROM evidences e JOIN evidence_elements ee ON ee.evidence_id = e.id
+            WHERE e.session_id = ?
+            """,
+            (case_id,),
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def build_case(client: TestClient, add_clue) -> str:
     case_id = client.post("/api/cases", json={"name": "Mansão"}).json()["session"]["id"]
     headers = open_case(client, case_id)
     url = f"/api/board/elements?session_id={case_id}"
@@ -52,15 +64,13 @@ def build_case(client: TestClient) -> str:
     photo = add(element("image", {"src": PIXEL, "caption": "Relógio"}))
     add(element("shape", {"shape": "pin", "target_id": photo["id"]}))
     add(element("text", {"text": f"Ver #{photo['id']} e [o relógio](#{photo['id']})"}))
-    clue = client.post(f"/api/evidence?session_id={case_id}", headers=headers, json={"title": "Bilhete"}).json()
-    client.post(f"/api/evidence/{clue['id']}/elements?session_id={case_id}", headers=headers,
-                json=element("image", {"src": PIXEL}))
+    add_clue(case_id, "Bilhete", PIXEL)
     client.patch(f"/api/sessions/{case_id}", headers=headers, json={"icon": PIXEL})
     return case_id
 
 
-def test_exported_case_comes_back_complete_with_its_images(client: TestClient) -> None:
-    case_id = build_case(client)
+def test_exported_case_comes_back_complete_with_its_images(client: TestClient, add_clue) -> None:
+    case_id = build_case(client, add_clue)
     exported = client.get(f"/api/cases/{case_id}/export")
     assert exported.status_code == 200
     original = board(client, case_id)
@@ -71,7 +81,8 @@ def test_exported_case_comes_back_complete_with_its_images(client: TestClient) -
     imported = client.post("/api/cases/import", content=exported.content, headers=ZIP)
     assert imported.status_code == 201
     case = imported.json()
-    assert (case["name"], case["clue_count"], case["status"]) == ("Mansão", 1, "active")
+    assert (case["name"], case["status"]) == ("Mansão", "active")
+    assert clues(case["id"]) == ["Bilhete"]
     assert client.get(case["icon"]).content == base64.b64decode(PIXEL.split(",")[1])
 
     photo, pin, text = board(client, case["id"])
@@ -82,8 +93,8 @@ def test_exported_case_comes_back_complete_with_its_images(client: TestClient) -
     assert client.get(photo["content"]["src"]).status_code == 200
 
 
-def test_importing_next_to_the_original_makes_a_second_case(client: TestClient) -> None:
-    case_id = build_case(client)
+def test_importing_next_to_the_original_makes_a_second_case(client: TestClient, add_clue) -> None:
+    case_id = build_case(client, add_clue)
     data = client.get(f"/api/cases/{case_id}/export").content
 
     copy = client.post("/api/cases/import", content=data, headers=ZIP).json()

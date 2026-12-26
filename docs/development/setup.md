@@ -5,7 +5,6 @@
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload
 ```
 
 ## Frontend
@@ -24,7 +23,7 @@ npm install
 npm run electron
 ```
 
-O modo solo só funciona pelo app desktop, que inicia o próprio backend.
+O app só funciona pelo desktop, que inicia o próprio backend.
 
 ## Testes
 

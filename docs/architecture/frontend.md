@@ -4,17 +4,17 @@ O frontend utiliza TypeScript, Vue 3, Konva.js e Vite para compilação.
 
 ## Estrutura
 
-- `src/main.ts` e `src/App.vue`: bootstrap e escolha entre lista de casos, caso e entrada do modo de mesa.
-- `src/views/`: lista de casos, caso, entrada do modo de mesa e editor de texto.
-- `src/components/`: mesa de pistas e barra de contexto dos objetos.
+- `src/main.ts` e `src/App.vue`: bootstrap e escolha entre lista de casos e caso.
+- `src/views/`: lista de casos, caso e editor de texto.
+- `src/components/`: barras de ferramentas, menus e painéis.
 - `src/models/domain.ts`: tipos compartilhados do domínio.
-- `src/services/`: HTTP, detecção do app desktop, autenticação no navegador e markdown.
-- `src/board/`: integração Konva do quadro, das evidências e do editor de texto.
+- `src/services/`: HTTP, diálogos, integração com o app desktop e markdown.
+- `src/board/`: integração Konva do quadro e do editor de texto.
 - `src/services/fonts.ts`: fontes incluídas no app: Inter na interface, demais no quadro.
 - `src/styles.css`: estilos compartilhados e responsivos.
 
 ## Responsabilidades
 
-`App.vue` abre a lista de casos no app desktop e a tela de entrada no navegador (modo de mesa). Os serviços fazem comunicação HTTP e armazenamento.
+`App.vue` abre a lista de casos e, a partir dela, o caso. Os serviços fazem comunicação HTTP e armazenamento.
 
 A implementação mantém o frontend compilado e servido pelo FastAPI.

@@ -15,23 +15,21 @@ def client(monkeypatch: pytest.MonkeyPatch):
         root = Path(directory)
         monkeypatch.setattr(settings, "database_path", root / "test.db")
         monkeypatch.setattr(settings, "uploads_path", root / "uploads")
+        monkeypatch.setattr(settings, "desktop_token", "token-do-app")
         initialize_database()
-        with TestClient(app) as test_client:
+        with TestClient(app, client=("127.0.0.1", 50000), headers={"X-Desktop-Token": "token-do-app"}) as test_client:
             yield test_client
 
 
-def create_session(client: TestClient) -> tuple[str, str]:
-    response = client.post(
-        "/api/sessions",
-        json={"name": "Caso", "master_name": "Mestre", "master_password": "senha-mestre"},
-    )
+def create_case(client: TestClient) -> tuple[str, str]:
+    response = client.post("/api/cases", json={"name": "Caso"})
     assert response.status_code == 201
     payload = response.json()
     return payload["session"]["id"], payload["token"]
 
 
 def test_board_crud_and_version_conflict(client: TestClient) -> None:
-    session_id, token = create_session(client)
+    session_id, token = create_case(client)
     headers = {"Authorization": f"Bearer {token}"}
 
     board = client.get(f"/api/board?session_id={session_id}", headers=headers)
@@ -81,7 +79,7 @@ def test_board_crud_and_version_conflict(client: TestClient) -> None:
 
 
 def test_delete_object_removes_linked_arrows(client: TestClient) -> None:
-    session_id, token = create_session(client)
+    session_id, token = create_case(client)
     headers = {"Authorization": f"Bearer {token}"}
 
     origin = client.post(
@@ -113,19 +111,15 @@ def test_delete_object_removes_linked_arrows(client: TestClient) -> None:
 
 
 def test_board_requires_authenticated_player(client: TestClient) -> None:
-    session_id, _ = create_session(client)
+    session_id, _ = create_case(client)
 
     response = client.get(f"/api/board?session_id={session_id}")
     assert response.status_code == 401
 
 
 def test_pins_and_strings_follow_deletion_and_can_be_restored(client: TestClient) -> None:
-    payload = client.post(
-        "/api/sessions",
-        json={"name": "Caso", "master_name": "Mestre", "master_password": "senha-mestre"},
-    ).json()
-    session_id = payload["session"]["id"]
-    headers = {"Authorization": f"Bearer {payload['token']}"}
+    session_id, token = create_case(client)
+    headers = {"Authorization": f"Bearer {token}"}
     url = f"/api/board/elements?session_id={session_id}"
 
     def create(content: dict, kind: str = "shape", **extra) -> dict:
@@ -170,8 +164,8 @@ def test_pins_and_strings_follow_deletion_and_can_be_restored(client: TestClient
     assert duplicate.status_code == 409
 
 
-def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> None:
-    session_id, token = create_session(client)
+def test_case_images_come_from_the_board_and_the_clues(client: TestClient, add_clue) -> None:
+    session_id, token = create_case(client)
     headers = {"Authorization": f"Bearer {token}"}
     picture = {"type": "image", "x": 0, "y": 0, "width": 10, "height": 10,
                "content": {"src": "data:image/png;base64,iVBORw0KGgo=", "name": "print.png"}}
@@ -182,12 +176,7 @@ def test_case_images_come_from_the_board_and_the_clues(client: TestClient) -> No
         created = client.post(f"/api/board/elements?session_id={session_id}", headers=headers, json=picture)
         assert created.status_code == 201
         on_board.append(created.json()["id"])
-    clue = client.post(
-        f"/api/evidence?session_id={session_id}", headers=headers,
-        json={"title": "Bilhete", "description": "", "visibility_status": "hidden"},
-    ).json()
-    added = client.post(f"/api/evidence/{clue['id']}/elements?session_id={session_id}", headers=headers, json=picture)
-    assert added.status_code == 201
+    add_clue(session_id, "Bilhete", picture["content"]["src"])
 
     images = client.get(f"/api/board/images?session_id={session_id}", headers=headers).json()
     assert len(images) == 1
