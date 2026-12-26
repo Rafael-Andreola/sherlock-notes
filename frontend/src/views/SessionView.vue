@@ -7,7 +7,8 @@ import { apiRequest } from "../services/api";
 import { clearAuth, removeMyCase } from "../services/auth";
 import { isSolo } from "../services/desktop";
 import { squareIcon } from "../services/icon";
-import { initializeBoard, setBoardTheme } from "../board/board";
+import { initializeBoard } from "../board/board";
+import { applyTheme, darkMode } from "../services/theme";
 import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
@@ -44,7 +45,6 @@ const boardSearch = ref<InstanceType<typeof BoardSearch> | null>(null);
 // The auth object is not reactive, so the icon shown has its own state.
 const caseIcon = ref(props.auth.session.icon ?? null);
 const feedbackMessage = ref("");
-const darkMode = ref(localStorage.getItem("sherlock-notes-theme") === "dark");
 let feedbackTimer: number | null = null;
 let disposeBoard: (() => void) | undefined;
 let unmounted = false;
@@ -161,13 +161,6 @@ async function loadPlayers(): Promise<void> {
     clearAuth();
     emit("loggedOut");
   }
-}
-
-function applyTheme(dark: boolean): void {
-  darkMode.value = dark;
-  localStorage.setItem("sherlock-notes-theme", dark ? "dark" : "light");
-  document.documentElement.classList.toggle("dark-theme", dark);
-  setBoardTheme(dark);
 }
 
 function showFeedback(message: string): void {
@@ -301,7 +294,6 @@ onMounted(async () => {
   window.addEventListener("keydown", handleSearchKey);
   window.addEventListener("app-feedback", handleAppFeedback);
   window.addEventListener("evidence-updated", handleEvidenceUpdatedEvent);
-  applyTheme(darkMode.value);
   stopWatchingInbox = inbox?.onChange(() => void countCaptures());
   void countCaptures();
   void inbox?.enabled().then((enabled) => { captureEnabled.value = enabled; });

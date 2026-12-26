@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ChevronRight, Download, Folder, Plus, RotateCcw, Trash2, Upload } from "@lucide/vue";
+import { ChevronRight, Download, Folder, Moon, Plus, RotateCcw, Sun, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiBlob, apiRequest } from "../services/api";
 import { removeMyCase } from "../services/auth";
 import { confirmDialog } from "../services/dialog";
 import { downloadBlob, fileName } from "../services/files";
+import { applyTheme, darkMode } from "../services/theme";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
 
@@ -131,6 +132,14 @@ onMounted(async () => {
         </div>
         <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
         <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
+        <button
+          type="button"
+          class="home-theme"
+          :title="darkMode ? 'Usar modo claro' : 'Usar modo escuro'"
+          aria-label="Modo escuro"
+          :aria-pressed="darkMode"
+          @click="applyTheme(!darkMode)"
+        ><Sun v-if="darkMode" :size="17" /><Moon v-else :size="17" /></button>
       </header>
 
       <form class="home-new" @submit.prevent="createCase">
