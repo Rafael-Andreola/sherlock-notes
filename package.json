@@ -81,6 +81,10 @@
   },
   "description": "Quadro de investigação para casos, pistas e anotações.",
   "author": "Rafael Andreola",
+  "license": "MIT",
+  "homepage": "https://github.com/Rafael-Andreola/sherlock-notes#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Rafael-Andreola/sherlock-notes.git" },
+  "bugs": "https://github.com/Rafael-Andreola/sherlock-notes/issues",
   "dependencies": {
     "electron-updater": "^6.8.11"
   }

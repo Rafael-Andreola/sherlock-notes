@@ -1,8 +1,34 @@
-# sherlock-notes
+<div align="center">
 
-Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas. Tudo fica no seu computador: pistas, quadro de ligações e anotações.
+<img src="build/icon.png" alt="Ícone do Sherlock Notes" width="128">
 
-Está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes. O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade para depois; o código que já existia está na branch `mesa-rpg`.
+# Sherlock Notes
+
+**Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas.**
+
+[![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?include_prereleases&label=vers%C3%A3o)](https://github.com/Rafael-Andreola/sherlock-notes/releases)
+[![Licença](https://img.shields.io/github/license/Rafael-Andreola/sherlock-notes?label=licen%C3%A7a)](LICENSE)
+![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-blue)
+
+[Baixar](https://github.com/Rafael-Andreola/sherlock-notes/releases) · [Reportar bug](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=bug.yml) · [Pedir funcionalidade](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=feature.yml) · [Contribuir](CONTRIBUTING.md)
+
+</div>
+
+Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu computador.
+
+> [!WARNING]
+> O projeto está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes.
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Instalar](#instalar)
+- [Atalhos](#atalhos)
+- [Desenvolvimento](#desenvolvimento)
+- [Documentação](#documentação)
+- [Próximas etapas](#próximas-etapas)
+- [Como contribuir](#como-contribuir)
+- [Licença](#licença)
 
 ## Funcionalidades
 
@@ -38,6 +64,15 @@ Está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos
 
 A lista completa de gestos está dentro do app, na página Funcionalidades.
 
+## Instalar
+
+Baixe em [Releases](https://github.com/Rafael-Andreola/sherlock-notes/releases). Não é preciso ter Python nem Node.js.
+
+- **Windows 10 ou 11 (64 bits):** execute `SherlockNotes-Setup-<versão>.exe`. O instalador não é assinado; se o Windows avisar, clique em **Mais informações** e em **Executar assim mesmo**.
+- **Linux (64 bits):** marque `SherlockNotes-<versão>-x86_64.AppImage` como executável e abra. Essa versão ainda não foi testada em uso, e em sessões Wayland o atalho de captura pode não funcionar fora do app.
+
+Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos ao atualizar.
+
 ## Atalhos
 
 | Tecla | Ação |
@@ -58,15 +93,6 @@ A lista completa de gestos está dentro do app, na página Funcionalidades.
 | `Ctrl+clique` | Adicionar ou remover da seleção |
 | `Shift+arrastar` | Selecionar uma área |
 | `Ctrl+Alt+S` | Capturar o que foi copiado, mesmo de outro programa |
-
-## Instalar
-
-Baixe em [Releases](https://github.com/Rafael-Andreola/sherlock-notes/releases). Não é preciso ter Python nem Node.js.
-
-- **Windows 10 ou 11 (64 bits):** execute `SherlockNotes-Setup-<versão>.exe`. O instalador não é assinado; se o Windows avisar, clique em **Mais informações** e em **Executar assim mesmo**.
-- **Linux (64 bits):** marque `SherlockNotes-<versão>-x86_64.AppImage` como executável e abra. Essa versão ainda não foi testada em uso, e em sessões Wayland o atalho de captura pode não funcionar fora do app.
-
-Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos ao atualizar.
 
 ## Desenvolvimento
 
@@ -121,24 +147,13 @@ git tag v0.1.0-alpha.4
 git push origin main v0.1.0-alpha.4
 ```
 
-## APIs de casos
-
-Disponíveis somente para o app desktop:
-
-- `GET /api/cases`: lista os casos, do mais recente para o mais antigo.
-- `POST /api/cases`: cria um caso com perfil local.
-- `POST /api/cases/{case_id}/open`: abre um caso sem credenciais.
-- `POST /api/cases/{case_id}/restore`: reabre um caso arquivado.
-- `GET /api/cases/{case_id}/export`: baixa o caso e as imagens em um `.zip`.
-- `POST /api/cases/import`: cria um caso novo a partir desse `.zip`.
-
-## Testes
+### Testes
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest backend/tests -v
 ```
 
-## Estrutura
+### Estrutura
 
 ```text
 backend/     Backend FastAPI e testes
@@ -152,6 +167,20 @@ data/        Banco SQLite e arquivos enviados em desenvolvimento
 docs/        Arquitetura e funcionalidades
 scripts/     Utilitários de build e documentação
 ```
+
+<details>
+<summary><b>APIs de casos</b></summary>
+
+Disponíveis somente para o app desktop:
+
+- `GET /api/cases`: lista os casos, do mais recente para o mais antigo.
+- `POST /api/cases`: cria um caso com perfil local.
+- `POST /api/cases/{case_id}/open`: abre um caso sem credenciais.
+- `POST /api/cases/{case_id}/restore`: reabre um caso arquivado.
+- `GET /api/cases/{case_id}/export`: baixa o caso e as imagens em um `.zip`.
+- `POST /api/cases/import`: cria um caso novo a partir desse `.zip`.
+
+</details>
 
 ## Documentação
 
@@ -167,6 +196,12 @@ scripts/     Utilitários de build e documentação
 1. Status, etiquetas, perguntas e hipóteses.
 2. Extras.
 
+O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade para depois; o código que já existia está na branch `mesa-rpg`.
+
+## Como contribuir
+
+Relatos de problemas, ideias e pull requests são bem-vindos. Veja o [guia de contribuição](CONTRIBUTING.md). Dentro do app, o botão de feedback leva às mesmas opções.
+
 ## Licença
 
-[MIT](LICENSE).
+Distribuído sob a licença [MIT](LICENSE).
