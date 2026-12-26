@@ -299,6 +299,19 @@ button {
   box-shadow: 0 18px 48px rgba(20, 26, 21, 0.28);
 }
 
+.confirm-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 34px;
+  margin: 0 0 16px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
 .confirm-dialog h3 {
   margin: 0 0 8px;
   font-size: 1rem;

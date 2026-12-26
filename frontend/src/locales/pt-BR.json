@@ -170,6 +170,7 @@
     "copyId": "Copiar ID",
     "editText": "Editar texto",
     "caption": "Legenda",
+    "label": "Alterar rótulo",
     "rename": "Renomear",
     "duplicate": "Duplicar",
     "color": "Cor do objeto",
@@ -370,7 +371,7 @@
       "caption": "Dois cliques editam a legenda.",
       "frames": "Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho.",
       "tab": "A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro.",
-      "label": "Na aba Imagens, o rótulo de uma imagem é o nome que os links para ela mostram."
+      "label": "O rótulo de uma imagem é o nome que os links para ela mostram. Mude-o pelo botão direito na imagem ou na aba Imagens."
     },
     "frames": {
       "draw": "Com a ferramenta Moldura (F), arraste uma área vazia para desenhar.",
