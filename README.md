@@ -205,3 +205,5 @@ Relatos de problemas, ideias e pull requests são bem-vindos. Veja o [guia de co
 ## Licença
 
 Copyright (C) 2026 Rafael Andreola. Distribuído sob a licença [GNU AGPL v3.0](LICENSE) (somente a versão 3): quem distribuir uma versão modificada, ou a oferecer como serviço em rede, precisa disponibilizar o código sob a mesma licença.
+
+Versões modificadas precisam manter o aviso de copyright e o crédito ao projeto original, com o link para este repositório. É um termo adicional da seção 7(b) da licença, descrito no arquivo [NOTICE](NOTICE).
