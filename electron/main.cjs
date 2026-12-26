@@ -185,15 +185,14 @@ async function createWindow() {
     minWidth: 390,
     minHeight: 600,
     title: "sherlock-notes",
+    // Electron's default menu is hidden rather than removed, so its shortcuts, such as zoom, keep working.
+    autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       preload: path.join(__dirname, "preload.cjs"),
     },
   });
-
-  // Electron's default menu is hidden rather than removed, so its shortcuts, such as zoom, keep working.
-  mainWindow.setMenuBarVisibility(false);
 
   // The page never sees the token: it is added only to requests to the app's own API.
   mainWindow.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
