@@ -66,7 +66,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Na aba `Imagens`, as imagens do quadro podem ser agrupadas em pastas, pelo campo `Pasta` ou arrastando sobre uma pasta. Renomear a pasta move todas; apagar o nome a desfaz. Uma pasta existe enquanto tiver imagens.
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
-- Arrastar um objeto até a borda do quadro, ou além dela, move o quadro nessa direção.
+- Levar o mouse arrastando até a borda do quadro, ou além dela, move o quadro nessa direção: ao mover ou redimensionar um objeto, ao desenhar uma moldura, forma, texto ou traço livre, ao selecionar uma área e ao puxar uma linha.
 - A caixa do texto acompanha o conteúdo e quebra de linha a partir de 320 px. As alças laterais fixam outra largura; a altura sempre acompanha o conteúdo.
 - Com vários textos selecionados, a barra superior altera fonte, tamanho, cor, negrito e itálico de todos de uma vez.
 - Um quadro vazio mostra uma dica de como começar.

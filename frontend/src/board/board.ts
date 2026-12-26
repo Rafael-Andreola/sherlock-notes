@@ -61,7 +61,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   });
   const layer = new Konva.Layer();
   stage.add(layer);
-  const stopAutoPan = attachAutoPan(stage);
+  // A frame, shape or text being sized, a freehand line, an area selection or a string being pulled.
+  const stopAutoPan = attachAutoPan(stage, () =>
+    Boolean(draft?.dragged) || drawingLine !== null || selection.isMarqueeActive() || pins.isLinking());
   const stopMiddlePan = attachMiddlePan(stage);
   const presses = trackPresses(stage);
 
@@ -1433,7 +1435,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   stage.on("mouseup touchend", () => {
     panStart = null;
     stageContainer.classList.remove("is-panning");
+  });
 
+  /** On the window, so a line released past the edge of the board still ends. */
+  function finishDrawing(): void {
     if (!drawingLine) return;
 
     const points = drawingLine.points();
@@ -1447,7 +1452,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     drawingLine.destroy();
     drawingLine = null;
     void createElement({ type: "drawing", x: minX, y: minY, width, height, content: { points: normalizedPoints, ...drawingContent() } });
-  });
+  }
+  window.addEventListener("pointerup", finishDrawing, { signal: listeners.signal });
+  window.addEventListener("pointercancel", finishDrawing, { signal: listeners.signal });
 
   /** Reverts an action and returns the one that reverts the reversal, for the other stack. */
   async function revert(action: UndoAction): Promise<UndoAction> {

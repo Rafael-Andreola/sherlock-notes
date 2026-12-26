@@ -11,41 +11,73 @@ function push(position: number, start: number, end: number): number {
   return Math.max(-1, Math.min(1, depth / EDGE)) * SPEED;
 }
 
-/** Moves the board while an item is dragged to its edge, so it can be taken further. Returns a release function. */
-export function attachAutoPan(stage: Konva.Stage): () => void {
+/**
+ * Moves the board while something is taken to its edge, so it can go further: an item being dragged or
+ * resized, or whatever `isDrawing` says is being drawn out from the press. Returns a release function.
+ */
+export function attachAutoPan(stage: Konva.Stage, isDrawing: () => boolean): () => void {
   let pointer = { clientX: 0, clientY: 0 };
+  /** Where the left button went down on the board, while it is held. */
+  let press: { clientX: number; clientY: number; pointerId: number } | null = null;
   let frame = 0;
   const listeners = new AbortController();
+  const options = { capture: true, signal: listeners.signal };
 
-  window.addEventListener("mousemove", ({ clientX, clientY }) => {
-    pointer = { clientX, clientY };
-  }, { capture: true, signal: listeners.signal });
+  /** What is drawn out only moves the board on the side it is heading to, not on the side it started. */
+  const heading = (speed: number, position: number, from: number): number =>
+    (speed < 0 && position >= from) || (speed > 0 && position <= from) ? 0 : speed;
 
   function step(): void {
     frame = 0;
-    if (!Konva.isDragging()) return;
+    if (!press) return;
+    frame = requestAnimationFrame(step);
+
+    const resizing = Konva.isTransforming();
+    const carrying = !resizing && Konva.isDragging() && !stage.isDragging();
+    if (!carrying && !resizing && !isDrawing()) return;
+
     const area = stage.container().getBoundingClientRect();
-    const x = push(pointer.clientX, area.left, area.right);
-    const y = push(pointer.clientY, area.top, area.bottom);
-    if (x || y) {
-      // Konva ignores a mouse that stands still, so what is carried is kept under it from here.
-      const carried = stage.find((node: Konva.Node) => node.isDragging()
-        && !(node instanceof Konva.Transformer) && !(node.getParent() instanceof Konva.Transformer));
-      const places = carried.map((node) => node.getAbsolutePosition());
-      stage.position({ x: stage.x() - x, y: stage.y() - y });
+    let x = push(pointer.clientX, area.left, area.right);
+    let y = push(pointer.clientY, area.top, area.bottom);
+    if (!carrying) {
+      x = heading(x, pointer.clientX, press.clientX);
+      y = heading(y, pointer.clientY, press.clientY);
+    }
+    if (!x && !y) return;
+
+    // Konva ignores a mouse that stands still, so what is carried is kept under it from here.
+    const carried = carrying
+      ? stage.find((node: Konva.Node) => node.isDragging() && !(node instanceof Konva.Transformer))
+      : [];
+    const places = carried.map((node) => node.getAbsolutePosition());
+    stage.position({ x: stage.x() - x, y: stage.y() - y });
+    if (carrying) {
       carried.forEach((node, index) => node.setAbsolutePosition(places[index]));
       carried.forEach((node) => node.fire("dragmove", { target: node }, true));
-      stage.batchDraw();
+    } else {
+      // The board moved under a still mouse: repeating the move makes the gesture reach the new place.
+      const move = { bubbles: true, clientX: pointer.clientX, clientY: pointer.clientY, buttons: 1 };
+      stage.content.dispatchEvent(new PointerEvent("pointermove", { ...move, pointerId: press.pointerId }));
+      stage.content.dispatchEvent(new MouseEvent("mousemove", move));
     }
-    frame = requestAnimationFrame(step);
+    stage.batchDraw();
   }
 
-  stage.on("dragstart", (event) => {
-    // Dragging the board itself or a resize handle is not carrying an item.
-    if (event.target === stage || Konva.isTransforming() || frame || !("clientX" in event.evt)) return;
-    pointer = { clientX: event.evt.clientX, clientY: event.evt.clientY };
-    frame = requestAnimationFrame(step);
-  });
+  window.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.pointerType === "touch") return;
+    if (!(event.target instanceof Node) || !stage.container().contains(event.target)) return;
+    const { clientX, clientY, pointerId } = event;
+    press = { clientX, clientY, pointerId };
+    pointer = { clientX, clientY };
+    if (!frame) frame = requestAnimationFrame(step);
+  }, options);
+  window.addEventListener("mousemove", ({ clientX, clientY }) => {
+    pointer = { clientX, clientY };
+  }, options);
+  const release = (): void => { press = null; };
+  window.addEventListener("pointerup", release, options);
+  window.addEventListener("pointercancel", release, options);
+  window.addEventListener("blur", release, { signal: listeners.signal });
 
   return () => {
     listeners.abort();

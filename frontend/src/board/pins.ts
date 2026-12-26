@@ -59,6 +59,8 @@ export interface PinLayer {
   setTool: (tool: string) => void;
   setSelected: (ids: ReadonlySet<string>) => void;
   cancelString: () => boolean;
+  /** True from the pin a string starts at until it is tied or given up. */
+  isLinking: () => boolean;
   getPinNode: (id: string) => Konva.Node | undefined;
   attachmentAt: (screen: Konva.Vector2d) => { target_id: string | null; u: number; v: number };
 }
@@ -387,6 +389,7 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
       applySelection();
     },
     cancelString,
+    isLinking: () => pending !== null,
     getPinNode: (id) => pinNodes.get(id)?.node,
     attachmentAt,
   };
