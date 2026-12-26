@@ -16,6 +16,22 @@ Abra uma [issue](https://github.com/Rafael-Andreola/sherlock-notes/issues/new/ch
 6. Se a mudança é percebida por quem usa o app, anote-a no [CHANGELOG.md](CHANGELOG.md), seguindo as [regras de versão](CLAUDE.md#versões-e-changelog).
 7. Abra o pull request explicando o que muda e por quê.
 
-Os textos da interface e a documentação são em português.
+A documentação é em português.
+
+## Textos e idiomas
+
+A interface usa [vue-i18n](https://vue-i18n.intlify.dev/), com um arquivo por idioma em `frontend/src/locales`. O português (`pt-BR.json`) é a referência.
+
+**Um texto novo:**
+
+1. Crie uma chave em `pt-BR.json`, agrupada pela parte do app (por exemplo, `cases.import`), e a mesma chave nos outros arquivos.
+2. No código, use `t("cases.import")`, de `services/i18n.ts`. Em uma constante, marque a chave com `msg("...")` e chame `t` onde ela aparece.
+3. Valores entram como `{nome}`: `t("cases.exportNamed", { name })`. Para plural, separe as formas com `|` e passe o número: `t("images.count", total)`.
+
+**Um idioma novo:** copie `en-US.json` para um arquivo com o código do idioma (por exemplo, `es-ES.json`) e traduza os valores, inclusive `languageName`. Ele aparece sozinho na lista de idiomas, é escolhido em computadores nesse idioma e vale também para as notificações.
+
+**Erro novo no backend:** o backend responde em português. Ligue o texto a uma chave em `frontend/src/services/backend-messages.ts`.
+
+`npm run build:frontend` falha se faltar uma chave em algum idioma, se o código usar uma chave que não existe, se um erro do backend não tiver tradução ou se houver texto escrito direto em uma tela. O Novidades (`CHANGELOG.md`) fica em português.
 
 Ao enviar uma contribuição, você concorda que ela seja distribuída sob a [licença do projeto](LICENSE).

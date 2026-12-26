@@ -12,67 +12,67 @@ const closeButton = ref<HTMLButtonElement | null>(null);
 const tools = ["select", "text", "shape", "frame", "pin", "string", "drawing", "pan"].map((id) => ({ id, ...TOOLS[id] }));
 
 const sections = [
-  { title: msg("Quadro"), items: [
-    msg("Cole um print com Ctrl+V."),
-    msg("Com Texto ou Forma, clique em uma área vazia para criar, ou arraste para definir o tamanho."),
-    msg("Com Selecionar, dois cliques em uma área vazia criam um texto."),
-    msg("Com Desenho livre (D), escolha na barra do topo a cor, o traço (contínuo, tracejado ou pontilhado) e a espessura."),
-    msg("A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele."),
-    msg("O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir."),
-    msg("Arraste com o botão do meio do mouse para mover o quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move."),
-    msg("Use a roda do mouse para o zoom."),
-    msg("Arraste até a borda para o quadro andar junto, ao mover, redimensionar, desenhar ou selecionar uma área."),
-    msg("A lupa no topo (Ctrl+F) busca nos textos, rótulos e legendas. Enter vai até o próximo resultado."),
-    msg("Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Um caso abre já enquadrado."),
-    msg("O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF."),
+  { title: msg("session.board"), items: [
+    msg("help.board.paste"),
+    msg("help.board.create"),
+    msg("help.board.doubleClick"),
+    msg("help.board.drawing"),
+    msg("help.board.topBar"),
+    msg("help.board.context"),
+    msg("help.board.pan"),
+    msg("help.board.wheel"),
+    msg("help.board.edges"),
+    msg("help.board.search"),
+    msg("help.board.zoom"),
+    msg("help.board.export"),
   ] },
-  { title: msg("Captura e caixa de entrada"), items: [
-    msg("Em qualquer programa, copie um texto ou um print (no Windows, Win+Shift+S) e aperte Ctrl+Alt+S. O app precisa estar aberto, mesmo minimizado."),
-    msg("A captura vai para a caixa de entrada, o botão com a bandeja no topo. A caixa é a mesma para todos os casos."),
-    msg("Arraste uma captura da caixa para o quadro, ou use o botão para colocá-la no centro da tela. Ctrl+Z devolve à caixa."),
-    msg("Na engrenagem, desligue Captura e caixa de entrada para soltar o atalho e esconder a caixa. O que já está nela é guardado."),
+  { title: msg("inbox.setting"), items: [
+    msg("help.inbox.capture"),
+    msg("help.inbox.where"),
+    msg("help.inbox.place"),
+    msg("help.inbox.off"),
   ] },
-  { title: msg("Seleção e edição"), items: [
-    msg("Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área."),
-    msg("Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz."),
-    msg("Esc cancela o que está aberto e volta para Selecionar."),
+  { title: msg("help.selection.title"), items: [
+    msg("help.selection.add"),
+    msg("help.selection.keys"),
+    msg("help.selection.escape"),
   ] },
-  { title: msg("Texto"), items: [
-    msg("Dois cliques editam. Enter salva e Shift+Enter quebra a linha."),
-    msg("Selecione um texto e puxe as alças laterais para mudar a largura."),
-    msg("Com vários textos selecionados, fonte, tamanho, cor, negrito e itálico valem para todos."),
-    msg("# Título, **negrito**, *itálico* e - item de lista."),
-    msg("- [ ] tarefa e - [x] tarefa feita viram caixas que você marca com um clique."),
-    msg("#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id)."),
-    msg("O botão direito em um objeto mostra em Relacionados os textos com link para ele. Clique em um para ir até ele."),
+  { title: msg("tools.text"), items: [
+    msg("help.text.edit"),
+    msg("help.text.width"),
+    msg("help.text.several"),
+    msg("help.text.markdown"),
+    msg("help.text.tasks"),
+    msg("help.text.links"),
+    msg("help.text.related"),
   ] },
-  { title: msg("Imagens"), items: [
-    msg("Arraste arquivos de imagem do computador para o quadro, um ou vários de uma vez."),
-    msg("Dois cliques editam a legenda."),
-    msg("Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho."),
-    msg("A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro."),
-    msg("Na aba Imagens, o rótulo de uma imagem é o nome que os links para ela mostram."),
+  { title: msg("session.images"), items: [
+    msg("help.images.drop"),
+    msg("help.images.caption"),
+    msg("help.images.frames"),
+    msg("help.images.tab"),
+    msg("help.images.label"),
   ] },
-  { title: msg("Molduras"), items: [
-    msg("Com a ferramenta Moldura (F), arraste uma área vazia para desenhar."),
-    msg("Arraste a moldura pela borda ou pelo nome: o que está dentro dela vai junto."),
-    msg("Dois cliques no nome ou na borda renomeiam. A busca também encontra esse nome."),
-    msg("Excluir a moldura mantém o que está dentro."),
+  { title: msg("help.frames.title"), items: [
+    msg("help.frames.draw"),
+    msg("help.frames.move"),
+    msg("help.frames.rename"),
+    msg("help.frames.delete"),
   ] },
-  { title: msg("Alfinetes e linhas"), items: [
-    msg("O alfinete prende no item embaixo dele e acompanha quando o item se move."),
-    msg("Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro."),
-    msg("O botão direito em um objeto com alfinete mostra os objetos que as linhas ligam a ele. Clique em um para ir até ele."),
+  { title: msg("help.pins.title"), items: [
+    msg("help.pins.stick"),
+    msg("help.pins.connect"),
+    msg("help.pins.tied"),
   ] },
-  { title: msg("Casos"), items: [
-    msg("Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro, que também tem um botão na tela Meus casos."),
-    msg("Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo."),
-    msg("O idioma é escolhido no botão do topo da lista de casos ou na engrenagem do caso. Os textos que você escreve não mudam."),
+  { title: msg("help.cases.title"), items: [
+    msg("help.cases.settings"),
+    msg("help.cases.backup"),
+    msg("help.cases.language"),
   ] },
-  { title: msg("Atualizações"), items: [
-    msg("O app instalado procura versões novas sozinho e as baixa em segundo plano."),
-    msg("O botão no topo da lista de casos, ao lado do idioma, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta."),
-    msg("Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos."),
+  { title: msg("help.updates.title"), items: [
+    msg("help.updates.auto"),
+    msg("help.updates.button"),
+    msg("help.updates.apply"),
   ] },
 ];
 
@@ -93,17 +93,17 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
   <div class="help-overlay" @click.self="emit('close')">
     <section class="help-page" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <header>
-        <h2 id="help-title">{{ t('Funcionalidades') }} <span v-if="appVersion" class="app-version">{{ t('Versão {version}', { version: appVersion }) }}</span></h2>
-        <button ref="closeButton" type="button" class="help-close" :title="t('Fechar')" :aria-label="t('Fechar')" @click="emit('close')"><X :size="18" /></button>
+        <h2 id="help-title">{{ t('help.title') }} <span v-if="appVersion" class="app-version">{{ t('app.version', { version: appVersion }) }}</span></h2>
+        <button ref="closeButton" type="button" class="help-close" :title="t('common.close')" :aria-label="t('common.close')" @click="emit('close')"><X :size="18" /></button>
       </header>
-      <p class="help-feedback">{{ t('Achou um bug ou tem uma ideia?') }} <a :href="FEEDBACK_URL" target="_blank" rel="noopener">{{ t('Conte nas issues do GitHub') }}</a>.</p>
+      <p class="help-feedback">{{ t('help.bugQuestion') }} <a :href="FEEDBACK_URL" target="_blank" rel="noopener">{{ t('help.bugLink') }}</a>.</p>
       <div class="help-sections">
         <article>
-          <h3>{{ t('Atalhos') }}</h3>
+          <h3>{{ t('help.shortcuts') }}</h3>
           <ul class="help-shortcuts">
             <li v-for="tool in tools" :key="tool.id"><kbd>{{ tool.key }}</kbd>{{ t(tool.label) }}</li>
-            <li><kbd>Ctrl+F</kbd>{{ t('Buscar no caso') }}</li>
-            <li><kbd>Ctrl+Alt+S</kbd>{{ t('Capturar o que foi copiado, mesmo de outro programa') }}</li>
+            <li><kbd>Ctrl+F</kbd>{{ t('search.title') }}</li>
+            <li><kbd>Ctrl+Alt+S</kbd>{{ t('help.captureKey') }}</li>
           </ul>
         </article>
         <article v-for="section in sections" :key="section.title">

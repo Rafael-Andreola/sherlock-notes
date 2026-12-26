@@ -32,12 +32,12 @@ onBeforeUnmount(() => {
   <div class="help-overlay" @click.self="emit('close')">
     <section class="help-page changelog-page" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
       <header>
-        <h2 id="changelog-title">{{ t('Novidades') }}</h2>
-        <button ref="closeButton" type="button" class="help-close" :title="t('Fechar')" :aria-label="t('Fechar')" @click="emit('close')"><X :size="18" /></button>
+        <h2 id="changelog-title">{{ t('app.whatsNew') }}</h2>
+        <button ref="closeButton" type="button" class="help-close" :title="t('common.close')" :aria-label="t('common.close')" @click="emit('close')"><X :size="18" /></button>
       </header>
       <div class="changelog-releases">
         <article v-for="release in releases" :key="release.version">
-          <h3>{{ t('Versão {version}', { version: release.version }) }} <small>{{ formatDate(release.date) }}</small><span v-if="release.version === appVersion">{{ t('instalada') }}</span></h3>
+          <h3>{{ t('app.version', { version: release.version }) }} <small>{{ formatDate(release.date) }}</small><span v-if="release.version === appVersion">{{ t('app.installed') }}</span></h3>
           <p v-for="line in release.summary" :key="line">{{ line }}</p>
           <template v-for="group in release.groups" :key="group.title">
             <h4>{{ group.title }}</h4>

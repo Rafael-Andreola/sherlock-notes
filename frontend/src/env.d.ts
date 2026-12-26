@@ -12,8 +12,8 @@ interface Window {
     readClipboardImage?: () => Promise<{ src: string; name: string } | null>;
     inbox?: import("./services/inbox").InboxBridge;
     version?: () => Promise<string>;
-    /** Language of the notifications. */
-    setLanguage?: (language: string) => Promise<void>;
+    /** The texts of the notifications, in the chosen language. */
+    setNotificationTexts?: (texts: Record<string, string>) => Promise<void>;
     /** New versions of the installed app. */
     updates?: import("./services/updates").UpdatesBridge;
   };

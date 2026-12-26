@@ -35,8 +35,8 @@ function describe(item: CaseSummary): string {
   const time = new Intl.DateTimeFormat(localeTag(), { timeStyle: "short" }).format(date);
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === new Date().toDateString()) return t("Hoje, {time}", { time });
-  if (date.toDateString() === yesterday.toDateString()) return t("Ontem, {time}", { time });
+  if (date.toDateString() === new Date().toDateString()) return t("cases.today", { time });
+  if (date.toDateString() === yesterday.toDateString()) return t("cases.yesterday", { time });
   return new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium" }).format(date);
 }
 
@@ -63,27 +63,27 @@ function createCase(): Promise<void> {
     const name = newCaseName.value.trim();
     if (!name) return;
     emit("opened", await apiRequest<AuthData>("/api/cases", { method: "POST", body: JSON.stringify({ name }) }));
-  }, t("Não foi possível criar o caso"));
+  }, t("cases.createFailed"));
 }
 
 function openCase(item: CaseSummary): Promise<void> {
   return run(async () => {
     emit("opened", await apiRequest<AuthData>(`/api/cases/${item.id}/open`, { method: "POST" }));
-  }, t("Não foi possível abrir o caso"));
+  }, t("cases.openFailed"));
 }
 
 function restoreCase(item: CaseSummary): Promise<void> {
   return run(async () => {
     await apiRequest(`/api/cases/${item.id}/restore`, { method: "POST" });
     await loadCases();
-  }, t("Não foi possível reabrir o caso"));
+  }, t("cases.reopenFailed"));
 }
 
 function exportCase(item: CaseSummary): Promise<void> {
   return run(async () => {
     const day = new Date().toLocaleDateString("sv");
     downloadBlob(await apiBlob(`/api/cases/${item.id}/export`), fileName(`${item.name} - backup ${day}`, "zip"));
-  }, t("Não foi possível exportar o caso"));
+  }, t("cases.exportFailed"));
 }
 
 function importCase(event: Event): Promise<void> {
@@ -98,27 +98,27 @@ function importCase(event: Event): Promise<void> {
       headers: { "Content-Type": "application/zip" },
       body: file,
     });
-    notice.value = t("Caso \"{name}\" importado.", { name: imported.name });
+    notice.value = t("cases.imported", { name: imported.name });
     await loadCases();
-  }, t("Não foi possível importar o caso"));
+  }, t("cases.importFailed"));
 }
 
 async function deleteCase(item: CaseSummary): Promise<void> {
   const confirmed = await confirmDialog({
-    title: t("Excluir caso"),
-    message: t("Excluir o caso \"{name}\"? O quadro, os textos e as imagens dele serão apagados para sempre. Isso não pode ser desfeito.", { name: item.name }),
-    confirmLabel: t("Excluir"),
+    title: t("cases.delete"),
+    message: t("cases.deleteConfirm", { name: item.name }),
+    confirmLabel: t("common.delete"),
     danger: true,
   });
   if (!confirmed) return;
   await run(async () => {
     await apiRequest<void>(`/api/cases/${item.id}`, { method: "DELETE" });
     await loadCases();
-  }, t("Não foi possível excluir o caso"));
+  }, t("cases.deleteFailed"));
 }
 
 onMounted(async () => {
-  await run(loadCases, t("Não foi possível carregar os casos"));
+  await run(loadCases, t("cases.loadFailed"));
   loading.value = false;
 });
 </script>
@@ -135,16 +135,16 @@ onMounted(async () => {
         </svg>
         <div class="home-title">
           <p>Sherlock Notes</p>
-          <h1>{{ t('Meus casos') }}</h1>
+          <h1>{{ t('cases.title') }}</h1>
         </div>
         <div class="home-actions">
-          <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> {{ t('Importar caso') }}</button>
+          <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> {{ t('cases.import') }}</button>
           <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
           <button
             type="button"
             class="home-theme"
-            :title="darkMode ? t('Usar modo claro') : t('Usar modo escuro')"
-            :aria-label="t('Modo escuro')"
+            :title="darkMode ? t('theme.useLight') : t('theme.useDark')"
+            :aria-label="t('theme.dark')"
             :aria-pressed="darkMode"
             @click="applyTheme(!darkMode)"
           ><Sun v-if="darkMode" :size="17" /><Moon v-else :size="17" /></button>
@@ -154,13 +154,13 @@ onMounted(async () => {
       </header>
 
       <form class="home-new" @submit.prevent="createCase">
-        <input v-model="newCaseName" :aria-label="t('Nome do novo caso')" required maxlength="100" :placeholder="t('Nome do novo caso')" />
-        <button type="submit" class="primary-button" :disabled="busy"><Plus :size="17" /> {{ t('Criar caso') }}</button>
+        <input v-model="newCaseName" :aria-label="t('cases.newName')" required maxlength="100" :placeholder="t('cases.newName')" />
+        <button type="submit" class="primary-button" :disabled="busy"><Plus :size="17" /> {{ t('cases.create') }}</button>
       </form>
 
       <p v-if="notice" class="home-notice" role="status">{{ notice }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-if="loading" class="home-empty">{{ t('Carregando casos...') }}</p>
+      <p v-if="loading" class="home-empty">{{ t('cases.loading') }}</p>
 
       <template v-else>
         <div v-if="activeCases.length" class="home-list">
@@ -174,16 +174,16 @@ onMounted(async () => {
                 <strong>{{ item.name }}</strong>
                 <small>{{ describe(item) }}</small>
               </span>
-              <span class="home-case-go">{{ t('Abrir') }} <ChevronRight :size="15" /></span>
+              <span class="home-case-go">{{ t('cases.open') }} <ChevronRight :size="15" /></span>
             </button>
-            <button type="button" class="home-case-action" :disabled="busy" :title="t('Exportar caso (backup)')" :aria-label="t('Exportar o caso {name}', { name: item.name })" @click="exportCase(item)"><Download :size="16" /></button>
-            <button type="button" class="home-case-action is-danger" :disabled="busy" :title="t('Excluir caso')" :aria-label="t('Excluir o caso {name}', { name: item.name })" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+            <button type="button" class="home-case-action" :disabled="busy" :title="t('cases.export')" :aria-label="t('cases.exportNamed', { name: item.name })" @click="exportCase(item)"><Download :size="16" /></button>
+            <button type="button" class="home-case-action is-danger" :disabled="busy" :title="t('cases.delete')" :aria-label="t('cases.deleteNamed', { name: item.name })" @click="deleteCase(item)"><Trash2 :size="16" /></button>
           </div>
         </div>
-        <p v-else-if="!error" class="home-empty">{{ t('Nenhum caso em aberto. Crie um para começar.') }}</p>
+        <p v-else-if="!error" class="home-empty">{{ t('cases.none') }}</p>
 
         <details v-if="archivedCases.length" class="home-archive">
-          <summary><ChevronRight :size="15" /> {{ t('Arquivados ({count})', { count: archivedCases.length }) }}</summary>
+          <summary><ChevronRight :size="15" /> {{ t('cases.archived', { count: archivedCases.length }) }}</summary>
           <div class="home-list">
             <div v-for="item in archivedCases" :key="item.id" class="home-case is-archived">
               <button type="button" class="home-case-open" :disabled="busy" @click="restoreCase(item)">
@@ -195,10 +195,10 @@ onMounted(async () => {
                   <strong>{{ item.name }}</strong>
                   <small>{{ describe(item) }}</small>
                 </span>
-                <span class="home-case-go">{{ t('Reabrir') }} <RotateCcw :size="15" /></span>
+                <span class="home-case-go">{{ t('cases.reopen') }} <RotateCcw :size="15" /></span>
               </button>
-              <button type="button" class="home-case-action" :disabled="busy" :title="t('Exportar caso (backup)')" :aria-label="t('Exportar o caso {name}', { name: item.name })" @click="exportCase(item)"><Download :size="16" /></button>
-              <button type="button" class="home-case-action is-danger" :disabled="busy" :title="t('Excluir caso')" :aria-label="t('Excluir o caso {name}', { name: item.name })" @click="deleteCase(item)"><Trash2 :size="16" /></button>
+              <button type="button" class="home-case-action" :disabled="busy" :title="t('cases.export')" :aria-label="t('cases.exportNamed', { name: item.name })" @click="exportCase(item)"><Download :size="16" /></button>
+              <button type="button" class="home-case-action is-danger" :disabled="busy" :title="t('cases.delete')" :aria-label="t('cases.deleteNamed', { name: item.name })" @click="deleteCase(item)"><Trash2 :size="16" /></button>
             </div>
           </div>
         </details>
@@ -206,13 +206,13 @@ onMounted(async () => {
 
       <footer class="home-footer">
         <nav>
-          <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" :title="t('Reportar um bug ou pedir uma funcionalidade (abre o GitHub)')"><MessageSquarePlus :size="15" /> {{ t('Feedback') }}</a>
-          <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" :title="t('Ver o projeto no GitHub')"><Star :size="15" /> GitHub</a>
-          <button type="button" class="home-import" :title="t('Apoiar o projeto com um Pix')" @click="supportOpen = true"><Heart :size="15" /> {{ t('Apoiar') }}</button>
+          <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" :title="t('links.feedbackHint')"><MessageSquarePlus :size="15" /> {{ t('links.feedback') }}</a>
+          <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" :title="t('links.githubHint')"><Star :size="15" /> GitHub</a>
+          <button type="button" class="home-import" :title="t('links.supportHint')" @click="supportOpen = true"><Heart :size="15" /> {{ t('links.support') }}</button>
         </nav>
         <p class="app-version">
-          <template v-if="appVersion">{{ t('Versão {version}', { version: appVersion }) }} · </template>
-          <button type="button" class="changelog-link" @click="changelogOpen = true">{{ t('Novidades') }}</button>
+          <template v-if="appVersion">{{ t('app.version', { version: appVersion }) }} · </template>
+          <button type="button" class="changelog-link" @click="changelogOpen = true">{{ t('app.whatsNew') }}</button>
         </p>
       </footer>
     </div>

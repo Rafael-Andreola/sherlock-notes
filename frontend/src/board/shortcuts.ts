@@ -1,21 +1,21 @@
-import { msg, t } from "../services/i18n";
+import { msg, t, type MessageKey } from "../services/i18n";
 import Konva from "konva";
 
 /** One-key shortcuts of the tools, shared by the case board and the clue table. */
-export const TOOLS: Record<string, { key: string; label: string }> = {
-  select: { key: "S", label: msg("Selecionar") },
-  text: { key: "T", label: msg("Texto") },
-  image: { key: "I", label: msg("Imagem") },
-  rect: { key: "C", label: msg("Caixa") },
-  circle: { key: "O", label: msg("Círculo") },
+export const TOOLS: Record<string, { key: string; label: MessageKey }> = {
+  select: { key: "S", label: msg("tools.select") },
+  text: { key: "T", label: msg("tools.text") },
+  image: { key: "I", label: msg("images.image") },
+  rect: { key: "C", label: msg("tools.box") },
+  circle: { key: "O", label: msg("shape.circle") },
   // The case board has a single shape tool; C and O pick its kind there.
-  shape: { key: "C", label: msg("Forma") },
+  shape: { key: "C", label: msg("tools.shape") },
   // Only on the case board.
-  frame: { key: "F", label: msg("Moldura") },
-  pin: { key: "A", label: msg("Alfinete") },
-  string: { key: "L", label: msg("Linha") },
-  drawing: { key: "D", label: msg("Desenho livre") },
-  pan: { key: "M", label: msg("Mover quadro") },
+  frame: { key: "F", label: msg("tools.frame") },
+  pin: { key: "A", label: msg("tools.pin") },
+  string: { key: "L", label: msg("tools.string") },
+  drawing: { key: "D", label: msg("tools.drawing") },
+  pan: { key: "M", label: msg("tools.pan") },
 };
 
 export function toolHint(tool: string): string {
@@ -37,5 +37,5 @@ export function toolForKey(event: KeyboardEvent): string | null {
 
 /** With the menu closed nothing else tells which tool a key chose. */
 export function announceTool(tool: string): void {
-  window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("Ferramenta: {tool}", { tool: t(TOOLS[tool].label) }) }));
+  window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("tools.announce", { tool: t(TOOLS[tool].label) }) }));
 }

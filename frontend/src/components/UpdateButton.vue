@@ -16,10 +16,10 @@ const status = computed(() => {
 const label = computed(() => {
   const version = updateState.value?.version;
   switch (status.value) {
-    case "checking": return t("Procurando atualização...");
-    case "downloading": return t("Baixando a versão {version}...", { version: version ?? "" });
-    case "ready": return t("Atualizar para a versão {version} (reinicia o app)", { version: version ?? "" });
-    default: return t("Você está na última versão. Clique para procurar de novo.");
+    case "checking": return t("updates.checking");
+    case "downloading": return t("updates.downloading", { version: version ?? "" });
+    case "ready": return t("updates.install", { version: version ?? "" });
+    default: return t("updates.current");
   }
 });
 
@@ -48,6 +48,6 @@ function click(): void {
     <CircleCheck v-if="status === 'current'" :size="17" />
     <CircleArrowDown v-else-if="status === 'ready'" :size="17" />
     <LoaderCircle v-else class="spin" :size="17" />
-    <span v-if="status === 'ready'">{{ t('Atualizar') }}</span>
+    <span v-if="status === 'ready'">{{ t('updates.update') }}</span>
   </button>
 </template>

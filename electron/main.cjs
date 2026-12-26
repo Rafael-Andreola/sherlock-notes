@@ -24,11 +24,14 @@ let mainWindow;
 let inbox;
 let updates;
 let shortcutRegistered = false;
-// The page tells which language was chosen; a capture can only happen after it has loaded.
-let language = "pt";
-
-/** The notification in the language of the app. */
-const say = (portuguese, english) => (language === "en" ? english : portuguese);
+// The page sends these in the chosen language; a capture can only happen after it has loaded.
+const notificationTexts = {
+  nothing: "Nada para capturar: copie um texto ou um print e aperte o atalho.",
+  repeated: "Isso já está na caixa de entrada.",
+  text: "Texto na caixa de entrada",
+  image: "Imagem na caixa de entrada.",
+  failed: "Não foi possível capturar.",
+};
 
 function reservePort() {
   return new Promise((resolve, reject) => {
@@ -301,21 +304,21 @@ async function capture() {
     const text = (await clipboard.readText()).trim();
     const image = text ? null : await readClipboardImage();
     if (!text && !image) {
-      notify(say("Nada para capturar: copie um texto ou um print e aperte o atalho.", "Nothing to capture: copy a text or a screenshot and press the shortcut."));
+      notify(notificationTexts.nothing);
       return;
     }
     const added = inbox.add(text ? { text } : { ...image, image: image.data });
     if (!added) {
-      notify(say("Isso já está na caixa de entrada.", "That is already in the inbox."));
+      notify(notificationTexts.repeated);
       return;
     }
     inboxChanged();
     notify(added.kind === "text"
-      ? `${say("Texto na caixa de entrada", "Text in the inbox")}: ${added.text.slice(0, 80)}`
-      : say("Imagem na caixa de entrada.", "Image in the inbox."));
+      ? `${notificationTexts.text}: ${added.text.slice(0, 80)}`
+      : notificationTexts.image);
   } catch (error) {
     console.error(error);
-    notify(say("Não foi possível capturar.", "Could not capture."));
+    notify(notificationTexts.failed);
   }
 }
 
@@ -354,8 +357,10 @@ function setUpCapture() {
 }
 
 ipcMain.handle("app:version", () => app.getVersion());
-ipcMain.handle("app:set-language", (_event, chosen) => {
-  language = chosen === "en" ? "en" : "pt";
+ipcMain.handle("app:set-notification-texts", (_event, texts) => {
+  for (const key of Object.keys(notificationTexts)) {
+    if (typeof texts?.[key] === "string") notificationTexts[key] = texts[key].slice(0, 200);
+  }
 });
 ipcMain.handle("updates:state", () => updates?.state() ?? { status: "current", version: null });
 ipcMain.handle("updates:check", () => updates?.check());

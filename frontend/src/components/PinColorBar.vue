@@ -8,8 +8,8 @@ const kind = computed(() => (props.tool === "string" ? "string" : "pin"));
 </script>
 
 <template>
-  <div v-if="tool === 'pin' || tool === 'string'" class="pin-color-bar" role="group" :aria-label="kind === 'pin' ? t('Cor do alfinete') : t('Cor da linha')">
-    <span>{{ kind === 'pin' ? t('Clique para cravar o alfinete') : t('Ligue um alfinete a outro') }}</span>
+  <div v-if="tool === 'pin' || tool === 'string'" class="pin-color-bar" role="group" :aria-label="kind === 'pin' ? t('pins.pinColor') : t('pins.stringColor')">
+    <span>{{ kind === 'pin' ? t('pins.pinHint') : t('pins.stringHint') }}</span>
     <button
       v-for="color in PIN_COLORS"
       :key="color.value"

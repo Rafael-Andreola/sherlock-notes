@@ -21,7 +21,7 @@ export function openCaptionEditor(options: {
 
   const textarea = document.createElement("textarea");
   textarea.className = "photo-caption-editor";
-  textarea.setAttribute("aria-label", t("Editar legenda"));
+  textarea.setAttribute("aria-label", t("editor.caption"));
   textarea.maxLength = 500;
   textarea.value = initial;
   container.append(textarea);

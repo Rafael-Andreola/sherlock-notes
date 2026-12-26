@@ -1,4 +1,4 @@
-import { msg } from "../services/i18n";
+import { msg, type MessageKey } from "../services/i18n";
 import type { BoardElement } from "../models/domain";
 import { frameTitle, isFrame } from "./frames";
 import { markdownToPlainText, parseMarkdown } from "../services/markdown";
@@ -6,7 +6,7 @@ import { markdownToPlainText, parseMarkdown } from "../services/markdown";
 /** A board object found by the search, with the matched words apart so they can be marked. */
 export interface SearchResult {
   id: string;
-  kind: string;
+  kind: MessageKey;
   before: string;
   match: string;
   after: string;
@@ -44,19 +44,19 @@ function fold(text: string): { folded: string; positions: number[] } {
 const oneLine = (text: string): string => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
 /** The words an element shows: a text, the title of a frame, or the label and caption of an image. */
-function searchableFields(element: BoardElement, labelOf: (id: string) => string | null): { kind: string; text: string }[] {
+function searchableFields(element: BoardElement, labelOf: (id: string) => string | null): { kind: MessageKey; text: string }[] {
   const { content } = element;
-  if (isFrame(element)) return [{ kind: msg("Moldura"), text: frameTitle(element) }];
+  if (isFrame(element)) return [{ kind: msg("tools.frame"), text: frameTitle(element) }];
   if (element.type === "text") {
     // A bare mention is read on the board as the name of what it points to.
     const shown = markdownToPlainText(String(content.text ?? ""))
       .replace(/#([A-Za-z0-9_-]{16,36})/g, (mention, id: string) => labelOf(id) ?? mention);
-    return [{ kind: msg("Texto"), text: shown }];
+    return [{ kind: msg("tools.text"), text: shown }];
   }
   if (element.type === "image") {
     return [
-      { kind: msg("Rótulo da imagem"), text: String(content.label ?? "") },
-      { kind: msg("Legenda da imagem"), text: String(content.caption ?? "") },
+      { kind: msg("search.imageLabel"), text: String(content.label ?? "") },
+      { kind: msg("search.imageCaption"), text: String(content.caption ?? "") },
     ];
   }
   return [];

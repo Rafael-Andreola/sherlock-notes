@@ -61,20 +61,20 @@ onMounted(focus);
         ref="input"
         v-model="query"
         type="text"
-        :aria-label="t('Buscar no caso')"
-        :placeholder="t('Buscar no caso')"
+        :aria-label="t('search.title')"
+        :placeholder="t('search.title')"
         autocomplete="off"
         @input="type"
         @keydown.enter.prevent="step($event.shiftKey ? -1 : 1)"
       />
-      <button type="button" :title="t('Anterior (Shift+Enter)')" :aria-label="t('Resultado anterior')" :disabled="!results.length" @click="step(-1)"><ChevronUp :size="16" /></button>
-      <button type="button" :title="t('Próximo (Enter)')" :aria-label="t('Próximo resultado')" :disabled="!results.length" @click="step(1)"><ChevronDown :size="16" /></button>
-      <button type="button" :title="t('Fechar (Esc)')" :aria-label="t('Fechar busca')" @click="emit('close')"><X :size="16" /></button>
+      <button type="button" :title="t('search.previousHint')" :aria-label="t('search.previous')" :disabled="!results.length" @click="step(-1)"><ChevronUp :size="16" /></button>
+      <button type="button" :title="t('search.nextHint')" :aria-label="t('search.next')" :disabled="!results.length" @click="step(1)"><ChevronDown :size="16" /></button>
+      <button type="button" :title="t('search.closeHint')" :aria-label="t('search.close')" @click="emit('close')"><X :size="16" /></button>
     </div>
     <p v-if="query.trim()" class="board-search-count" role="status">
-      <template v-if="!results.length">{{ t('Nada encontrado') }}</template>
-      <template v-else-if="current >= 0">{{ t('{current} de {total}', { current: current + 1, total: results.length }) }}</template>
-      <template v-else>{{ results.length === 1 ? t('1 resultado') : t('{count} resultados', { count: results.length }) }}</template>
+      <template v-if="!results.length">{{ t('search.none') }}</template>
+      <template v-else-if="current >= 0">{{ t('search.position', { current: current + 1, total: results.length }) }}</template>
+      <template v-else>{{ t('search.results', results.length) }}</template>
     </p>
     <ul v-if="results.length" ref="list">
       <li v-for="(result, index) in results" :key="result.id">

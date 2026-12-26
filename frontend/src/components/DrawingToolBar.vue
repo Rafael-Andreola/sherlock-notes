@@ -12,15 +12,15 @@ function thicken(delta: number): void {
 </script>
 
 <template>
-  <div v-if="tool === 'drawing'" class="text-tool-bar" role="group" :aria-label="t('Opções do desenho')">
+  <div v-if="tool === 'drawing'" class="text-tool-bar" role="group" :aria-label="t('drawing.options')">
     <input
       type="color"
-      :title="t('Cor do traço')"
-      :aria-label="t('Cor do traço')"
+      :title="t('drawing.color')"
+      :aria-label="t('drawing.color')"
       :value="drawingPrefs.color || (dark ? '#f7f8f4' : '#1d2520')"
       @input="drawingPrefs.color = ($event.target as HTMLInputElement).value"
     />
-    <button type="button" :title="t('Cor automática (segue o tema)')" :class="{ 'is-active': !drawingPrefs.color }" :aria-pressed="!drawingPrefs.color" @click="drawingPrefs.color = ''">{{ t('Auto') }}</button>
+    <button type="button" :title="t('tools.autoColor')" :class="{ 'is-active': !drawingPrefs.color }" :aria-pressed="!drawingPrefs.color" @click="drawingPrefs.color = ''">{{ t('tools.auto') }}</button>
     <span class="object-context-divider" aria-hidden="true"></span>
     <button
       v-for="style in LINE_STYLES"
@@ -33,8 +33,8 @@ function thicken(delta: number): void {
       @click="drawingPrefs.lineStyle = style.value"
     ><LineStyleIcon :kind="style.value" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
-    <button type="button" :title="t('Traço mais fino')" :aria-label="t('Traço mais fino')" @click="thicken(-1)"><Minus :size="15" /></button>
-    <span class="context-size" :title="t('Espessura do traço')">{{ drawingPrefs.strokeWidth }}</span>
-    <button type="button" :title="t('Traço mais grosso')" :aria-label="t('Traço mais grosso')" @click="thicken(1)"><Plus :size="15" /></button>
+    <button type="button" :title="t('drawing.thinner')" :aria-label="t('drawing.thinner')" @click="thicken(-1)"><Minus :size="15" /></button>
+    <span class="context-size" :title="t('drawing.width')">{{ drawingPrefs.strokeWidth }}</span>
+    <button type="button" :title="t('drawing.thicker')" :aria-label="t('drawing.thicker')" @click="thicken(1)"><Plus :size="15" /></button>
   </div>
 </template>

@@ -1,0 +1,408 @@
+{
+  "languageName": "Português",
+  "cases": {
+    "title": "Meus casos",
+    "import": "Importar caso",
+    "newName": "Nome do novo caso",
+    "create": "Criar caso",
+    "loading": "Carregando casos...",
+    "open": "Abrir",
+    "export": "Exportar caso (backup)",
+    "exportNamed": "Exportar o caso {name}",
+    "delete": "Excluir caso",
+    "deleteNamed": "Excluir o caso {name}",
+    "none": "Nenhum caso em aberto. Crie um para começar.",
+    "archived": "Arquivados ({count})",
+    "reopen": "Reabrir",
+    "today": "Hoje, {time}",
+    "yesterday": "Ontem, {time}",
+    "createFailed": "Não foi possível criar o caso",
+    "openFailed": "Não foi possível abrir o caso",
+    "reopenFailed": "Não foi possível reabrir o caso",
+    "exportFailed": "Não foi possível exportar o caso",
+    "imported": "Caso \"{name}\" importado.",
+    "importFailed": "Não foi possível importar o caso",
+    "deleteConfirm": "Excluir o caso \"{name}\"? O quadro, os textos e as imagens dele serão apagados para sempre. Isso não pode ser desfeito.",
+    "deleteFailed": "Não foi possível excluir o caso",
+    "loadFailed": "Não foi possível carregar os casos"
+  },
+  "links": {
+    "feedbackHint": "Reportar um bug ou pedir uma funcionalidade (abre o GitHub)",
+    "feedback": "Feedback",
+    "githubHint": "Ver o projeto no GitHub",
+    "supportHint": "Apoiar o projeto com um Pix",
+    "support": "Apoiar",
+    "tied": "Ligados pela linha",
+    "tiedCount": "Ligados pela linha ({count})",
+    "noneTied": "Nenhum objeto ligado pela linha",
+    "goToObject": "Ir até o objeto",
+    "relatedTexts": "Textos relacionados",
+    "relatedCount": "Relacionados ({count})",
+    "noneRelated": "Nenhum texto relacionado",
+    "goToText": "Ir até o texto"
+  },
+  "theme": {
+    "useLight": "Usar modo claro",
+    "useDark": "Usar modo escuro",
+    "dark": "Modo escuro",
+    "hint": "Alternar a aparência da interface"
+  },
+  "app": {
+    "version": "Versão {version}",
+    "whatsNew": "Novidades",
+    "language": "Idioma",
+    "installed": "instalada",
+    "help": "Ajuda",
+    "fileName": "caso"
+  },
+  "common": {
+    "delete": "Excluir",
+    "cancel": "Cancelar",
+    "wrong": "Algo deu errado",
+    "gotIt": "Entendi",
+    "close": "Fechar",
+    "save": "Salvar",
+    "remove": "Remover"
+  },
+  "star": {
+    "title": "Gostando do Sherlock Notes?",
+    "message": "Se puder, marque o projeto com uma estrela no GitHub. Isso ajuda muito.",
+    "later": "Agora não",
+    "give": "Dar estrela"
+  },
+  "support": {
+    "copy": "Copiar código Pix",
+    "copied": "Código copiado",
+    "copyFailed": "Não foi possível copiar",
+    "title": "Apoie o Sherlock Notes",
+    "message": "O app é gratuito. Se quiser ajudar, envie um Pix de qualquer valor: leia o QR Code no app do seu banco ou use o copia e cola.",
+    "qr": "QR Code do Pix para apoiar o projeto"
+  },
+  "updates": {
+    "checking": "Procurando atualização...",
+    "downloading": "Baixando a versão {version}...",
+    "install": "Atualizar para a versão {version} (reinicia o app)",
+    "current": "Você está na última versão. Clique para procurar de novo.",
+    "update": "Atualizar",
+    "ready": "Versão {version} pronta.",
+    "onClose": "Se preferir depois, ela é instalada quando você fechar o app.",
+    "later": "Depois",
+    "restart": "Reiniciar e atualizar"
+  },
+  "inbox": {
+    "discardTitle": "Descartar captura",
+    "discardConfirm": "Descartar esta captura? Não dá para desfazer.",
+    "discard": "Descartar",
+    "title": "Caixa de entrada",
+    "close": "Fechar caixa de entrada",
+    "shortcutTaken": "O atalho Ctrl+Alt+S está em uso por outro programa. Feche-o e abra o Sherlock de novo.",
+    "empty": "Nada por aqui. Copie um texto ou um print e aperte Ctrl+Alt+S, em qualquer programa.",
+    "drag": "Arraste para o quadro.",
+    "placeCenter": "Colocar no centro do quadro",
+    "place": "Colocar no quadro",
+    "hint": "Caixa de entrada (capturar: Ctrl+Alt+S)",
+    "setting": "Captura e caixa de entrada",
+    "settingHint": "Atalho Ctrl+Alt+S, mesmo em outros programas"
+  },
+  "drawing": {
+    "options": "Opções do desenho",
+    "color": "Cor do traço",
+    "thinner": "Traço mais fino",
+    "width": "Espessura do traço",
+    "thicker": "Traço mais grosso",
+    "solid": "Traço contínuo",
+    "dashed": "Tracejado",
+    "dotted": "Pontilhado"
+  },
+  "tools": {
+    "autoColor": "Cor automática (segue o tema)",
+    "auto": "Auto",
+    "color": "Cor",
+    "title": "Ferramentas",
+    "shapeKeys": "Forma (C / O)",
+    "text": "Texto",
+    "frame": "Moldura",
+    "select": "Selecionar",
+    "box": "Caixa",
+    "shape": "Forma",
+    "pin": "Alfinete",
+    "string": "Linha",
+    "drawing": "Desenho livre",
+    "pan": "Mover quadro",
+    "announce": "Ferramenta: {tool}"
+  },
+  "pins": {
+    "pinColor": "Cor do alfinete",
+    "stringColor": "Cor da linha",
+    "pinHint": "Clique para cravar o alfinete",
+    "stringHint": "Ligue um alfinete a outro"
+  },
+  "shape": {
+    "options": "Opções da forma",
+    "squareKey": "Quadrado (C)",
+    "square": "Quadrado",
+    "circleKey": "Círculo (O)",
+    "circle": "Círculo",
+    "fill": "Fundo",
+    "fillColor": "Cor do preenchimento",
+    "noFill": "Sem preenchimento",
+    "border": "Borda",
+    "borderColor": "Cor da borda",
+    "thinner": "Borda mais fina",
+    "borderWidth": "Espessura da borda",
+    "thicker": "Borda mais grossa",
+    "restoreFill": "Restaurar preenchimento",
+    "removeFill": "Remover preenchimento"
+  },
+  "text": {
+    "options": "Opções do texto",
+    "font": "Fonte",
+    "smaller": "Diminuir fonte",
+    "size": "Tamanho da fonte",
+    "larger": "Aumentar fonte",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "color": "Cor do texto",
+    "typewriter": "Máquina de escrever",
+    "mixedFonts": "Várias fontes"
+  },
+  "object": {
+    "copyId": "Copiar ID",
+    "editText": "Editar texto",
+    "caption": "Legenda",
+    "rename": "Renomear",
+    "duplicate": "Duplicar",
+    "color": "Cor do objeto",
+    "frameColor": "Cor da moldura",
+    "thinnerLine": "Linha mais fina",
+    "lineWidth": "Espessura da linha",
+    "thickerLine": "Linha mais grossa",
+    "add": "Adicionar objeto",
+    "properties": "Propriedades do objeto",
+    "idCopied": "ID copiado: cole em um texto para criar o link"
+  },
+  "photo": {
+    "noFrame": "Sem moldura",
+    "polaroid": "Polaroid",
+    "instant": "Instantânea deitada",
+    "cross": "X vermelho"
+  },
+  "images": {
+    "labelSaved": "Rótulo salvo",
+    "moved": "Imagem movida para {folder}",
+    "removedFromFolder": "Imagem tirada da pasta",
+    "loadFailed": "Não foi possível carregar as imagens",
+    "loading": "Carregando imagens...",
+    "empty": "Nenhuma imagem ainda. Cole um print no quadro com Ctrl+V.",
+    "back": "Voltar (solte uma imagem aqui para tirá-la da pasta)",
+    "all": "Todas",
+    "folderName": "Nome da pasta",
+    "folderHint": "Para criar uma pasta, escreva o nome dela no campo \"Pasta\" de uma imagem. Depois é só arrastar as outras para cima dela.",
+    "enlarge": "Ampliar imagem",
+    "image": "Imagem",
+    "label": "Rótulo nos links",
+    "labelField": "Rótulo da imagem nos links",
+    "folder": "Pasta",
+    "folderField": "Pasta da imagem",
+    "show": "Ver no quadro",
+    "enlarged": "Imagem ampliada",
+    "count": "{count} imagem | {count} imagens"
+  },
+  "session": {
+    "renamed": "Nome do caso atualizado",
+    "renameFailed": "Falha ao renomear o caso",
+    "iconSaved": "Ícone do caso atualizado",
+    "iconSaveFailed": "Falha ao salvar o ícone",
+    "iconRemoveFailed": "Falha ao remover o ícone",
+    "archiveTitle": "Arquivar caso",
+    "archiveConfirm": "Arquivar este caso? Você pode reabri-lo pela lista de casos.",
+    "archive": "Arquivar",
+    "archiveFailed": "Falha ao arquivar o caso",
+    "case": "Caso",
+    "area": "Área do caso",
+    "board": "Quadro",
+    "images": "Imagens",
+    "settings": "Configurações do caso",
+    "name": "Nome do caso",
+    "icon": "Ícone do caso",
+    "chooseImage": "Escolher imagem"
+  },
+  "search": {
+    "title": "Buscar no caso",
+    "titleKey": "Buscar no caso (Ctrl+F)",
+    "previousHint": "Anterior (Shift+Enter)",
+    "previous": "Resultado anterior",
+    "nextHint": "Próximo (Enter)",
+    "next": "Próximo resultado",
+    "closeHint": "Fechar (Esc)",
+    "close": "Fechar busca",
+    "none": "Nada encontrado",
+    "position": "{current} de {total}",
+    "imageLabel": "Rótulo da imagem",
+    "imageCaption": "Legenda da imagem",
+    "results": "{count} resultado | {count} resultados"
+  },
+  "board": {
+    "name": "Quadro de investigação",
+    "emptyTitle": "Quadro vazio",
+    "emptyHint": "Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e clique no quadro.",
+    "loadFailed": "Não foi possível carregar o quadro.",
+    "gone": "Essa evidência não está mais no quadro",
+    "isEmpty": "O quadro está vazio"
+  },
+  "zoom": {
+    "title": "Zoom",
+    "out": "Diminuir zoom",
+    "reset": "Voltar para 100%",
+    "in": "Aumentar zoom",
+    "fit": "Enquadrar tudo"
+  },
+  "export": {
+    "title": "Exportar quadro",
+    "png": "Salvar como imagem (PNG)",
+    "pdf": "Salvar como PDF",
+    "failed": "Não foi possível exportar o quadro",
+    "drawFailed": "Não foi possível desenhar o quadro",
+    "imageFailed": "Não foi possível gerar a imagem do quadro"
+  },
+  "editor": {
+    "title": "Editar elemento",
+    "field": "Texto do elemento",
+    "done": "Concluir",
+    "caption": "Editar legenda",
+    "textField": "Editar texto do elemento"
+  },
+  "colors": {
+    "red": "Vermelho",
+    "blue": "Azul",
+    "green": "Verde",
+    "yellow": "Amarelo",
+    "purple": "Roxo",
+    "black": "Preto",
+    "white": "Branco"
+  },
+  "errors": {
+    "saveConflict": "Conflito ao salvar elemento",
+    "undo": "Não foi possível desfazer ou refazer",
+    "addImage": "Não foi possível adicionar a imagem",
+    "placeCapture": "Não foi possível colocar a captura no quadro",
+    "offline": "Servidor local indisponível. Reinicie o aplicativo ou o backend.",
+    "notDone": "Operação não realizada",
+    "badServer": "Servidor indisponível ou resposta inválida. Reinicie o backend.",
+    "notJson": "Resposta inválida do servidor: JSON esperado.",
+    "readImage": "Não foi possível ler a imagem",
+    "prepareImage": "Não foi possível preparar a imagem"
+  },
+  "kinds": {
+    "pin": "alfinete",
+    "string": "linha",
+    "image": "imagem",
+    "text": "texto",
+    "shape": "forma",
+    "drawing": "desenho",
+    "item": "item"
+  },
+  "drop": {
+    "refused": "Só imagens PNG, JPG, WebP, GIF ou BMP podem ir para o quadro",
+    "partial": "Alguns arquivos não são imagens aceitas e ficaram de fora"
+  },
+  "backend": {
+    "fileNotFound": "Arquivo não encontrado",
+    "routeNotFound": "Rota da API não encontrada",
+    "sessionInactive": "A sessão não está ativa",
+    "elementNotFound": "Elemento não encontrado",
+    "elementExists": "Elemento já existe",
+    "elementChanged": "Elemento foi atualizado por outra operação",
+    "elementType": "Tipo de elemento inválido",
+    "badBackup": "Este arquivo não é um backup de caso válido",
+    "desktopOnly": "Acesso exclusivo do aplicativo desktop",
+    "caseName": "Informe o nome do caso",
+    "caseNotFound": "Caso não encontrado",
+    "caseArchived": "O caso está arquivado",
+    "noProfile": "Caso sem perfil local",
+    "tokenRequired": "Token de acesso obrigatório",
+    "tokenInvalid": "Token inválido ou expirado",
+    "sessionNotFound": "Sessão não encontrada"
+  },
+  "help": {
+    "title": "Funcionalidades",
+    "bugQuestion": "Achou um bug ou tem uma ideia?",
+    "bugLink": "Conte nas issues do GitHub",
+    "shortcuts": "Atalhos",
+    "captureKey": "Capturar o que foi copiado, mesmo de outro programa",
+    "board": {
+      "paste": "Cole um print com Ctrl+V.",
+      "create": "Com Texto ou Forma, clique em uma área vazia para criar, ou arraste para definir o tamanho.",
+      "doubleClick": "Com Selecionar, dois cliques em uma área vazia criam um texto.",
+      "drawing": "Com Desenho livre (D), escolha na barra do topo a cor, o traço (contínuo, tracejado ou pontilhado) e a espessura.",
+      "topBar": "A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele.",
+      "context": "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
+      "pan": "Arraste com o botão do meio do mouse para mover o quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move.",
+      "wheel": "Use a roda do mouse para o zoom.",
+      "edges": "Arraste até a borda para o quadro andar junto, ao mover, redimensionar, desenhar ou selecionar uma área.",
+      "search": "A lupa no topo (Ctrl+F) busca nos textos, rótulos e legendas. Enter vai até o próximo resultado.",
+      "zoom": "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Um caso abre já enquadrado.",
+      "export": "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF."
+    },
+    "inbox": {
+      "capture": "Em qualquer programa, copie um texto ou um print (no Windows, Win+Shift+S) e aperte Ctrl+Alt+S. O app precisa estar aberto, mesmo minimizado.",
+      "where": "A captura vai para a caixa de entrada, o botão com a bandeja no topo. A caixa é a mesma para todos os casos.",
+      "place": "Arraste uma captura da caixa para o quadro, ou use o botão para colocá-la no centro da tela. Ctrl+Z devolve à caixa.",
+      "off": "Na engrenagem, desligue Captura e caixa de entrada para soltar o atalho e esconder a caixa. O que já está nela é guardado."
+    },
+    "selection": {
+      "add": "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
+      "keys": "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
+      "escape": "Esc cancela o que está aberto e volta para Selecionar.",
+      "title": "Seleção e edição"
+    },
+    "text": {
+      "edit": "Dois cliques editam. Enter salva e Shift+Enter quebra a linha.",
+      "width": "Selecione um texto e puxe as alças laterais para mudar a largura.",
+      "several": "Com vários textos selecionados, fonte, tamanho, cor, negrito e itálico valem para todos.",
+      "markdown": "# Título, **negrito**, *itálico* e - item de lista.",
+      "tasks": "- [ ] tarefa e - [x] tarefa feita viram caixas que você marca com um clique.",
+      "links": "#id cria um link para um objeto do quadro, com o nome dele. Para escrever outro nome: [nome](#id).",
+      "related": "O botão direito em um objeto mostra em Relacionados os textos com link para ele. Clique em um para ir até ele."
+    },
+    "images": {
+      "drop": "Arraste arquivos de imagem do computador para o quadro, um ou vários de uma vez.",
+      "caption": "Dois cliques editam a legenda.",
+      "frames": "Na barra do topo: moldura polaroid ou instantânea, legenda e X vermelho.",
+      "tab": "A aba Imagens reúne as imagens do caso: clique para ampliar ou use a mira para ir até ela no quadro.",
+      "label": "Na aba Imagens, o rótulo de uma imagem é o nome que os links para ela mostram."
+    },
+    "frames": {
+      "draw": "Com a ferramenta Moldura (F), arraste uma área vazia para desenhar.",
+      "move": "Arraste a moldura pela borda ou pelo nome: o que está dentro dela vai junto.",
+      "rename": "Dois cliques no nome ou na borda renomeiam. A busca também encontra esse nome.",
+      "delete": "Excluir a moldura mantém o que está dentro.",
+      "title": "Molduras"
+    },
+    "pins": {
+      "stick": "O alfinete prende no item embaixo dele e acompanha quando o item se move.",
+      "connect": "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
+      "tied": "O botão direito em um objeto com alfinete mostra os objetos que as linhas ligam a ele. Clique em um para ir até ele.",
+      "title": "Alfinetes e linhas"
+    },
+    "cases": {
+      "settings": "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro, que também tem um botão na tela Meus casos.",
+      "backup": "Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo.",
+      "language": "O idioma é escolhido no botão do topo da lista de casos ou na engrenagem do caso. Os textos que você escreve não mudam.",
+      "title": "Casos"
+    },
+    "updates": {
+      "auto": "O app instalado procura versões novas sozinho e as baixa em segundo plano.",
+      "button": "O botão no topo da lista de casos, ao lado do idioma, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta.",
+      "apply": "Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos.",
+      "title": "Atualizações"
+    }
+  },
+  "notifications": {
+    "nothing": "Nada para capturar: copie um texto ou um print e aperte o atalho.",
+    "repeated": "Isso já está na caixa de entrada.",
+    "text": "Texto na caixa de entrada",
+    "image": "Imagem na caixa de entrada.",
+    "failed": "Não foi possível capturar."
+  }
+}

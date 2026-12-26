@@ -20,10 +20,10 @@ function answer(): void {
 
 <template>
   <aside v-if="visible" class="update-notice star-notice" role="status">
-    <p><strong>{{ t('Gostando do Sherlock Notes?') }}</strong> {{ t('Se puder, marque o projeto com uma estrela no GitHub. Isso ajuda muito.') }}</p>
+    <p><strong>{{ t('star.title') }}</strong> {{ t('star.message') }}</p>
     <div>
-      <button type="button" class="secondary-button" @click="answer">{{ t('Agora não') }}</button>
-      <a class="primary-button" :href="REPO_URL" target="_blank" rel="noopener" @click="answer"><Star :size="15" /> {{ t('Dar estrela') }}</a>
+      <button type="button" class="secondary-button" @click="answer">{{ t('star.later') }}</button>
+      <a class="primary-button" :href="REPO_URL" target="_blank" rel="noopener" @click="answer"><Star :size="15" /> {{ t('star.give') }}</a>
     </div>
   </aside>
 </template>

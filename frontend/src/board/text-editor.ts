@@ -51,7 +51,7 @@ export function openTextEditor(
 
     const textarea = document.createElement("textarea");
     textarea.className = "desktop-textarea";
-    textarea.setAttribute("aria-label", t("Editar texto do elemento"));
+    textarea.setAttribute("aria-label", t("editor.textField"));
     textarea.maxLength = 500;
     textarea.value = initialText;
     editor.append(textarea);

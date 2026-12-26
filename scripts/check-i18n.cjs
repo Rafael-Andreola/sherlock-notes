@@ -1,37 +1,65 @@
-// Fails when a message of the app has no English translation, or a translation is no longer used.
+// Fails the build when a language file is incomplete, the code asks for a key that does not exist,
+// a backend error has no translation or a screen has text written straight into it.
 const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 const list = (dir, extension) => fs.readdirSync(path.join(root, dir), { recursive: true })
   .filter((file) => extension.test(file))
-  .map((file) => path.join(dir, file));
+  .map((file) => path.join(dir, file).replace(/\\/g, "/"));
 
-const dictionary = "frontend/src/services/locales/en.ts";
-const translated = new Set([...read(dictionary).matchAll(/^  ("(?:[^"\\]|\\.)*"): /gm)].map((match) => JSON.parse(match[1])));
+const problems = [];
+const flatten = (tree, prefix = "") => Object.entries(tree).flatMap(([key, value]) =>
+  typeof value === "string" ? [[prefix + key, value]] : flatten(value, `${prefix}${key}.`));
+const names = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join(" ");
 
-const used = new Set();
-const unescape = (text) => text.replace(/\\(.)/g, "$1");
-for (const file of list("frontend/src", /\.(ts|vue)$/)) {
-  if (path.join(root, file) === path.join(root, dictionary)) continue;
-  // The calls of t and msg, and the literal strings inside a t(a ? "x" : "y") written in a template.
-  for (const match of read(file).matchAll(/(?<![\w.])(?:t|msg)\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g)) {
-    used.add(unescape(match[1] ?? match[2]));
+// Every language has the same keys as Portuguese, with the same {names}.
+const LOCALES = "frontend/src/locales";
+const reference = new Map(flatten(JSON.parse(read(`${LOCALES}/pt-BR.json`))));
+for (const file of list(LOCALES, /\.json$/)) {
+  const messages = new Map(flatten(JSON.parse(read(file))));
+  for (const [key, text] of reference) {
+    if (!messages.has(key)) problems.push(`${file}: falta "${key}"`);
+    else if (names(messages.get(key)) !== names(text)) problems.push(`${file}: "${key}" precisa dos mesmos {nomes} que o português`);
+  }
+  for (const key of messages.keys()) if (!reference.has(key)) problems.push(`${file}: "${key}" não existe em pt-BR.json`);
+}
+
+// The keys of the code exist. Vue files are not type checked, so this is what covers them.
+const sources = list("frontend/src", /\.(ts|vue)$/);
+for (const file of sources) {
+  for (const [, key] of read(file).matchAll(/(?<![\w.])(?:t|msg)\(\s*["']([^"'\n]*)["']/g)) {
+    if (!reference.has(key)) problems.push(`${file}: chave desconhecida "${key}"`);
   }
 }
-// The backend answers in Portuguese and the app translates what it shows.
-const backend = new Set();
-for (const file of list("backend/app", /\.py$/)) {
-  for (const match of read(file).matchAll(/(?:detail=|InvalidBackup\(|ValueError\()"([^"]* [^"]*)"/g)) backend.add(match[1]);
+const code = sources.map(read).join("\n");
+for (const key of reference.keys()) {
+  if (key !== "languageName" && !code.includes(`"${key}"`) && !code.includes(`'${key}'`)) problems.push(`Chave sem uso: "${key}"`);
 }
 
-const missing = [...used, ...backend].filter((message) => !translated.has(message));
-// Messages picked at run time are not found above, so they only need to appear somewhere in the code.
-const sources = list("frontend/src", /\.(ts|vue)$/).filter((file) => !file.endsWith("en.ts")).map(read).join("\n");
-const unused = [...translated].filter((message) => !used.has(message) && !backend.has(message)
-  && !sources.includes(message) && !sources.includes(message.replace(/"/g, '\\"')));
+// Each error text of the backend is in the table that translates it.
+const table = read("frontend/src/services/backend-messages.ts");
+for (const file of list("backend/app", /\.py$/)) {
+  for (const [, message] of read(file).matchAll(/(?:detail=|InvalidBackup\(|ValueError\()"([^"]* [^"]*)"/g)) {
+    if (!table.includes(`"${message}"`)) problems.push(`${file}: "${message}" falta em services/backend-messages.ts`);
+  }
+}
 
-for (const message of missing) console.error(`Sem tradução para inglês: ${JSON.stringify(message)}`);
-for (const message of unused) console.error(`Tradução sem uso: ${JSON.stringify(message)}`);
-if (missing.length || unused.length) process.exit(1);
+// Text written straight into a screen would stay the same in every language.
+const SAME_IN_EVERY_LANGUAGE = new Set(["Sherlock Notes", "GitHub", "Ctrl+F", "Ctrl+Alt+S", "Ctrl ↵"]);
+for (const file of sources.filter((name) => name.endsWith(".vue"))) {
+  const source = read(file);
+  const template = source.slice(source.indexOf("<template>")).replace(/<!--[\s\S]*?-->/g, "");
+  const attributes = [...template.matchAll(/(?<![:\w@-])(?:title|placeholder|alt|aria-label)="([^"]*)"/g)].map((match) => match[1]);
+  const text = template
+    .replace(/\{\{[\s\S]*?\}\}/g, "")
+    .replace(/<[\w/!](?:"[^"]*"|'[^']*'|[^<>"'])*>/g, "\n")
+    .split("\n");
+  for (const found of [...attributes, ...text].map((value) => value.trim())) {
+    if (/\p{L}{2}/u.test(found) && !SAME_IN_EVERY_LANGUAGE.has(found)) problems.push(`${file}: texto fora de t(): "${found}"`);
+  }
+}
+
+for (const problem of problems) console.error(problem);
+if (problems.length) process.exit(1);

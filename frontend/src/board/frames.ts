@@ -24,7 +24,7 @@ export function isFrame(element: PinnableElement): boolean {
 }
 
 export function frameTitle(element: PinnableElement): string {
-  return String(element.content.title ?? "").trim() || t("Moldura");
+  return String(element.content.title ?? "").trim() || t("tools.frame");
 }
 
 export function frameColor(element: PinnableElement, dark: boolean): string {
