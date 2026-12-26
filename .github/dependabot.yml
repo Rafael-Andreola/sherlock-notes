@@ -1,0 +1,24 @@
+# Opens pull requests with new versions of the dependencies, grouped to keep them few.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/frontend"]
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
