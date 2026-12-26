@@ -10,6 +10,9 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 - O app em português ou inglês. Ele segue o idioma do computador, e dá para trocar na lista de casos ou na engrenagem do caso. Os seus textos não mudam.
 - Mais fontes para os textos do quadro: Inter, Lora e Caveat.
 
+### Melhorias
+- Topo da lista de casos mais limpo: Feedback, GitHub e Apoiar passaram para o rodapé.
+
 ## 1.1.0 - 2026-12-26
 
 ### Novo

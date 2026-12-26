@@ -137,21 +137,20 @@ onMounted(async () => {
           <p>Sherlock Notes</p>
           <h1>{{ t('Meus casos') }}</h1>
         </div>
-        <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" :title="t('Reportar um bug ou pedir uma funcionalidade (abre o GitHub)')"><MessageSquarePlus :size="15" /> {{ t('Feedback') }}</a>
-        <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" :title="t('Ver o projeto no GitHub')"><Star :size="15" /> GitHub</a>
-        <button type="button" class="home-import" :title="t('Apoiar o projeto com um Pix')" @click="supportOpen = true"><Heart :size="15" /> {{ t('Apoiar') }}</button>
-        <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> {{ t('Importar caso') }}</button>
-        <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
-        <button
-          type="button"
-          class="home-theme"
-          :title="darkMode ? t('Usar modo claro') : t('Usar modo escuro')"
-          :aria-label="t('Modo escuro')"
-          :aria-pressed="darkMode"
-          @click="applyTheme(!darkMode)"
-        ><Sun v-if="darkMode" :size="17" /><Moon v-else :size="17" /></button>
-        <LanguageSelect />
-        <UpdateButton />
+        <div class="home-actions">
+          <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> {{ t('Importar caso') }}</button>
+          <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
+          <button
+            type="button"
+            class="home-theme"
+            :title="darkMode ? t('Usar modo claro') : t('Usar modo escuro')"
+            :aria-label="t('Modo escuro')"
+            :aria-pressed="darkMode"
+            @click="applyTheme(!darkMode)"
+          ><Sun v-if="darkMode" :size="17" /><Moon v-else :size="17" /></button>
+          <LanguageSelect />
+          <UpdateButton />
+        </div>
       </header>
 
       <form class="home-new" @submit.prevent="createCase">
@@ -205,10 +204,17 @@ onMounted(async () => {
         </details>
       </template>
 
-      <p class="app-version">
-        <template v-if="appVersion">{{ t('Versão {version}', { version: appVersion }) }} · </template>
-        <button type="button" class="changelog-link" @click="changelogOpen = true">{{ t('Novidades') }}</button>
-      </p>
+      <footer class="home-footer">
+        <nav>
+          <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" :title="t('Reportar um bug ou pedir uma funcionalidade (abre o GitHub)')"><MessageSquarePlus :size="15" /> {{ t('Feedback') }}</a>
+          <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" :title="t('Ver o projeto no GitHub')"><Star :size="15" /> GitHub</a>
+          <button type="button" class="home-import" :title="t('Apoiar o projeto com um Pix')" @click="supportOpen = true"><Heart :size="15" /> {{ t('Apoiar') }}</button>
+        </nav>
+        <p class="app-version">
+          <template v-if="appVersion">{{ t('Versão {version}', { version: appVersion }) }} · </template>
+          <button type="button" class="changelog-link" @click="changelogOpen = true">{{ t('Novidades') }}</button>
+        </p>
+      </footer>
     </div>
     <StarNotice />
     <SupportDialog v-if="supportOpen" @close="supportOpen = false" />

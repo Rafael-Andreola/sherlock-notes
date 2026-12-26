@@ -71,7 +71,7 @@ const sections = [
   ] },
   { title: msg("Atualizações"), items: [
     msg("O app instalado procura versões novas sozinho e as baixa em segundo plano."),
-    msg("O botão ao lado do modo escuro, na lista de casos, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta."),
+    msg("O botão no topo da lista de casos, ao lado do idioma, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta."),
     msg("Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos."),
   ] },
 ];
