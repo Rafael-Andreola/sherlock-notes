@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { ChevronRight, Download, Folder, MessageSquarePlus, Moon, Plus, RotateCcw, Star, Sun, Trash2, Upload } from "@lucide/vue";
+import { ChevronRight, Download, Folder, Heart, MessageSquarePlus, Moon, Plus, RotateCcw, Star, Sun, Trash2, Upload } from "@lucide/vue";
 import type { AuthData, CaseSummary } from "../models/domain";
 import { apiBlob, apiRequest } from "../services/api";
 import { confirmDialog } from "../services/dialog";
@@ -8,6 +8,7 @@ import { FEEDBACK_URL, REPO_URL } from "../services/feedback";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
 import StarNotice from "../components/StarNotice.vue";
+import SupportDialog from "../components/SupportDialog.vue";
 import UpdateButton from "../components/UpdateButton.vue";
 import { appVersion } from "../services/version";
 
@@ -16,6 +17,7 @@ const emit = defineEmits<{ opened: [auth: AuthData] }>();
 const cases = ref<CaseSummary[]>([]);
 const loading = ref(true);
 const busy = ref(false);
+const supportOpen = ref(false);
 const error = ref("");
 const newCaseName = ref("");
 const notice = ref("");
@@ -134,6 +136,7 @@ onMounted(async () => {
         </div>
         <a class="home-feedback" :href="FEEDBACK_URL" target="_blank" rel="noopener" title="Reportar um bug ou pedir uma funcionalidade (abre o GitHub)"><MessageSquarePlus :size="15" /> Feedback</a>
         <a class="home-feedback" :href="REPO_URL" target="_blank" rel="noopener" title="Ver o projeto no GitHub"><Star :size="15" /> GitHub</a>
+        <button type="button" class="home-import" title="Apoiar o projeto com um Pix" @click="supportOpen = true"><Heart :size="15" /> Apoiar</button>
         <button type="button" class="home-import" :disabled="busy" @click="importInput?.click()"><Upload :size="15" /> Importar caso</button>
         <input ref="importInput" type="file" accept=".zip,application/zip" hidden @change="importCase" />
         <button
@@ -201,5 +204,6 @@ onMounted(async () => {
       <p v-if="appVersion" class="app-version">Versão {{ appVersion }}</p>
     </div>
     <StarNotice />
+    <SupportDialog v-if="supportOpen" @close="supportOpen = false" />
   </main>
 </template>

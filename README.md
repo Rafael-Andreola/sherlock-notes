@@ -27,6 +27,7 @@ Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu c
 - [Desenvolvimento](#desenvolvimento)
 - [Documentação](#documentação)
 - [Próximas etapas](#próximas-etapas)
+- [Apoie o projeto](#apoie-o-projeto)
 - [Como contribuir](#como-contribuir)
 - [Licença](#licença)
 
@@ -197,6 +198,16 @@ Disponíveis somente para o app desktop:
 2. Extras.
 
 O modo de mesa para RPG (mestre e jogadores) é uma funcionalidade para depois; o código que já existia está na branch `mesa-rpg`.
+
+## Apoie o projeto
+
+O Sherlock Notes é gratuito. Se quiser ajudar, envie um Pix de qualquer valor, pelo QR Code ou pelo copia e cola:
+
+<img src="frontend/src/assets/pix-qr.svg" alt="QR Code do Pix para apoiar o projeto" width="220">
+
+```text
+00020126580014BR.GOV.BCB.PIX0136d9acb96f-7a97-4704-bec5-834a95b710335204000053039865802BR5915Rafael Andreola6009SAO PAULO62140510VRaefaPBb06304B9B8
+```
 
 ## Como contribuir
 
