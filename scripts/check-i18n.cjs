@@ -1,4 +1,4 @@
-// Fails the build when a language file is incomplete, the code asks for a key that does not exist,
+// Fails the build when Portuguese or English is incomplete, the code asks for a key that does not exist,
 // a backend error has no translation or a screen has text written straight into it.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -14,14 +14,17 @@ const flatten = (tree, prefix = "") => Object.entries(tree).flatMap(([key, value
   typeof value === "string" ? [[prefix + key, value]] : flatten(value, `${prefix}${key}.`));
 const names = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join(" ");
 
-// Every language has the same keys as Portuguese, with the same {names}.
+// Portuguese and English have every key. Another language may miss some, which are shown in English.
+// What a language does have uses the keys and {names} of Portuguese.
+const COMPLETE = new Set(["pt-BR.json", "en-US.json"]);
 const LOCALES = "frontend/src/locales";
 const reference = new Map(flatten(JSON.parse(read(`${LOCALES}/pt-BR.json`))));
 for (const file of list(LOCALES, /\.json$/)) {
   const messages = new Map(flatten(JSON.parse(read(file))));
   for (const [key, text] of reference) {
-    if (!messages.has(key)) problems.push(`${file}: falta "${key}"`);
-    else if (names(messages.get(key)) !== names(text)) problems.push(`${file}: "${key}" precisa dos mesmos {nomes} que o português`);
+    if (!messages.has(key)) {
+      if (COMPLETE.has(path.basename(file))) problems.push(`${file}: falta "${key}"`);
+    } else if (names(messages.get(key)) !== names(text)) problems.push(`${file}: "${key}" precisa dos mesmos {nomes} que o português`);
   }
   for (const key of messages.keys()) if (!reference.has(key)) problems.push(`${file}: "${key}" não existe em pt-BR.json`);
 }

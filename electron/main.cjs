@@ -26,11 +26,11 @@ let updates;
 let shortcutRegistered = false;
 // The page sends these in the chosen language; a capture can only happen after it has loaded.
 const notificationTexts = {
-  nothing: "Nada para capturar: copie um texto ou um print e aperte o atalho.",
-  repeated: "Isso já está na caixa de entrada.",
-  text: "Texto na caixa de entrada",
-  image: "Imagem na caixa de entrada.",
-  failed: "Não foi possível capturar.",
+  nothing: "Nothing to capture: copy a text or a screenshot and press the shortcut.",
+  repeated: "That is already in the inbox.",
+  text: "Text in the inbox",
+  image: "Image in the inbox.",
+  failed: "Could not capture.",
 };
 
 function reservePort() {

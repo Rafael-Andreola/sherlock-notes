@@ -3,7 +3,8 @@ import portuguese from "../locales/pt-BR.json";
 
 /**
  * Translations are done by vue-i18n, one file per language in `locales`, named with its language tag.
- * Adding a file there is all it takes to offer a new language. Portuguese is the reference.
+ * Adding a file there is all it takes to offer a new language. What a file does not have is shown in
+ * English; the keys themselves come from the Portuguese file.
  */
 const files = import.meta.glob<{ languageName: string }>("../locales/*.json", { eager: true, import: "default" });
 const messages: Record<string, { languageName: string }> = Object.fromEntries(
@@ -17,8 +18,8 @@ type KeysOf<T> = { [K in keyof T & string]: T[K] extends string ? K : `${K}.${Ke
 export type MessageKey = KeysOf<typeof portuguese>;
 
 const STORAGE_KEY = "sherlock-notes-language";
-/** For a computer in a language that has no file. */
-const OTHER_LANGUAGE = "en-US";
+/** For a computer in a language that has no file, and for messages a file does not have. */
+const DEFAULT_LANGUAGE = "en-US";
 
 /** The saved choice; without one, the language of the computer. "pt-PT" reads the "pt-BR" file. */
 function initialLanguage(): string {
@@ -28,13 +29,13 @@ function initialLanguage(): string {
     const match = ids.find((id) => id === wanted) ?? ids.find((id) => id.split("-")[0] === wanted.split("-")[0]);
     if (match) return match;
   }
-  return OTHER_LANGUAGE;
+  return DEFAULT_LANGUAGE;
 }
 
 const i18n = createI18n({
   legacy: false,
   locale: initialLanguage(),
-  fallbackLocale: "pt-BR",
+  fallbackLocale: DEFAULT_LANGUAGE,
   messages,
 });
 
