@@ -3532,3 +3532,34 @@ body {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+.update-notice {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 130;
+  width: min(340px, calc(100vw - 40px));
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.update-notice p {
+  margin: 0 0 12px;
+}
+
+.update-notice div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.update-notice .secondary-button {
+  border-color: var(--line);
+  color: var(--ink);
+}

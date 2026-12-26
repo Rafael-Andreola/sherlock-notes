@@ -22,6 +22,11 @@
     "directories": {
       "output": "dist-electron"
     },
+    "publish": {
+      "provider": "github",
+      "owner": "Rafael-Andreola",
+      "repo": "sherlock-notes"
+    },
     "files": [
       "electron/**/*",
       "package.json"
@@ -64,5 +69,8 @@
     "electron@39.8.10": true
   },
   "description": "Quadro de investigação para casos, pistas e anotações.",
-  "author": "Rafael Andreola"
+  "author": "Rafael Andreola",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

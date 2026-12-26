@@ -65,6 +65,10 @@ const sections = [
     "Na engrenagem você renomeia o caso, escolhe o ícone e liga o modo escuro.",
     ...(isSolo ? ["Na lista de casos, exporte um caso para um arquivo de backup, com as imagens. Importar caso o traz de volta como um caso novo."] : []),
   ] },
+  ...(isSolo ? [{ title: "Atualizações", items: [
+    "O app instalado procura versões novas sozinho e as baixa em segundo plano.",
+    "Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos.",
+  ] }] : []),
 ];
 
 // Capturing keeps the board shortcuts, such as Delete, from acting behind the page.

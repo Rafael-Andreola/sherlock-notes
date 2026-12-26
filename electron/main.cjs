@@ -6,6 +6,7 @@ const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 const { createInbox } = require("./inbox.cjs");
+const { createUpdates } = require("./updates.cjs");
 
 // Backend port used by the Vite proxy in development.
 const DEV_BACKEND_PORT = 8000;
@@ -20,6 +21,7 @@ const desktopToken = randomBytes(32).toString("hex");
 let backendProcess;
 let mainWindow;
 let inbox;
+let updates;
 let shortcutRegistered = false;
 
 function reservePort() {
@@ -326,9 +328,23 @@ function setUpCapture() {
   applyShortcut();
 }
 
-app.whenReady().then(() => {
+ipcMain.handle("updates:ready-version", () => updates?.readyVersion() ?? null);
+ipcMain.handle("updates:install", () => {
+  // The installer replaces the bundled Python, which must not be running.
+  backendProcess?.kill();
+  updates?.install();
+});
+
+function setUpUpdates() {
+  updates = createUpdates((version) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updates:ready", version);
+  });
+}
+
+app.whenReady().then(async () => {
   setUpCapture();
-  return createWindow();
+  await createWindow();
+  setUpUpdates();
 }).catch((error) => {
   console.error(error);
   app.quit();
