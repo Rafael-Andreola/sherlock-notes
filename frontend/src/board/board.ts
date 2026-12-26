@@ -15,6 +15,7 @@ import { CAPTURE_TYPE, PLACE_EVENT, inboxBridge, type Capture } from "../service
 import { FRAME_FONT_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
+import { drawingContent } from "./drawing-prefs";
 import { exportBoard, type Area, type BoardExportFormat } from "./export";
 import { searchElements, textsPointingTo, type SearchRequest } from "./search";
 import { textContent, textPrefs } from "./text-prefs";
@@ -629,6 +630,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         node.radius(Math.max(12, Math.max(element.width, element.height) / 2));
       } else if (node instanceof Konva.Line) {
         node.points(node.points().map((value, index) => index % 2 === 0 ? value * scaleX : value * scaleY));
+        // Kept with the element, or the next redraw would bring back the old size.
+        element.content = { ...element.content, points: node.points() };
       } else if (node instanceof Konva.Rect) {
         node.width(element.width);
         node.height(element.height);
@@ -1383,7 +1386,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (activeTool === "drawing") {
       const position = getCanvasPosition();
       if (!position) return;
-      drawingLine = new Konva.Line({ points: [position.x, position.y], stroke: "#1d2520", strokeWidth: 3, lineCap: "round", lineJoin: "round" });
+      const content = { points: [position.x, position.y], ...drawingContent() };
+      drawingLine = createShapeNode({ type: "drawing", width: 0, height: 0, content }, darkTheme) as Konva.Line;
       layer.add(drawingLine);
       return;
     }
@@ -1435,7 +1439,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const normalizedPoints = points.map((value, index) => index % 2 === 0 ? value - minX : value - minY);
     drawingLine.destroy();
     drawingLine = null;
-    void createElement({ type: "drawing", x: minX, y: minY, width, height, content: { points: normalizedPoints } });
+    void createElement({ type: "drawing", x: minX, y: minY, width, height, content: { points: normalizedPoints, ...drawingContent() } });
   });
 
   /** Reverts an action and returns the one that reverts the reversal, for the other stack. */

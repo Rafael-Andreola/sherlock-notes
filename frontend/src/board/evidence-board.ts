@@ -6,6 +6,7 @@ import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
 import { openTextEditor } from "./text-editor";
+import { drawingContent } from "./drawing-prefs";
 import { acceptImageDrop, type PlacedImage } from "./file-drop";
 import { attachLongPress, boardFont, createShapeNode, defaultColors, isDarkTheme } from "./nodes";
 
@@ -378,13 +379,8 @@ export function createEvidenceStage(
         content: { shape: activeTool, fill: "transparent", color: "#3f6654", strokeWidth: 3 },
       });
     } else if (activeTool === "drawing") {
-      drawingLine = new Konva.Line({
-        points: [position.x, position.y],
-        stroke: "#1d2520",
-        strokeWidth: 3,
-        lineCap: "round",
-        lineJoin: "round",
-      });
+      const content = { points: [position.x, position.y], ...drawingContent() };
+      drawingLine = createShapeNode({ type: "drawing", width: 0, height: 0, content }, isDarkTheme()) as Konva.Line;
       layer.add(drawingLine);
     }
   });
@@ -414,7 +410,7 @@ export function createEvidenceStage(
         y: minY,
         width: Math.max(1, Math.max(...xs) - minX),
         height: Math.max(1, Math.max(...ys) - minY),
-        content: { points: normalized },
+        content: { points: normalized, ...drawingContent() },
       });
     }
   });

@@ -14,6 +14,7 @@ const sections = [
     "Cole um print com Ctrl+V.",
     "Com Texto ou Forma, clique em uma área vazia para criar, ou arraste para definir o tamanho.",
     "Com Selecionar, dois cliques em uma área vazia criam um texto.",
+    "Com Desenho livre (D), escolha na barra do topo a cor, o traço (contínuo, tracejado ou pontilhado) e a espessura.",
     "A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele.",
     "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
     "Arraste com o botão do meio do mouse para mover o quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move.",

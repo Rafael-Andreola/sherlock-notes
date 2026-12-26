@@ -13,6 +13,7 @@ import EvidenceBoardView from "../components/EvidenceBoardView.vue";
 import PinColorBar from "../components/PinColorBar.vue";
 import TextToolBar from "../components/TextToolBar.vue";
 import ShapeToolBar from "../components/ShapeToolBar.vue";
+import DrawingToolBar from "../components/DrawingToolBar.vue";
 import BoardSearch from "../components/BoardSearch.vue";
 import CaptureInbox from "../components/CaptureInbox.vue";
 import { inboxBridge } from "../services/inbox";
@@ -550,6 +551,7 @@ onUnmounted(() => {
         <PinColorBar :tool="boardTool" />
         <TextToolBar :tool="boardTool" :dark="darkMode" />
         <ShapeToolBar :tool="boardTool" :dark="darkMode" />
+        <DrawingToolBar :tool="boardTool" :dark="darkMode" />
         <div id="selection-bar" class="object-context-menu selection-bar" role="toolbar" aria-label="Propriedades do objeto" hidden></div>
         <div id="object-context-menu" class="object-context-menu object-menu" role="menu" hidden></div>
       </div>

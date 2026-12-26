@@ -6,6 +6,8 @@ import { photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import { FONT_OPTIONS } from "../board/text-prefs";
+import { LINE_STYLES } from "../board/drawing-prefs";
+import LineStyleIcon from "./LineStyleIcon.vue";
 
 const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
 const emit = defineEmits<{
@@ -21,7 +23,8 @@ const frames = [
 const pinned = computed(() => isPinOrString(props.element));
 const color = computed(() => {
   if (typeof props.element.content.color === "string") return props.element.content.color;
-  if (props.element.type === "text") return props.dark ? "#f7f8f4" : "#1d2520";
+  // Text and free drawings default to the ink color; arrows and shapes to the accent.
+  if (props.element.type === "text" || (props.element.type === "drawing" && !pinned.value)) return props.dark ? "#f7f8f4" : "#1d2520";
   return props.dark ? "#a8c1b2" : "#3f6654";
 });
 
@@ -185,8 +188,19 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
   </template>
 
   <template v-else>
+    <template v-if="element.type === 'drawing'">
+      <span class="object-context-divider" aria-hidden="true"></span>
+      <button
+        v-for="style in LINE_STYLES"
+        :key="style.value"
+        type="button"
+        :title="style.label"
+        :aria-label="style.label"
+        :class="{ 'is-active': (element.content.lineStyle ?? 'solid') === style.value }"
+        @click="emit('property', 'lineStyle', style.value)"
+      ><LineStyleIcon :kind="style.value" /></button>
+    </template>
     <span class="object-context-divider" aria-hidden="true"></span>
-    <input type="color" :value="color" title="Cor" aria-label="Cor do objeto" @change="emit('property', 'color', ($event.target as HTMLInputElement).value)" />
     <button type="button" title="Linha mais fina" aria-label="Linha mais fina" @click="adjust('strokeWidth', -1)"><Minus :size="15" /></button>
     <span class="context-size" title="Espessura da linha">{{ strokeWidth }}</span>
     <button type="button" title="Linha mais grossa" aria-label="Linha mais grossa" @click="adjust('strokeWidth', 1)"><Plus :size="15" /></button>

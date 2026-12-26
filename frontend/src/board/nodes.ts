@@ -1,4 +1,5 @@
 import Konva from "konva";
+import { lineDash } from "./drawing-prefs";
 
 /** Pieces drawn the same way on the case board and on the clue table. */
 
@@ -32,6 +33,7 @@ export function createShapeNode(element: DrawnElement, dark: boolean, cornerRadi
       points: Array.isArray(content.points) ? content.points as number[] : [],
       stroke: String(content.color ?? ink),
       strokeWidth,
+      dash: lineDash(content.lineStyle, strokeWidth),
       lineCap: "round",
       lineJoin: "round",
     });

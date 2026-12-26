@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Trash2 } from "@lucide/vue";
 import ObjectContextToolbar from "./ObjectContextToolbar.vue";
 import PinColorBar from "./PinColorBar.vue";
+import DrawingToolBar from "./DrawingToolBar.vue";
 import { withDependents } from "../board/pins";
 import { adoptStoredImage } from "../board/nodes";
 import type { PlacedImage } from "../board/file-drop";
@@ -676,6 +677,7 @@ watch(
           </div>
 
           <PinColorBar :tool="activeTool" />
+          <DrawingToolBar :tool="activeTool" :dark="dark" />
 
           <div
             v-if="contextMenuElement"
