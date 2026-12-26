@@ -4,6 +4,11 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.2.1 - 2026-12-26
+
+### Correções
+- Depois de atualizar, o app podia continuar mostrando as telas da versão anterior.
+
 ## 1.2.0 - 2026-12-26
 
 ### Novo

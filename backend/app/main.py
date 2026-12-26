@@ -62,8 +62,9 @@ if settings.frontend_dist_path.exists():
         requested_file = (dist / full_path).resolve()
         # "../" in the URL must not reach files outside the built frontend, such as the database.
         if full_path and requested_file.is_relative_to(dist) and requested_file.is_file():
-            return FileResponse(requested_file)
+            return FileResponse(requested_file, headers={"Cache-Control": "no-cache"})
         return FileResponse(
             settings.frontend_dist_path / "index.html",
-            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+            # Without no-cache, the page of the previous version would still be shown after an update.
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY, "Cache-Control": "no-cache"},
         )

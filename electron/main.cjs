@@ -233,6 +233,8 @@ async function createWindow() {
     return { action: "deny" };
   });
 
+  // Versions up to 1.2.0 let the page be cached, which would show the previous screens after an update.
+  await mainWindow.webContents.session.clearCache();
   await mainWindow.loadURL(`${appOrigin}/`);
 }
 
