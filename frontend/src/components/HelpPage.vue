@@ -60,6 +60,7 @@ const sections = [
   { title: "Alfinetes e linhas", items: [
     "O alfinete prende no item embaixo dele e acompanha quando o item se move.",
     "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
+    "O botão direito em um objeto com alfinete mostra os objetos que as linhas ligam a ele. Clique em um para ir até ele.",
   ] },
   { title: isSolo ? "Casos" : "Pistas e casos", items: [
     ...(isSolo ? [] : ["A aba Pistas guarda cada pista com a própria mesa."]),

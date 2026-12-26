@@ -4,7 +4,7 @@ import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
 import type { AuthData, Board, BoardElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { boardFontsReady } from "../services/fonts";
-import { createPinLayer, isPinOrString, withDependents, type PinLayer } from "./pins";
+import { createPinLayer, isPinOrString, withDependents, tiedByStrings, type PinLayer } from "./pins";
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
@@ -1071,8 +1071,13 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
     objectContextMenu.hidden = false;
     objectContextApp?.unmount();
+    const tied = tiedByStrings(renderedElements.values(), element.id);
     objectContextApp = createApp(ObjectMenu, {
       element,
+      tied: tied?.flatMap((id) => {
+        const text = mentionName(id);
+        return text ? [{ id, text }] : [];
+      }) ?? null,
       backlinks: textsPointingTo(renderedElements.values(), element.id, mentionName),
       onAction: (action: ObjectAction) => runAction(element, action),
       onLocate: (id: string) => {

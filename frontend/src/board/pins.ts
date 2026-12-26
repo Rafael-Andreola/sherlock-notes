@@ -94,6 +94,35 @@ export function withDependents<T extends PinnableElement>(elements: Iterable<T>,
   return found;
 }
 
+/**
+ * What the strings tie to an item through its pins, or to a pin itself: the item holding the
+ * pin at the other end, or that pin when it is loose. Null when the element has no pin.
+ */
+export function tiedByStrings(elements: Iterable<PinnableElement>, id: string): string[] | null {
+  const all = [...elements];
+  const pins = new Map(all.filter(isPin).map((pin) => [pin.id, pin]));
+  const own = new Set([...pins.values()].filter((pin) => pin.id === id || pin.content.target_id === id).map((pin) => pin.id));
+  if (own.size === 0) return null;
+
+  const holder = (pinId: string): string | null => {
+    const pin = pins.get(pinId);
+    if (!pin) return null;
+    const target = pin.content.target_id;
+    return typeof target === "string" && all.some((element) => element.id === target) ? target : pinId;
+  };
+  // Strings between two pins of the same item do not tie it to anything.
+  const self = new Set([id, ...[...own].map(holder)]);
+  const tied = new Set<string>();
+  all.filter(isString).forEach(({ content }) => {
+    const ends = [String(content.from_id), String(content.to_id)];
+    ends.forEach((end, index) => {
+      const other = own.has(end) ? holder(ends[1 - index]) : null;
+      if (other && !self.has(other)) tied.add(other);
+    });
+  });
+  return [...tied];
+}
+
 /** Size that scales pin positions. Text keeps its glyph size when resized, so its pins use pixels; photos do scale. */
 function pinBasis(node: Konva.Node): { width: number; height: number } {
   if (node instanceof Konva.Text || (node instanceof Konva.Group && !node.getAttr("photo"))) return { width: 1, height: 1 };
