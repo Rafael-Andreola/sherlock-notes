@@ -112,7 +112,7 @@ function resolvePaths() {
       backendDir: path.join(process.resourcesPath, "backend"),
       frontendDir: path.join(process.resourcesPath, "frontend", "dist"),
       dataDir: path.join(app.getPath("userData"), "data"),
-      pythonExe: path.join(process.resourcesPath, "python", "python.exe"),
+      pythonExe: path.join(process.resourcesPath, "python", process.platform === "win32" ? "python.exe" : "bin/python3"),
     };
   }
 
@@ -121,7 +121,7 @@ function resolvePaths() {
     backendDir: path.join(projectDir, "backend"),
     frontendDir: path.join(projectDir, "frontend", "dist"),
     dataDir: path.join(projectDir, "data"),
-    pythonExe: path.join(projectDir, ".venv", "Scripts", "python.exe"),
+    pythonExe: path.join(projectDir, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python"),
   };
 }
 

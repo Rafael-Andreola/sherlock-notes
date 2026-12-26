@@ -8,7 +8,8 @@
     "electron": "npm run build:frontend && electron .",
     "electron:dev": "concurrently -k \"npm --prefix frontend run dev\" \"cross-env ELECTRON_DEV=1 electron .\"",
     "electron:build": "npm run build:frontend && npm run prepare:python && electron-builder --win nsis --publish never",
-    "prepare:python": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-python.ps1"
+    "prepare:python": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-python.ps1",
+    "electron:build:linux": "npm run build:frontend && bash scripts/prepare-python.sh && electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
@@ -58,6 +59,16 @@
       "target": [
         "nsis"
       ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "artifactName": "SherlockNotes-${version}-x86_64.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     },
     "nsis": {
       "oneClick": false,
