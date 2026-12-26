@@ -1,7 +1,8 @@
+import { t } from "./i18n";
 /** A name the file system accepts, made from a title the user chose. */
 export function fileName(title: string, extension: string): string {
   const safe = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\.+$/, "").trim();
-  return `${safe || "caso"}.${extension}`;
+  return `${safe || t("caso")}.${extension}`;
 }
 
 /** Saves a file made in the page. The desktop app asks where to put it. */

@@ -2,6 +2,7 @@
  * Named frames group what is on top of them. They are stored as `shape` elements with `content.shape`
  * "frame" and a `content.title`. What a frame holds is not saved: it is whatever lies inside it.
  */
+import { t } from "../services/i18n";
 import Konva from "konva";
 import { isPin, isString, type PinnableElement } from "./pins";
 import type { Area } from "./export";
@@ -23,7 +24,7 @@ export function isFrame(element: PinnableElement): boolean {
 }
 
 export function frameTitle(element: PinnableElement): string {
-  return String(element.content.title ?? "").trim() || "Moldura";
+  return String(element.content.title ?? "").trim() || t("Moldura");
 }
 
 export function frameColor(element: PinnableElement, dark: boolean): string {

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { shallowRef } from "vue";
 
 /** A question or notice shown by AppDialog, in place of the system dialogs. */
@@ -32,5 +33,5 @@ export function confirmDialog(options: Pick<DialogRequest, "title" | "message" |
 }
 
 export function alertDialog(message: string): Promise<boolean> {
-  return show({ title: "Algo deu errado", message, confirmLabel: "Entendi", notice: true });
+  return show({ title: t("Algo deu errado"), message, confirmLabel: t("Entendi"), notice: true });
 }

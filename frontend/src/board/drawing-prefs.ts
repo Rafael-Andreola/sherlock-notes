@@ -1,11 +1,12 @@
+import { msg } from "../services/i18n";
 import { reactive } from "vue";
 
 export type LineStyle = "solid" | "dashed" | "dotted";
 
 export const LINE_STYLES: { value: LineStyle; label: string }[] = [
-  { value: "solid", label: "Traço contínuo" },
-  { value: "dashed", label: "Tracejado" },
-  { value: "dotted", label: "Pontilhado" },
+  { value: "solid", label: msg("Traço contínuo") },
+  { value: "dashed", label: msg("Tracejado") },
+  { value: "dotted", label: msg("Pontilhado") },
 ];
 
 /** Look of the next drawing. An empty color follows the theme. */

@@ -1,3 +1,4 @@
+import { language, msg, t } from "../services/i18n";
 import Konva from "konva";
 import { createApp, h, shallowRef, type App, watch } from "vue";
 import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
@@ -50,7 +51,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   await boardFontsReady;
 
   if (!board) {
-    stageContainer.textContent = "Não foi possível carregar o quadro.";
+    stageContainer.textContent = t("Não foi possível carregar o quadro.");
     return;
   }
 
@@ -320,7 +321,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
             element.updated_at = retried.updated_at;
             pendingPersistence.delete(element.id);
           } catch (retryError) {
-            void alertDialog(retryError instanceof Error ? retryError.message : "Conflito ao salvar elemento");
+            void alertDialog(retryError instanceof Error ? retryError.message : t("Conflito ao salvar elemento"));
           }
         }
       }
@@ -422,7 +423,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   /** Draws the Markdown of a text element; the box follows the content unless its width was chosen. */
   function fillTextGroup(group: Konva.Group, element: BoardElement): void {
-    const markdownText = String(element.content.text ?? "Texto");
+    const markdownText = String(element.content.text ?? t("Texto"));
     const baseFontSize = Number(element.content.fontSize ?? 18);
     const textColor = String(element.content.color ?? (darkTheme ? "#f7f8f4" : "#1d2520"));
     const textBold = element.content.bold === true;
@@ -861,6 +862,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   let objectContextApp: App<Element> | null = null;
   // One app updated in place, so a click on the bar is not lost when the element is drawn again.
   const barState = shallowRef<{ element: BoardElement; ids: string[]; mixed: string[]; dark: boolean } | null>(null);
+  // The names that mentions read on the canvas are translated too.
+  const stopFollowingLanguage = watch(language, () => refreshMentions());
   const barApp = createApp({
     render: () => {
       const state = barState.value;
@@ -933,10 +936,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       : "";
     const name = own.replace(/[[\]()]/g, "").trim();
     if (name) return name.length > 30 ? `${name.slice(0, 29)}…` : name;
-    if (shape === "pin") return "alfinete";
-    if (shape === "string") return "linha";
-    const kinds: Record<string, string> = { image: "imagem", text: "texto", shape: "forma", drawing: "desenho" };
-    return kinds[element.type] ?? "item";
+    if (shape === "pin") return t("alfinete");
+    if (shape === "string") return t("linha");
+    const kinds: Record<string, string> = { image: msg("imagem"), text: msg("texto"), shape: msg("forma"), drawing: msg("desenho") };
+    return t(kinds[element.type] ?? "item");
   }
 
   function editFrameTitle(element: BoardElement): void {
@@ -966,13 +969,13 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   async function createFrame(x: number, y: number, width: number, height: number): Promise<void> {
-    const frame = await createElement({ type: "shape", x, y, width, height, content: { shape: "frame", title: "Moldura" } });
+    const frame = await createElement({ type: "shape", x, y, width, height, content: { shape: "frame", title: t("Moldura") } });
     if (frame) editFrameTitle(frame);
   }
 
   async function copyId(element: BoardElement): Promise<void> {
     await navigator.clipboard.writeText(`#${element.id}`);
-    window.dispatchEvent(new CustomEvent("app-feedback", { detail: "ID copiado: cole em um texto para criar o link" }));
+    window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("ID copiado: cole em um texto para criar o link") }));
   }
 
   /** Draws again the texts that read the name of another element. */
@@ -1010,7 +1013,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   function goToElement(id: string): void {
     const node = renderedNodes.get(id) ?? pins.getPinNode(id);
     if (!node) {
-      window.dispatchEvent(new CustomEvent("app-feedback", { detail: "Essa evidência não está mais no quadro" }));
+      window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("Essa evidência não está mais no quadro") }));
       return;
     }
     stage.container().style.cursor = "";
@@ -1248,7 +1251,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   async function saveBoard(format: BoardExportFormat): Promise<void> {
     const boxes = contentBoxes(false);
     if (boxes.length === 0) {
-      window.dispatchEvent(new CustomEvent("app-feedback", { detail: "O quadro está vazio" }));
+      window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("O quadro está vazio") }));
       return;
     }
     const selected = selection.ids();
@@ -1262,7 +1265,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
   window.addEventListener("board-export", (event) => {
     saveBoard((event as CustomEvent<BoardExportFormat>).detail).catch((error) => {
-      void alertDialog(error instanceof Error ? error.message : "Não foi possível exportar o quadro");
+      void alertDialog(error instanceof Error ? error.message : t("Não foi possível exportar o quadro"));
     });
   }, { signal: listeners.signal });
 
@@ -1487,7 +1490,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       const action = from.pop();
       if (action) to.push(await revert(action));
     }).catch((error) => {
-      void alertDialog(error instanceof Error ? error.message : "Não foi possível desfazer ou refazer");
+      void alertDialog(error instanceof Error ? error.message : t("Não foi possível desfazer ou refazer"));
     });
   }
 
@@ -1613,7 +1616,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         if (created) elementIds.push(created.id);
       }
     } catch (caught) {
-      void alertDialog(caught instanceof Error ? caught.message : "Não foi possível adicionar a imagem");
+      void alertDialog(caught instanceof Error ? caught.message : t("Não foi possível adicionar a imagem"));
     }
     if (elementIds.length > 0) pushUndo({ kind: "create", elementIds });
   }
@@ -1650,7 +1653,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       pushUndo({ kind: "create", elementIds: [created.id], captureId: capture.id });
       await inboxBridge()?.setPlaced(capture.id, true);
     } catch (caught) {
-      void alertDialog(caught instanceof Error ? caught.message : "Não foi possível colocar a captura no quadro");
+      void alertDialog(caught instanceof Error ? caught.message : t("Não foi possível colocar a captura no quadro"));
     } finally {
       placing.delete(capture.id);
     }
@@ -1757,6 +1760,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     stopMiddlePan();
     presses.release();
     barApp.unmount();
+    stopFollowingLanguage();
     resizeObserver.disconnect();
     boardThemeCallbacks.delete(applyBoardTheme);
     stage.destroy();

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 async function send(path: string, options: RequestInit): Promise<Response> {
   let response: Response;
 
@@ -7,18 +8,19 @@ async function send(path: string, options: RequestInit): Promise<Response> {
       headers: { "Content-Type": "application/json", ...options.headers },
     });
   } catch {
-    throw new Error("Servidor local indisponível. Reinicie o aplicativo ou o backend.");
+    throw new Error(t("Servidor local indisponível. Reinicie o aplicativo ou o backend."));
   }
 
   if (!response.ok) {
     const text = await response.text();
-    let detail = "Operação não realizada";
+    let detail = t("Operação não realizada");
     try {
       const body = JSON.parse(text) as { detail?: string | unknown };
-      detail = typeof body.detail === "string" ? body.detail : detail;
+      // The backend answers in Portuguese.
+      detail = typeof body.detail === "string" ? t(body.detail) : detail;
     } catch {
       detail = text.trim().startsWith("<!doctype")
-        ? "Servidor indisponível ou resposta inválida. Reinicie o backend."
+        ? t("Servidor indisponível ou resposta inválida. Reinicie o backend.")
         : detail;
     }
     throw new Error(detail);
@@ -40,6 +42,6 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error("Resposta inválida do servidor: JSON esperado.");
+    throw new Error(t("Resposta inválida do servidor: JSON esperado."));
   }
 }

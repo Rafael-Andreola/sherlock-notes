@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { alertDialog, confirmDialog } from "../services/dialog";
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { CircleHelp, Download, Inbox, Maximize, Minus, Plus, Search } from "@lucide/vue";
@@ -15,6 +16,7 @@ import BoardSearch from "../components/BoardSearch.vue";
 import CaptureInbox from "../components/CaptureInbox.vue";
 import { inboxBridge } from "../services/inbox";
 import CaseImagesView from "../components/CaseImagesView.vue";
+import LanguageSelect from "../components/LanguageSelect.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { TOOLS, toolHint } from "../board/shortcuts";
 import { BOARD_TOOLS, TOOL_ICONS } from "../board/tool-icons";
@@ -100,7 +102,7 @@ async function countCaptures(): Promise<void> {
 /** The board owns its elements, so it saves what the images tab changes. */
 function changeImage(src: string, change: { label?: string; folder?: string }): void {
   window.dispatchEvent(new CustomEvent("board-set-image", { detail: { src, change } }));
-  showFeedback(change.folder === undefined ? "Rótulo salvo" : change.folder ? `Imagem movida para ${change.folder}` : "Imagem tirada da pasta");
+  showFeedback(change.folder === undefined ? t("Rótulo salvo") : change.folder ? t("Imagem movida para {folder}", { folder: change.folder }) : t("Imagem tirada da pasta"));
 }
 
 function showFeedback(message: string): void {
@@ -124,9 +126,9 @@ async function renameSession(event: Event): Promise<void> {
       body: JSON.stringify({ name }),
     });
     props.auth.session.name = updated.name;
-    showFeedback("Nome do caso atualizado");
+    showFeedback(t("Nome do caso atualizado"));
   } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : "Falha ao renomear o caso");
+    void alertDialog(caught instanceof Error ? caught.message : t("Falha ao renomear o caso"));
   }
 }
 
@@ -148,9 +150,9 @@ async function changeIcon(event: Event): Promise<void> {
   if (!file) return;
   try {
     await saveIcon(await squareIcon(file));
-    showFeedback("Ícone do caso atualizado");
+    showFeedback(t("Ícone do caso atualizado"));
   } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : "Falha ao salvar o ícone");
+    void alertDialog(caught instanceof Error ? caught.message : t("Falha ao salvar o ícone"));
   }
 }
 
@@ -158,12 +160,12 @@ async function removeIcon(): Promise<void> {
   try {
     await saveIcon("");
   } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : "Falha ao remover o ícone");
+    void alertDialog(caught instanceof Error ? caught.message : t("Falha ao remover o ícone"));
   }
 }
 
 async function archiveCase(): Promise<void> {
-  const confirmed = await confirmDialog({ title: "Arquivar caso", message: "Arquivar este caso? Você pode reabri-lo pela lista de casos.", confirmLabel: "Arquivar" });
+  const confirmed = await confirmDialog({ title: t("Arquivar caso"), message: t("Arquivar este caso? Você pode reabri-lo pela lista de casos."), confirmLabel: t("Arquivar") });
   if (!confirmed) return;
 
   try {
@@ -173,7 +175,7 @@ async function archiveCase(): Promise<void> {
     });
     emit("loggedOut");
   } catch (caught) {
-    void alertDialog(caught instanceof Error ? caught.message : "Falha ao arquivar o caso");
+    void alertDialog(caught instanceof Error ? caught.message : t("Falha ao arquivar o caso"));
   }
 }
 
@@ -227,52 +229,52 @@ onUnmounted(() => {
         <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
       </div>
       <div class="topbar-title case-title">
-        <span class="eyebrow">Caso</span>
+        <span class="eyebrow">{{ t('Caso') }}</span>
         <strong id="session-name-label" :title="auth.session.name">{{ auth.session.name }}</strong>
       </div>
 
-      <div class="workspace-tabs" role="tablist" aria-label="Área do caso">
+      <div class="workspace-tabs" role="tablist" :aria-label="t('Área do caso')">
         <button
           type="button"
           role="tab"
           :class="{ active: activeWorkspaceTab === 'board' }"
           :aria-selected="activeWorkspaceTab === 'board'"
           @click="activeWorkspaceTab = 'board'"
-        >Quadro</button>
+        >{{ t('Quadro') }}</button>
         <button
           type="button"
           role="tab"
           :class="{ active: activeWorkspaceTab === 'images' }"
           :aria-selected="activeWorkspaceTab === 'images'"
           @click="activeWorkspaceTab = 'images'"
-        >Imagens</button>
+        >{{ t('Imagens') }}</button>
       </div>
 
       <div class="topbar-actions">
-        <button id="close-button" type="button" class="quiet-button" @click="archiveCase">Arquivar</button>
-        <button id="logout-button" type="button" class="secondary-button" @click="emit('loggedOut')">Meus casos</button>
+        <button id="close-button" type="button" class="quiet-button" @click="archiveCase">{{ t('Arquivar') }}</button>
+        <button id="logout-button" type="button" class="secondary-button" @click="emit('loggedOut')">{{ t('Meus casos') }}</button>
         <button
           v-if="captureEnabled"
           type="button"
           class="settings-button inbox-button"
           :aria-expanded="inboxOpen"
-          aria-label="Caixa de entrada"
-          title="Caixa de entrada (capturar: Ctrl+Alt+S)"
+          :aria-label="t('Caixa de entrada')"
+          :title="t('Caixa de entrada (capturar: Ctrl+Alt+S)')"
           @click="toggleInbox"
         ><Inbox :size="18" /><span v-if="captureCount" class="inbox-count">{{ captureCount }}</span></button>
         <button
           type="button"
           class="settings-button"
-          aria-label="Buscar no caso"
-          title="Buscar no caso (Ctrl+F)"
+          :aria-label="t('Buscar no caso')"
+          :title="t('Buscar no caso (Ctrl+F)')"
           aria-keyshortcuts="Control+F"
           @click="openSearch"
         ><Search :size="18" /></button>
         <button
           type="button"
           class="settings-button"
-          aria-label="Ajuda"
-          title="Ajuda"
+          :aria-label="t('Ajuda')"
+          :title="t('Ajuda')"
           @click="helpOpen = true; sessionMenuOpen = false"
         ><CircleHelp :size="18" /></button>
         <button
@@ -280,18 +282,18 @@ onUnmounted(() => {
           class="settings-button"
           :aria-expanded="sessionMenuOpen"
           aria-controls="session-menu"
-          aria-label="Configurações do caso"
-          title="Configurações do caso"
+          :aria-label="t('Configurações do caso')"
+          :title="t('Configurações do caso')"
           @click="sessionMenuOpen = !sessionMenuOpen"
         >⚙</button>
       </div>
 
-      <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" aria-label="Configurações do caso">
+      <div v-if="sessionMenuOpen" id="session-menu" class="session-menu" role="dialog" :aria-label="t('Configurações do caso')">
         <form id="rename-session-form" class="session-name-form" @submit.prevent="renameSession">
-          <label for="session-name-input">Nome do caso</label>
+          <label for="session-name-input">{{ t('Nome do caso') }}</label>
           <div class="session-name-row">
             <input id="session-name-input" name="name" :value="auth.session.name" maxlength="100" required />
-            <button type="submit" class="primary-button">Salvar</button>
+            <button type="submit" class="primary-button">{{ t('Salvar') }}</button>
           </div>
         </form>
 
@@ -300,40 +302,47 @@ onUnmounted(() => {
             <img v-if="caseIcon" :src="caseIcon" alt="" />
             <span v-else>{{ auth.session.name.charAt(0).toUpperCase() }}</span>
           </div>
-          <strong>Ícone do caso</strong>
+          <strong>{{ t('Ícone do caso') }}</strong>
           <label class="secondary-button icon-choose">
-            Escolher imagem
+            {{ t('Escolher imagem') }}
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" @change="changeIcon" />
           </label>
-          <button v-if="caseIcon" type="button" class="quiet-button" @click="removeIcon">Remover</button>
+          <button v-if="caseIcon" type="button" class="quiet-button" @click="removeIcon">{{ t('Remover') }}</button>
         </div>
 
         <div class="theme-setting">
           <div>
-            <strong>Modo escuro</strong>
-            <span>Alternar a aparência da interface</span>
+            <strong>{{ t('Modo escuro') }}</strong>
+            <span>{{ t('Alternar a aparência da interface') }}</span>
           </div>
           <label class="theme-switch">
             <input
               type="checkbox"
               :checked="darkMode"
-              aria-label="Modo escuro"
+              :aria-label="t('Modo escuro')"
               @change="applyTheme(($event.target as HTMLInputElement).checked)"
             />
             <span aria-hidden="true"></span>
           </label>
         </div>
 
+        <div class="theme-setting">
+          <div>
+            <strong>{{ t('Idioma') }}</strong>
+          </div>
+          <LanguageSelect />
+        </div>
+
         <div v-if="inbox" class="theme-setting">
           <div>
-            <strong>Captura e caixa de entrada</strong>
-            <span>Atalho Ctrl+Alt+S, mesmo em outros programas</span>
+            <strong>{{ t('Captura e caixa de entrada') }}</strong>
+            <span>{{ t('Atalho Ctrl+Alt+S, mesmo em outros programas') }}</span>
           </div>
           <label class="theme-switch">
             <input
               type="checkbox"
               :checked="captureEnabled"
-              aria-label="Captura e caixa de entrada"
+              :aria-label="t('Captura e caixa de entrada')"
               @change="setCapture(($event.target as HTMLInputElement).checked)"
             />
             <span aria-hidden="true"></span>
@@ -355,49 +364,49 @@ onUnmounted(() => {
 
     <section v-show="activeWorkspaceTab === 'board'" class="board-section">
       <div class="board-canvas-wrap">
-        <div id="board-stage" class="board-stage" aria-label="Quadro de investigação"></div>
+        <div id="board-stage" class="board-stage" :aria-label="t('Quadro de investigação')"></div>
         <p id="board-empty" class="board-empty" hidden>
-          <strong>Quadro vazio</strong>
-          <span>Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e clique no quadro.</span>
+          <strong>{{ t('Quadro vazio') }}</strong>
+          <span>{{ t('Cole um print com Ctrl+V, arraste imagens do computador, ou escolha Texto e clique no quadro.') }}</span>
         </p>
         <BoardSearch v-if="searchOpen" ref="boardSearch" @close="searchOpen = false" @locate="showOnBoard" />
         <CaptureInbox v-if="inboxOpen" @close="inboxOpen = false" />
-        <div class="tool-rail" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical" @click="trackBoardTool">
+        <div class="tool-rail" role="toolbar" :aria-label="t('Ferramentas')" aria-orientation="vertical" @click="trackBoardTool">
           <button
             v-for="tool in BOARD_TOOLS"
             :key="tool"
             type="button"
             :class="{ 'is-active': tool === 'select' }"
             :data-tool="tool"
-            :title="tool === 'shape' ? 'Forma (C / O)' : toolHint(tool)"
-            :aria-label="TOOLS[tool].label"
+            :title="tool === 'shape' ? t('Forma (C / O)') : toolHint(tool)"
+            :aria-label="t(TOOLS[tool].label)"
             :aria-keyshortcuts="TOOLS[tool].key"
           ><component :is="TOOL_ICONS[tool]" :size="18" /><kbd aria-hidden="true">{{ TOOLS[tool].key }}</kbd></button>
         </div>
-        <div class="zoom-bar" role="group" aria-label="Zoom">
-          <button type="button" id="zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><Minus :size="16" /></button>
-          <button type="button" id="zoom-level" title="Voltar para 100%">100%</button>
-          <button type="button" id="zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><Plus :size="16" /></button>
-          <button type="button" id="zoom-fit" title="Enquadrar tudo" aria-label="Enquadrar tudo"><Maximize :size="16" /></button>
+        <div class="zoom-bar" role="group" :aria-label="t('Zoom')">
+          <button type="button" id="zoom-out" :title="t('Diminuir zoom')" :aria-label="t('Diminuir zoom')"><Minus :size="16" /></button>
+          <button type="button" id="zoom-level" :title="t('Voltar para 100%')">100%</button>
+          <button type="button" id="zoom-in" :title="t('Aumentar zoom')" :aria-label="t('Aumentar zoom')"><Plus :size="16" /></button>
+          <button type="button" id="zoom-fit" :title="t('Enquadrar tudo')" :aria-label="t('Enquadrar tudo')"><Maximize :size="16" /></button>
           <button
             type="button"
-            title="Exportar quadro"
-            aria-label="Exportar quadro"
+            :title="t('Exportar quadro')"
+            :aria-label="t('Exportar quadro')"
             aria-controls="export-menu"
             :aria-expanded="exportMenuOpen"
             @click="exportMenuOpen = !exportMenuOpen"
           ><Download :size="16" /></button>
         </div>
-        <div v-if="exportMenuOpen" id="export-menu" class="export-menu" role="menu" aria-label="Exportar quadro">
-          <button type="button" role="menuitem" @click="exportBoard('png')">Salvar como imagem (PNG)</button>
-          <button type="button" role="menuitem" @click="exportBoard('pdf')">Salvar como PDF</button>
+        <div v-if="exportMenuOpen" id="export-menu" class="export-menu" role="menu" :aria-label="t('Exportar quadro')">
+          <button type="button" role="menuitem" @click="exportBoard('png')">{{ t('Salvar como imagem (PNG)') }}</button>
+          <button type="button" role="menuitem" @click="exportBoard('pdf')">{{ t('Salvar como PDF') }}</button>
         </div>
         <button
           type="button"
           id="tool-menu-button"
           class="board-add-button"
-          aria-label="Adicionar objeto"
-          title="Adicionar objeto"
+          :aria-label="t('Adicionar objeto')"
+          :title="t('Adicionar objeto')"
           aria-expanded="false"
           aria-controls="tool-menu"
         ><span aria-hidden="true">+</span></button>
@@ -408,15 +417,15 @@ onUnmounted(() => {
             type="button"
             role="menuitem"
             :data-tool="tool"
-            :title="tool === 'shape' ? 'Forma (C / O)' : toolHint(tool)"
+            :title="tool === 'shape' ? t('Forma (C / O)') : toolHint(tool)"
             :aria-keyshortcuts="tool === 'shape' ? 'C O' : TOOLS[tool].key"
-          ><span class="tool-symbol"><component :is="TOOL_ICONS[tool]" :size="18" aria-hidden="true" /></span><span>{{ TOOLS[tool].label }}</span><kbd aria-hidden="true">{{ TOOLS[tool].key }}</kbd></button>
+          ><span class="tool-symbol"><component :is="TOOL_ICONS[tool]" :size="18" aria-hidden="true" /></span><span>{{ t(TOOLS[tool].label) }}</span><kbd aria-hidden="true">{{ TOOLS[tool].key }}</kbd></button>
         </div>
         <PinColorBar :tool="boardTool" />
         <TextToolBar :tool="boardTool" :dark="darkMode" />
         <ShapeToolBar :tool="boardTool" :dark="darkMode" />
         <DrawingToolBar :tool="boardTool" :dark="darkMode" />
-        <div id="selection-bar" class="object-context-menu selection-bar" role="toolbar" aria-label="Propriedades do objeto" hidden></div>
+        <div id="selection-bar" class="object-context-menu selection-bar" role="toolbar" :aria-label="t('Propriedades do objeto')" hidden></div>
         <div id="object-context-menu" class="object-context-menu object-menu" role="menu" hidden></div>
       </div>
     </section>

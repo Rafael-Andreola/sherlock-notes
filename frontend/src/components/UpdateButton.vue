@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { computed, ref } from "vue";
 import { CircleArrowDown, CircleCheck, LoaderCircle } from "@lucide/vue";
 import { checkForUpdates, installUpdate, installing, updateState } from "../services/updates";
@@ -15,10 +16,10 @@ const status = computed(() => {
 const label = computed(() => {
   const version = updateState.value?.version;
   switch (status.value) {
-    case "checking": return "Procurando atualização...";
-    case "downloading": return `Baixando a versão ${version}...`;
-    case "ready": return `Atualizar para a versão ${version} (reinicia o app)`;
-    default: return "Você está na última versão. Clique para procurar de novo.";
+    case "checking": return t("Procurando atualização...");
+    case "downloading": return t("Baixando a versão {version}...", { version: version ?? "" });
+    case "ready": return t("Atualizar para a versão {version} (reinicia o app)", { version: version ?? "" });
+    default: return t("Você está na última versão. Clique para procurar de novo.");
   }
 });
 
@@ -47,6 +48,6 @@ function click(): void {
     <CircleCheck v-if="status === 'current'" :size="17" />
     <CircleArrowDown v-else-if="status === 'ready'" :size="17" />
     <LoaderCircle v-else class="spin" :size="17" />
-    <span v-if="status === 'ready'">Atualizar</span>
+    <span v-if="status === 'ready'">{{ t('Atualizar') }}</span>
   </button>
 </template>

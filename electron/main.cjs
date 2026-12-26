@@ -24,6 +24,11 @@ let mainWindow;
 let inbox;
 let updates;
 let shortcutRegistered = false;
+// The page tells which language was chosen; a capture can only happen after it has loaded.
+let language = "pt";
+
+/** The notification in the language of the app. */
+const say = (portuguese, english) => (language === "en" ? english : portuguese);
 
 function reservePort() {
   return new Promise((resolve, reject) => {
@@ -296,19 +301,21 @@ async function capture() {
     const text = (await clipboard.readText()).trim();
     const image = text ? null : await readClipboardImage();
     if (!text && !image) {
-      notify("Nada para capturar: copie um texto ou um print e aperte o atalho.");
+      notify(say("Nada para capturar: copie um texto ou um print e aperte o atalho.", "Nothing to capture: copy a text or a screenshot and press the shortcut."));
       return;
     }
     const added = inbox.add(text ? { text } : { ...image, image: image.data });
     if (!added) {
-      notify("Isso já está na caixa de entrada.");
+      notify(say("Isso já está na caixa de entrada.", "That is already in the inbox."));
       return;
     }
     inboxChanged();
-    notify(added.kind === "text" ? `Texto na caixa de entrada: ${added.text.slice(0, 80)}` : "Imagem na caixa de entrada.");
+    notify(added.kind === "text"
+      ? `${say("Texto na caixa de entrada", "Text in the inbox")}: ${added.text.slice(0, 80)}`
+      : say("Imagem na caixa de entrada.", "Image in the inbox."));
   } catch (error) {
     console.error(error);
-    notify("Não foi possível capturar.");
+    notify(say("Não foi possível capturar.", "Could not capture."));
   }
 }
 
@@ -347,6 +354,9 @@ function setUpCapture() {
 }
 
 ipcMain.handle("app:version", () => app.getVersion());
+ipcMain.handle("app:set-language", (_event, chosen) => {
+  language = chosen === "en" ? "en" : "pt";
+});
 ipcMain.handle("updates:state", () => updates?.state() ?? { status: "current", version: null });
 ipcMain.handle("updates:check", () => updates?.check());
 ipcMain.handle("updates:install", () => {

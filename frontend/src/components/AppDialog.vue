@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { answerDialog, openDialog } from "../services/dialog";
 
@@ -42,7 +43,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKey, true));
       <h3 id="app-dialog-title">{{ openDialog.title }}</h3>
       <p id="app-dialog-message">{{ openDialog.message }}</p>
       <div class="confirm-actions">
-        <button v-if="!openDialog.notice" type="button" class="secondary-button" @click="answerDialog(false)">Cancelar</button>
+        <button v-if="!openDialog.notice" type="button" class="secondary-button" @click="answerDialog(false)">{{ t('Cancelar') }}</button>
         <button type="button" data-confirm :class="openDialog.danger ? 'confirm-danger-button' : 'confirm-primary-button'" @click="answerDialog(true)">{{ openDialog.confirmLabel }}</button>
       </div>
     </div>

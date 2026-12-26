@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from "../services/i18n";
 import { nextTick, onMounted, ref } from "vue";
 import { ChevronDown, ChevronUp, X } from "@lucide/vue";
 import type { SearchRequest, SearchResult } from "../board/search";
@@ -60,26 +61,26 @@ onMounted(focus);
         ref="input"
         v-model="query"
         type="text"
-        aria-label="Buscar no caso"
-        placeholder="Buscar no caso"
+        :aria-label="t('Buscar no caso')"
+        :placeholder="t('Buscar no caso')"
         autocomplete="off"
         @input="type"
         @keydown.enter.prevent="step($event.shiftKey ? -1 : 1)"
       />
-      <button type="button" title="Anterior (Shift+Enter)" aria-label="Resultado anterior" :disabled="!results.length" @click="step(-1)"><ChevronUp :size="16" /></button>
-      <button type="button" title="Próximo (Enter)" aria-label="Próximo resultado" :disabled="!results.length" @click="step(1)"><ChevronDown :size="16" /></button>
-      <button type="button" title="Fechar (Esc)" aria-label="Fechar busca" @click="emit('close')"><X :size="16" /></button>
+      <button type="button" :title="t('Anterior (Shift+Enter)')" :aria-label="t('Resultado anterior')" :disabled="!results.length" @click="step(-1)"><ChevronUp :size="16" /></button>
+      <button type="button" :title="t('Próximo (Enter)')" :aria-label="t('Próximo resultado')" :disabled="!results.length" @click="step(1)"><ChevronDown :size="16" /></button>
+      <button type="button" :title="t('Fechar (Esc)')" :aria-label="t('Fechar busca')" @click="emit('close')"><X :size="16" /></button>
     </div>
     <p v-if="query.trim()" class="board-search-count" role="status">
-      <template v-if="!results.length">Nada encontrado</template>
-      <template v-else-if="current >= 0">{{ current + 1 }} de {{ results.length }}</template>
-      <template v-else>{{ results.length }} {{ results.length === 1 ? "resultado" : "resultados" }}</template>
+      <template v-if="!results.length">{{ t('Nada encontrado') }}</template>
+      <template v-else-if="current >= 0">{{ t('{current} de {total}', { current: current + 1, total: results.length }) }}</template>
+      <template v-else>{{ results.length === 1 ? t('1 resultado') : t('{count} resultados', { count: results.length }) }}</template>
     </p>
     <ul v-if="results.length" ref="list">
       <li v-for="(result, index) in results" :key="result.id">
         <!-- The focus stays in the field, so a key typed next is not taken as a board shortcut. -->
         <button type="button" :class="{ 'is-current': index === current }" @mousedown.prevent @click="show(index)">
-          <small>{{ result.kind }}</small>
+          <small>{{ t(result.kind) }}</small>
           <span>{{ result.before }}<mark>{{ result.match }}</mark>{{ result.after }}</span>
         </button>
       </li>

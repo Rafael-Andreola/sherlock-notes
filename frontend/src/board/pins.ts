@@ -1,14 +1,15 @@
+import { msg } from "../services/i18n";
 import Konva from "konva";
 import { reactive } from "vue";
 
 export const PIN_COLORS = [
-  { value: "#d63a2f", label: "Vermelho" },
-  { value: "#2f6fd0", label: "Azul" },
-  { value: "#2f9e58", label: "Verde" },
-  { value: "#e8b321", label: "Amarelo" },
-  { value: "#8a4fc0", label: "Roxo" },
-  { value: "#2b2f2c", label: "Preto" },
-  { value: "#f4f4ef", label: "Branco" },
+  { value: "#d63a2f", label: msg("Vermelho") },
+  { value: "#2f6fd0", label: msg("Azul") },
+  { value: "#2f9e58", label: msg("Verde") },
+  { value: "#e8b321", label: msg("Amarelo") },
+  { value: "#8a4fc0", label: msg("Roxo") },
+  { value: "#2b2f2c", label: msg("Preto") },
+  { value: "#f4f4ef", label: msg("Branco") },
 ] as const;
 
 /** Colors used by the next pin and the next string. */
