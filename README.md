@@ -6,11 +6,11 @@
 
 **Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas.**
 
-[![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?label=vers%C3%A3o)](https://github.com/Rafael-Andreola/sherlock-notes/releases)
+[![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?label=vers%C3%A3o)](../../releases)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
 ![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-blue)
 
-[Baixar](https://github.com/Rafael-Andreola/sherlock-notes/releases) · [Reportar bug](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=bug.yml) · [Pedir funcionalidade](https://github.com/Rafael-Andreola/sherlock-notes/issues/new?template=feature.yml) · [Contribuir](CONTRIBUTING.md)
+[Baixar](../../releases) · [Reportar bug](../../issues/new?template=bug.yml) · [Pedir funcionalidade](../../issues/new?template=feature.yml) · [Contribuir](CONTRIBUTING.md)
 
 </div>
 
@@ -67,7 +67,7 @@ A lista completa de gestos está dentro do app, na página Funcionalidades.
 
 ## Instalar
 
-Baixe em [Releases](https://github.com/Rafael-Andreola/sherlock-notes/releases). Não é preciso ter Python nem Node.js.
+Baixe em [Releases](../../releases). Não é preciso ter Python nem Node.js.
 
 - **Windows 10 ou 11 (64 bits):** execute `SherlockNotes-Setup-<versão>.exe`. O instalador não é assinado; se o Windows avisar, clique em **Mais informações** e em **Executar assim mesmo**.
 - **Linux (64 bits):** marque `SherlockNotes-<versão>-x86_64.AppImage` como executável e abra. Essa versão ainda não foi testada em uso, e em sessões Wayland o atalho de captura pode não funcionar fora do app.
