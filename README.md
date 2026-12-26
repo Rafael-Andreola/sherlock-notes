@@ -204,4 +204,4 @@ Relatos de problemas, ideias e pull requests são bem-vindos. Veja o [guia de co
 
 ## Licença
 
-Distribuído sob a licença [MIT](LICENSE).
+Copyright (C) 2026 Rafael Andreola. Distribuído sob a licença [GNU AGPL v3.0](LICENSE) (somente a versão 3): quem distribuir uma versão modificada, ou a oferecer como serviço em rede, precisa disponibilizar o código sob a mesma licença.
