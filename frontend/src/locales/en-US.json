@@ -170,6 +170,7 @@
     "copyId": "Copy ID",
     "editText": "Edit text",
     "caption": "Caption",
+    "label": "Change label",
     "rename": "Rename",
     "duplicate": "Duplicate",
     "color": "Object color",
@@ -370,7 +371,7 @@
       "caption": "Double-click to edit the caption.",
       "frames": "In the top bar: polaroid or instant photo frame, caption and red X.",
       "tab": "The Images tab gathers the case images: click to enlarge or use the target button to find one on the board.",
-      "label": "In the Images tab, the label of an image is the name shown by links to it."
+      "label": "The label of an image is the name shown by links to it. Change it by right-clicking the image or in the Images tab."
     },
     "frames": {
       "draw": "With the Frame tool (F), drag on an empty area to draw one.",

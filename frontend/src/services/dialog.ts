@@ -9,6 +9,8 @@ export interface DialogRequest {
   /** A notice has no cancel button. */
   notice?: boolean;
   danger?: boolean;
+  /** A question answered with a short text: the field starts with `value`. */
+  field?: { value: string; maxLength: number };
   resolve: (confirmed: boolean) => void;
 }
 
@@ -30,6 +32,13 @@ export function answerDialog(confirmed: boolean): void {
 
 export function confirmDialog(options: Pick<DialogRequest, "title" | "message" | "confirmLabel" | "danger">): Promise<boolean> {
   return show(options);
+}
+
+/** Asks for a short text; null when the question is dismissed. */
+export async function promptDialog(options: Pick<DialogRequest, "title" | "message" | "confirmLabel"> & { value: string; maxLength: number }): Promise<string | null> {
+  const { value, maxLength, ...request } = options;
+  const field = { value, maxLength };
+  return (await show({ ...request, field })) ? field.value.trim() : null;
 }
 
 export function alertDialog(message: string): Promise<boolean> {

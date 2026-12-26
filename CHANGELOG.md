@@ -4,6 +4,11 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.3.0 - 2026-12-26
+
+### Novo
+- Botão direito em uma imagem do quadro, **Alterar rótulo**: dá para mudar o nome que os links para ela mostram sem ir até a aba Imagens.
+
 ## 1.2.1 - 2026-12-26
 
 ### Correções

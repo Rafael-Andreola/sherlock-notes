@@ -24,7 +24,7 @@ import { reshape, shapeContent, shapePrefs, type ShapeKind } from "./shape-prefs
 import { adoptStoredImage, attachLongPress, boardFont, defaultColors, createShapeNode, isDarkTheme } from "./nodes";
 import { markdownToPlainText, parseMarkdown, toggleTask, type MarkdownSegment } from "../services/markdown";
 import { textMeasurer, wrapSegments } from "./text-layout";
-import { alertDialog } from "../services/dialog";
+import { alertDialog, promptDialog } from "../services/dialog";
 import ObjectMenu from "../components/ObjectMenu.vue";
 
 const MIN_TEXT_WIDTH = 80;
@@ -988,15 +988,34 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     layer.draw();
   }
 
-  window.addEventListener("board-set-image", (event) => {
-    const { src, change } = (event as CustomEvent<{ src: string; change: { label?: string; folder?: string } }>).detail;
+  /** Label and folder belong to the image, so every copy of it on the board gets the change. */
+  function setImage(src: unknown, change: { label?: string; folder?: string }): void {
     renderedElements.forEach((element) => {
       if (element.type === "image" && element.content.src === src) {
         changeElement(element, { content: { ...element.content, ...change } });
       }
     });
     refreshMentions();
+  }
+
+  window.addEventListener("board-set-image", (event) => {
+    const { src, change } = (event as CustomEvent<{ src: string; change: { label?: string; folder?: string } }>).detail;
+    setImage(src, change);
   }, { signal: listeners.signal });
+
+  async function editLabel(element: BoardElement): Promise<void> {
+    const current = String(element.content.label ?? "");
+    const label = await promptDialog({
+      title: t("object.label"),
+      message: t("images.labelField"),
+      confirmLabel: t("common.save"),
+      value: current,
+      maxLength: 60,
+    });
+    if (label === null || label === current) return;
+    setImage(element.content.src, { label });
+    window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("images.labelSaved") }));
+  }
 
   /** What a link to the element reads as; null when it is no longer on the board. */
   function mentionName(id: string): string | null {
@@ -1029,6 +1048,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   function runAction(element: BoardElement, action: ObjectAction): void {
     closeObjectContextMenu();
     if (action === "edit-caption") editCaption(element);
+    else if (action === "edit-label") void editLabel(element);
     else if (action === "edit-text") editText(element);
     else if (action === "edit-title") editFrameTitle(element);
     else if (action === "copy-id") void copyId(element);
