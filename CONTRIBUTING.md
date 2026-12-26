@@ -14,7 +14,7 @@ Abra uma [issue](https://github.com/Rafael-Andreola/sherlock-notes/issues/new/ch
 4. Rode os testes (`python -m pytest backend/tests`, com o ambiente virtual ativo) e `npm run build:frontend`.
 5. Escreva commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`...), em inglês, como no histórico.
 6. Se a mudança é percebida por quem usa o app, anote-a no [CHANGELOG.md](CHANGELOG.md), seguindo as [regras de versão](CLAUDE.md#versões-e-changelog).
-7. Abra o pull request explicando o que muda e por quê.
+7. Abra o pull request explicando o que muda e por quê, e preencha a lista de conferência do modelo.
 
 A documentação é em português.
 
