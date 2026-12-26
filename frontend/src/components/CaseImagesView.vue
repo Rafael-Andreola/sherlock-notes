@@ -25,6 +25,9 @@ const folders = computed(() => {
 });
 const shown = computed(() => images.value.filter((image) => image.folder === folder.value));
 
+/** The backend says "Quadro" for the board; any other place is a title someone wrote. */
+const placeName = (place: string): string => (place === "Quadro" ? t("Quadro") : place);
+
 function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === "Escape") opened.value = null;
 }
@@ -101,7 +104,7 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
           <button type="button" :title="image.name || t('Ampliar imagem')" :draggable="Boolean(image.element_id)" @dragstart="dragged = image" @dragend="dragged = null" @click="opened = image">
             <img :src="image.src" :alt="image.name" loading="lazy" draggable="false" />
             <strong>{{ image.label || image.name || t('Imagem') }}</strong>
-            <small>{{ image.places.join(", ") }}</small>
+            <small>{{ image.places.map(placeName).join(", ") }}</small>
           </button>
           <template v-if="image.element_id">
             <input
