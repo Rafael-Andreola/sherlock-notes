@@ -11,6 +11,7 @@ interface Window {
     isElectron: boolean;
     readClipboardImage?: () => Promise<{ src: string; name: string } | null>;
     inbox?: import("./services/inbox").InboxBridge;
+    version?: () => Promise<string>;
     /** New versions of the installed app. */
     updates?: {
       readyVersion: () => Promise<string | null>;

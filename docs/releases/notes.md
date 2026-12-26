@@ -14,4 +14,6 @@ A versão para Linux ainda não foi testada em uso. Em sessões Wayland, o atalh
 
 Depois de instalado, o app baixa as versões novas sozinho (enquanto o repositório for privado, baixe por aqui).
 
+A versão instalada aparece no fim da lista de casos e na página Funcionalidades.
+
 Não é preciso instalar Python nem Node.js. Os casos ficam salvos no seu computador (`%APPDATA%` no Windows, `~/.config` no Linux) e não são apagados ao atualizar.

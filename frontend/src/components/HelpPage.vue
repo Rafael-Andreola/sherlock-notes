@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { X } from "@lucide/vue";
 import { TOOLS } from "../board/shortcuts";
 import { isSolo } from "../services/desktop";
+import { appVersion } from "../services/version";
 
 const emit = defineEmits<{ close: [] }>();
 const closeButton = ref<HTMLButtonElement | null>(null);
@@ -90,7 +91,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
   <div class="help-overlay" @click.self="emit('close')">
     <section class="help-page" role="dialog" aria-modal="true" aria-labelledby="help-title">
       <header>
-        <h2 id="help-title">Funcionalidades</h2>
+        <h2 id="help-title">Funcionalidades <span v-if="appVersion" class="app-version">Versão {{ appVersion }}</span></h2>
         <button ref="closeButton" type="button" class="help-close" title="Fechar" aria-label="Fechar" @click="emit('close')"><X :size="18" /></button>
       </header>
       <div class="help-sections">

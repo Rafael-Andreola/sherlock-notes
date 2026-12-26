@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("sherlockDesktop", {
   isElectron: true,
   readClipboardImage: () => ipcRenderer.invoke("read-clipboard-image"),
+  version: () => ipcRenderer.invoke("app:version"),
   updates: {
     readyVersion: () => ipcRenderer.invoke("updates:ready-version"),
     install: () => ipcRenderer.invoke("updates:install"),

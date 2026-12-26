@@ -192,6 +192,9 @@ async function createWindow() {
     },
   });
 
+  // Electron's default menu is hidden rather than removed, so its shortcuts, such as zoom, keep working.
+  mainWindow.setMenuBarVisibility(false);
+
   // The page never sees the token: it is added only to requests to the app's own API.
   mainWindow.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
     const requestHeaders = { ...details.requestHeaders };
@@ -328,6 +331,7 @@ function setUpCapture() {
   applyShortcut();
 }
 
+ipcMain.handle("app:version", () => app.getVersion());
 ipcMain.handle("updates:ready-version", () => updates?.readyVersion() ?? null);
 ipcMain.handle("updates:install", () => {
   // The installer replaces the bundled Python, which must not be running.

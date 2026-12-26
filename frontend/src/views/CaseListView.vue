@@ -7,6 +7,7 @@ import { removeMyCase } from "../services/auth";
 import { confirmDialog } from "../services/dialog";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
+import { appVersion } from "../services/version";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
 
@@ -192,6 +193,8 @@ onMounted(async () => {
           </div>
         </details>
       </template>
+
+      <p v-if="appVersion" class="app-version">Versão {{ appVersion }}</p>
     </div>
   </main>
 </template>
