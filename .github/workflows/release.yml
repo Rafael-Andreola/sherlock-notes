@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          # Versions such as v0.1.0-alpha are marked as pre-releases.
+          # Versions with a suffix, such as v0.2.0-beta, are marked as pre-releases.
           extra=()
           if [[ "$TAG" == *-* ]]; then extra+=(--prerelease); fi
           gh release create "$TAG" files/* --title "Sherlock Notes $TAG" --notes-file docs/releases/notes.md "${extra[@]}"

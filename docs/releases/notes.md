@@ -1,4 +1,4 @@
-Versão **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes.
+O app ainda está em desenvolvimento (versões 0.x) e pode ter falhas. Faça cópias dos casos importantes.
 
 ## Instalar (Windows 10 ou 11, 64 bits)
 
@@ -12,7 +12,7 @@ Versão **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos 
 
 A versão para Linux ainda não foi testada em uso. Em sessões Wayland, o atalho de captura pode não funcionar fora do app.
 
-Depois de instalado, o app baixa as versões novas sozinho (enquanto o repositório for privado, baixe por aqui).
+Depois de instalado, o app baixa as versões novas sozinho.
 
 A versão instalada aparece no fim da lista de casos e na página Funcionalidades.
 

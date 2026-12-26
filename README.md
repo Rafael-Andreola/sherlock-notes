@@ -6,7 +6,7 @@
 
 **Caderno de detetive para desktop, usado ao lado de um jogo para ajudar a resolver enigmas.**
 
-[![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?include_prereleases&label=vers%C3%A3o)](https://github.com/Rafael-Andreola/sherlock-notes/releases)
+[![Versão](https://img.shields.io/github/v/release/Rafael-Andreola/sherlock-notes?label=vers%C3%A3o)](https://github.com/Rafael-Andreola/sherlock-notes/releases)
 [![Licença](https://img.shields.io/github/license/Rafael-Andreola/sherlock-notes?label=licen%C3%A7a)](LICENSE)
 ![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux-blue)
 
@@ -17,7 +17,7 @@
 Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu computador.
 
 > [!WARNING]
-> O projeto está em **alpha**: ainda em desenvolvimento, pode ter falhas. Faça cópias dos casos importantes.
+> O projeto ainda está em desenvolvimento (versões 0.x) e pode ter falhas. Faça cópias dos casos importantes.
 
 ## Sumário
 
@@ -60,7 +60,7 @@ Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu c
 
 **Atualizações**
 
-- O app instalado baixa as versões novas e oferece reiniciar para atualizar; se preferir, instala ao fechar. Isso só funciona com o repositório público: enquanto for privado, baixe o instalador em Releases.
+- O app instalado baixa as versões novas e oferece reiniciar para atualizar; se preferir, instala ao fechar.
 
 A lista completa de gestos está dentro do app, na página Funcionalidades.
 
@@ -137,14 +137,14 @@ Gera o instalador do Windows em `dist-electron/`, com um Python portátil e as d
 
 ### Publicar uma versão
 
-Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera os instaladores e os publica em Releases; versões com sufixo, como `-alpha`, saem como pré-lançamento. Rodar o workflow Release à mão gera os arquivos sem publicar.
+Atualize `version` no `package.json`, faça o commit e envie uma tag com o mesmo número. O GitHub Actions gera os instaladores e os publica em Releases; versões com sufixo, como `-beta`, saem como pré-lançamento. Rodar o workflow Release à mão gera os arquivos sem publicar.
 
 ```powershell
-git tag v0.1.0-alpha.4
+git tag v0.1.0
 ```
 
 ```powershell
-git push origin main v0.1.0-alpha.4
+git push origin main v0.1.0
 ```
 
 ### Testes
