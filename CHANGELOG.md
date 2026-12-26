@@ -1,0 +1,33 @@
+# Novidades
+
+Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novidades**, e cada release no GitHub leva a seção da sua versão.
+
+As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
+
+## 1.1.0 - 2026-12-26
+
+### Novo
+- Botão Novidades na lista de casos, com o que mudou em cada versão.
+- Botão Apoiar na lista de casos, para ajudar o projeto com um Pix.
+
+## 1.0.0 - 2026-12-26
+
+Primeira versão estável.
+
+### Novo
+- Modo escuro também na lista de casos.
+- Cor, estilo de linha e espessura no desenho livre.
+- O menu de um objeto lista o que os alfinetes e linhas ligam a ele.
+- Ao abrir um caso, o quadro já mostra tudo o que há nele.
+- A lista de casos mostra a versão do app e se há uma versão nova.
+- Feedback e link para o projeto no GitHub.
+
+### Melhorias
+- O quadro acompanha quando se arrasta qualquer item até a borda.
+- Branco mais suave no quadro do modo claro.
+- Fica mais claro que o duplo clique está editando um texto.
+- Sem a barra de menu padrão do Electron.
+- O modo de mesa (mestre e jogadores) saiu do app, que agora é só para uso no seu computador.
+
+### Segurança
+- Proteções do app reforçadas e Electron atualizado para a versão 45.

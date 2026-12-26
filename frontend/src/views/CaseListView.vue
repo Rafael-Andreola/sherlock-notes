@@ -7,6 +7,7 @@ import { confirmDialog } from "../services/dialog";
 import { FEEDBACK_URL, REPO_URL } from "../services/feedback";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
+import ChangelogDialog from "../components/ChangelogDialog.vue";
 import StarNotice from "../components/StarNotice.vue";
 import SupportDialog from "../components/SupportDialog.vue";
 import UpdateButton from "../components/UpdateButton.vue";
@@ -18,6 +19,7 @@ const cases = ref<CaseSummary[]>([]);
 const loading = ref(true);
 const busy = ref(false);
 const supportOpen = ref(false);
+const changelogOpen = ref(false);
 const error = ref("");
 const newCaseName = ref("");
 const notice = ref("");
@@ -201,9 +203,13 @@ onMounted(async () => {
         </details>
       </template>
 
-      <p v-if="appVersion" class="app-version">Versão {{ appVersion }}</p>
+      <p class="app-version">
+        <template v-if="appVersion">Versão {{ appVersion }} · </template>
+        <button type="button" class="changelog-link" @click="changelogOpen = true">Novidades</button>
+      </p>
     </div>
     <StarNotice />
     <SupportDialog v-if="supportOpen" @close="supportOpen = false" />
+    <ChangelogDialog v-if="changelogOpen" @close="changelogOpen = false" />
   </main>
 </template>
