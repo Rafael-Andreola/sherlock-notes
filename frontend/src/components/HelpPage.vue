@@ -22,7 +22,7 @@ const sections = [
     "Use a roda do mouse para o zoom.",
     "Arraste até a borda para o quadro andar junto, ao mover, redimensionar, desenhar ou selecionar uma área.",
     "A lupa no topo (Ctrl+F) busca nos textos, rótulos e legendas. Enter vai até o próximo resultado.",
-    "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.",
+    "Os botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Um caso abre já enquadrado.",
     "O último botão desse canto salva o quadro inteiro como imagem (PNG) ou PDF.",
   ] },
   ...(isSolo ? [{ title: "Captura e caixa de entrada", items: [

@@ -1758,6 +1758,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   resizeObserver.observe(stageContainer);
 
   layer.draw();
+  // A case opens with everything on its board in sight.
+  if (stage.width() > 0 && stage.height() > 0) fitAll();
 
   return () => {
     listeners.abort();

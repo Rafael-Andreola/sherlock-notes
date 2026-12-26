@@ -65,7 +65,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - `#id` de um objeto do quadro, colado em um texto, vira um link que centraliza e seleciona o objeto e mostra o nome dele. `[rótulo](#id)` mostra o rótulo escrito.
 - Na aba `Imagens`, as imagens do quadro podem ser agrupadas em pastas, pelo campo `Pasta` ou arrastando sobre uma pasta. Renomear a pasta move todas; apagar o nome a desfaz. Uma pasta existe enquanto tiver imagens.
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
-- Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo.
+- Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Ao abrir um caso, o quadro já vem enquadrado.
 - Levar o mouse arrastando até a borda do quadro, ou além dela, move o quadro nessa direção: ao mover ou redimensionar um objeto, ao desenhar uma moldura, forma, texto ou traço livre, ao selecionar uma área e ao puxar uma linha.
 - A caixa do texto acompanha o conteúdo e quebra de linha a partir de 320 px. As alças laterais fixam outra largura; a altura sempre acompanha o conteúdo.
 - Com vários textos selecionados, a barra superior altera fonte, tamanho, cor, negrito e itálico de todos de uma vez.
