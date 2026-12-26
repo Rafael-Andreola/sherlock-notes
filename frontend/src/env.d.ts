@@ -13,10 +13,6 @@ interface Window {
     inbox?: import("./services/inbox").InboxBridge;
     version?: () => Promise<string>;
     /** New versions of the installed app. */
-    updates?: {
-      readyVersion: () => Promise<string | null>;
-      install: () => Promise<void>;
-      onReady: (callback: (version: string) => void) => () => void;
-    };
+    updates?: import("./services/updates").UpdatesBridge;
   };
 }

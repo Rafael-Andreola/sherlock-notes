@@ -7,6 +7,7 @@ import { removeMyCase } from "../services/auth";
 import { confirmDialog } from "../services/dialog";
 import { downloadBlob, fileName } from "../services/files";
 import { applyTheme, darkMode } from "../services/theme";
+import UpdateButton from "../components/UpdateButton.vue";
 import { appVersion } from "../services/version";
 
 const emit = defineEmits<{ opened: [auth: AuthData] }>();
@@ -141,6 +142,7 @@ onMounted(async () => {
           :aria-pressed="darkMode"
           @click="applyTheme(!darkMode)"
         ><Sun v-if="darkMode" :size="17" /><Moon v-else :size="17" /></button>
+        <UpdateButton />
       </header>
 
       <form class="home-new" @submit.prevent="createCase">

@@ -5,13 +5,14 @@ contextBridge.exposeInMainWorld("sherlockDesktop", {
   readClipboardImage: () => ipcRenderer.invoke("read-clipboard-image"),
   version: () => ipcRenderer.invoke("app:version"),
   updates: {
-    readyVersion: () => ipcRenderer.invoke("updates:ready-version"),
+    state: () => ipcRenderer.invoke("updates:state"),
+    check: () => ipcRenderer.invoke("updates:check"),
     install: () => ipcRenderer.invoke("updates:install"),
     /** Returns a function that stops listening. */
-    onReady: (callback) => {
-      const listener = (_event, version) => callback(version);
-      ipcRenderer.on("updates:ready", listener);
-      return () => ipcRenderer.removeListener("updates:ready", listener);
+    onChange: (callback) => {
+      const listener = (_event, state) => callback(state);
+      ipcRenderer.on("updates:changed", listener);
+      return () => ipcRenderer.removeListener("updates:changed", listener);
     },
   },
   inbox: {

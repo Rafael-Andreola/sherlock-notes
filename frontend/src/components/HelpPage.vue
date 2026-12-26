@@ -70,6 +70,7 @@ const sections = [
   ] },
   ...(isSolo ? [{ title: "Atualizações", items: [
     "O app instalado procura versões novas sozinho e as baixa em segundo plano.",
+    "O botão ao lado do modo escuro, na lista de casos, mostra um check quando não há versão nova (clique para procurar de novo) e vira Atualizar quando houver uma pronta.",
     "Quando uma estiver pronta, escolha Reiniciar e atualizar, ou apenas feche o app. Seus casos são mantidos.",
   ] }] : []),
 ];

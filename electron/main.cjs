@@ -331,7 +331,8 @@ function setUpCapture() {
 }
 
 ipcMain.handle("app:version", () => app.getVersion());
-ipcMain.handle("updates:ready-version", () => updates?.readyVersion() ?? null);
+ipcMain.handle("updates:state", () => updates?.state() ?? { status: "current", version: null });
+ipcMain.handle("updates:check", () => updates?.check());
 ipcMain.handle("updates:install", () => {
   // The installer replaces the bundled Python, which must not be running.
   backendProcess?.kill();
@@ -339,8 +340,8 @@ ipcMain.handle("updates:install", () => {
 });
 
 function setUpUpdates() {
-  updates = createUpdates((version) => {
-    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updates:ready", version);
+  updates = createUpdates((state) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updates:changed", state);
   });
 }
 
