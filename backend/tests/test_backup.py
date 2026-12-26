@@ -127,3 +127,21 @@ def test_a_file_that_is_not_a_backup_changes_nothing(client: TestClient, data: b
     assert response.status_code == 400
     assert client.get("/api/cases").json() == []
     assert list(settings.uploads_path.iterdir()) == []
+
+
+def test_import_refuses_an_image_from_the_internet(client: TestClient):
+    manifest = {
+        "format": "sherlock-notes-case",
+        "version": 1,
+        "name": "Armadilha",
+        "board": [{
+            "id": "a" * 16, "type": "image", "x": 0, "y": 0, "width": 10, "height": 10,
+            "content": {"src": "https://example.com/pixel.png"}, "created_at": "2026-01-01", "updated_at": "2026-01-01",
+        }],
+    }
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("case.json", json.dumps(manifest))
+
+    assert client.post("/api/cases/import", content=data.getvalue(), headers=ZIP).status_code == 400
+    assert client.get("/api/cases").json() == []

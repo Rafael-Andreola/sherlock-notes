@@ -44,6 +44,13 @@ def info() -> dict[str, str]:
     return {"name": settings.app_name, "version": settings.app_version}
 
 
+# The page loads only what the app itself serves, so nothing in a case can reach the internet.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+    "font-src 'self' data:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'self'"
+)
+
 if settings.frontend_dist_path.exists():
     app.mount("/assets", StaticFiles(directory=settings.frontend_dist_path / "assets"), name="assets")
 
@@ -56,4 +63,7 @@ if settings.frontend_dist_path.exists():
         # "../" in the URL must not reach files outside the built frontend, such as the database.
         if full_path and requested_file.is_relative_to(dist) and requested_file.is_file():
             return FileResponse(requested_file)
-        return FileResponse(settings.frontend_dist_path / "index.html")
+        return FileResponse(
+            settings.frontend_dist_path / "index.html",
+            headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY},
+        )

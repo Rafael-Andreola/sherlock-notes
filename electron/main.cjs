@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
+const { fileURLToPath } = require("node:url");
 const { createInbox } = require("./inbox.cjs");
 const { createUpdates } = require("./updates.cjs");
 
@@ -203,6 +204,13 @@ async function createWindow() {
     callback({ requestHeaders });
   });
 
+  // Copying an element's id is the only permission the page needs.
+  const isAllowed = (permission) => permission === "clipboard-sanitized-write";
+  mainWindow.webContents.session.setPermissionRequestHandler((_contents, permission, callback) => {
+    callback(isAllowed(permission));
+  });
+  mainWindow.webContents.session.setPermissionCheckHandler((_contents, permission) => isAllowed(permission));
+
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (new URL(url).origin !== appOrigin) event.preventDefault();
   });
@@ -212,7 +220,8 @@ async function createWindow() {
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    // Other schemes, such as file: or a program's own, could start something on the computer.
+    if (new URL(url).protocol === "https:") shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -228,16 +237,23 @@ const IMAGE_MIME_BY_EXT = {
   ".bmp": "image/bmp",
 };
 
+async function clipboardBytes(items, type) {
+  const item = items.find((candidate) => candidate.types.includes(type));
+  return item ? Buffer.from(await (await item.getType(type)).arrayBuffer()) : null;
+}
+
 /** The image on the clipboard, or the image file copied in the file manager. */
-function readClipboardImage() {
-  const image = clipboard.readImage();
-  if (!image.isEmpty()) {
-    return { data: image.toPNG(), extension: "png", mime: "image/png", name: "clipboard.png" };
+async function readClipboardImage() {
+  const items = await clipboard.read();
+  const picture = await clipboardBytes(items, "image/png");
+  if (picture?.length) {
+    return { data: picture, extension: "png", mime: "image/png", name: "clipboard.png" };
   }
 
-  if (process.platform === "win32" && clipboard.has("FileNameW")) {
-    const rawPath = clipboard.readBuffer("FileNameW").toString("utf16le");
-    const filePath = rawPath.split("\0")[0]?.trim();
+  if (process.platform === "win32") {
+    const list = (await clipboardBytes(items, "text/uri-list"))?.toString("utf8") ?? "";
+    const uri = list.split(/\r?\n/).find((line) => line.startsWith("file:"));
+    const filePath = uri && fileURLToPath(uri.trim());
     if (filePath && fs.existsSync(filePath)) {
       const ext = path.extname(filePath).toLowerCase();
       const mime = IMAGE_MIME_BY_EXT[ext];
@@ -253,8 +269,8 @@ function readClipboardImage() {
   return null;
 }
 
-ipcMain.handle("read-clipboard-image", () => {
-  const image = readClipboardImage();
+ipcMain.handle("read-clipboard-image", async () => {
+  const image = await readClipboardImage();
   return image && { src: `data:${image.mime};base64,${image.data.toString("base64")}`, name: image.name };
 });
 
@@ -275,10 +291,10 @@ function inboxChanged() {
 }
 
 /** Takes what was copied to the inbox. Text goes first: programs such as Word also put a picture of it. */
-function capture() {
+async function capture() {
   try {
-    const text = clipboard.readText().trim();
-    const image = text ? null : readClipboardImage();
+    const text = (await clipboard.readText()).trim();
+    const image = text ? null : await readClipboardImage();
     if (!text && !image) {
       notify("Nada para capturar: copie um texto ou um print e aperte o atalho.");
       return;

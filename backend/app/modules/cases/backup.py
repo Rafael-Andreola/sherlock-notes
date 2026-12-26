@@ -25,6 +25,8 @@ MAX_MANIFEST_BYTES = 50 * 1024 * 1024
 MAX_MEDIA_BYTES = 1024 * 1024 * 1024
 # The "#id" that a text uses to point at another element.
 MENTION = re.compile(r"#([A-Za-z0-9_-]{16,36})")
+# An image in a backup is a file inside it or inline data, never an address to fetch.
+IMAGE_SOURCE = re.compile(rf"(/api/media/{FILE_NAME.pattern}|data:image/[^,]*,.*)?", re.DOTALL)
 
 
 class BackupElement(BaseModel):
@@ -144,6 +146,10 @@ def _read_backup(archive: zipfile.ZipFile) -> tuple[BackupCase, list[zipfile.Zip
     if archive.getinfo(MANIFEST).file_size > MAX_MANIFEST_BYTES:
         raise InvalidBackup(MANIFEST)
     case = BackupCase.model_validate_json(archive.read(MANIFEST))
+    for element in [*case.board, *(element for evidence in case.evidences for element in evidence.elements)]:
+        src = element.content.get("src", "")
+        if not isinstance(src, str) or not IMAGE_SOURCE.fullmatch(src):
+            raise InvalidBackup("src")
     media = [entry for entry in archive.infolist() if entry.filename.startswith(MEDIA_FOLDER)]
     if sum(entry.file_size for entry in media) > MAX_MEDIA_BYTES:
         raise InvalidBackup(MEDIA_FOLDER)

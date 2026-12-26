@@ -14,7 +14,7 @@
   "devDependencies": {
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
-    "electron": "^39.8.10",
+    "electron": "^45.8.2",
     "electron-builder": "^26.0.12"
   },
   "build": {
@@ -76,9 +76,6 @@
       "artifactName": "SherlockNotes-Setup-${version}.${ext}"
     }
   },
-  "allowScripts": {
-    "electron@39.8.10": true
-  },
   "description": "Quadro de investigação para casos, pistas e anotações.",
   "author": "Rafael Andreola",
   "license": "AGPL-3.0-only",
@@ -87,5 +84,8 @@
   "bugs": "https://github.com/Rafael-Andreola/sherlock-notes/issues",
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "overrides": {
+    "tar": "^8.2.1"
   }
 }
