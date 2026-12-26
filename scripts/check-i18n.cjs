@@ -53,12 +53,11 @@ for (const file of list("backend/app", /\.py$/)) {
 const SAME_IN_EVERY_LANGUAGE = new Set(["Sherlock Notes", "GitHub", "Ctrl+F", "Ctrl+Alt+S", "Ctrl ↵"]);
 for (const file of sources.filter((name) => name.endsWith(".vue"))) {
   const source = read(file);
-  const template = source.slice(source.indexOf("<template>")).replace(/<!--[\s\S]*?-->/g, "");
+  const template = source.slice(source.indexOf("<template>"));
+  // What is left between comments, {{ expressions }} and tags, split in one pass, is the written text.
+  const pieces = template.split(/<!--[\s\S]*?-->|\{\{[\s\S]*?\}\}|<[\w/!](?:"[^"]*"|'[^']*'|[^<>"'])*>/);
   const attributes = [...template.matchAll(/(?<![:\w@-])(?:title|placeholder|alt|aria-label)="([^"]*)"/g)].map((match) => match[1]);
-  const text = template
-    .replace(/\{\{[\s\S]*?\}\}/g, "")
-    .replace(/<[\w/!](?:"[^"]*"|'[^']*'|[^<>"'])*>/g, "\n")
-    .split("\n");
+  const text = pieces.flatMap((piece) => piece.split("\n"));
   for (const found of [...attributes, ...text].map((value) => value.trim())) {
     if (/\p{L}{2}/u.test(found) && !SAME_IN_EVERY_LANGUAGE.has(found)) problems.push(`${file}: texto fora de t(): "${found}"`);
   }
