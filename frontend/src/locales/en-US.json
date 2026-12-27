@@ -194,7 +194,13 @@
     "noFrame": "No frame",
     "polaroid": "Polaroid",
     "instant": "Landscape instant photo",
-    "cross": "Red X"
+    "cross": "Red X",
+    "filter": "Filter",
+    "noFilter": "No filter",
+    "gray": "Gray",
+    "sepia": "Sepia",
+    "invert": "Negative",
+    "contrast": "High contrast"
   },
   "images": {
     "labelSaved": "Label saved",

@@ -3,6 +3,16 @@ import { createCrossMark } from "./cross-mark";
 
 export type PhotoFrame = "none" | "polaroid" | "instant";
 
+/** Looks a photo can take on the board. The stored image is never changed. */
+const FILTERS = {
+  gray: "grayscale(1)",
+  sepia: "sepia(1)",
+  invert: "invert(1)",
+  contrast: "grayscale(1) contrast(1.8)",
+} as const;
+
+export type PhotoFilter = "none" | keyof typeof FILTERS;
+
 export interface PhotoElement {
   type: string;
   width: number;
@@ -18,6 +28,11 @@ export interface PhotoStyle {
 export function photoFrame(element: PhotoElement): PhotoFrame {
   const frame = element.content.frame;
   return frame === "polaroid" || frame === "instant" ? frame : "none";
+}
+
+export function photoFilter(element: PhotoElement): PhotoFilter {
+  const filter = element.content.filter;
+  return typeof filter === "string" && Object.hasOwn(FILTERS, filter) ? filter as PhotoFilter : "none";
 }
 
 function photoCaption(element: PhotoElement): string {
@@ -92,7 +107,7 @@ export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: Ph
     const fitted = { width: image.naturalWidth * scale, height: image.naturalHeight * scale };
     box = { x: (width - fitted.width) / 2, y: (height - fitted.height) / 2, ...fitted };
   }
-  group.add(new Konva.Image({ image, ...box }));
+  group.add(new Konva.Image({ image: filtered(image, photoFilter(element)), ...box }));
   if (element.content.crossed === true) {
     group.add(createCrossMark(box.width, box.height).move({ x: box.x, y: box.y }));
   }
@@ -110,6 +125,28 @@ function loadImage(src: string): HTMLImageElement {
     images.set(src, image);
   }
   return image;
+}
+
+/** Filtered copies, made once for each image and filter. */
+const filteredImages = new WeakMap<HTMLImageElement, Map<PhotoFilter, HTMLCanvasElement>>();
+
+/** The image as the filter shows it, or the image itself while there is nothing to filter. */
+function filtered(image: HTMLImageElement, filter: PhotoFilter): HTMLImageElement | HTMLCanvasElement {
+  if (filter === "none" || !image.complete || image.naturalWidth === 0) return image;
+  let copies = filteredImages.get(image);
+  if (!copies) filteredImages.set(image, copies = new Map());
+  let copy = copies.get(filter);
+  if (!copy) {
+    copy = document.createElement("canvas");
+    copy.width = image.naturalWidth;
+    copy.height = image.naturalHeight;
+    const context = copy.getContext("2d");
+    if (!context) return image;
+    context.filter = FILTERS[filter];
+    context.drawImage(image, 0, 0);
+    copies.set(filter, copy);
+  }
+  return copy;
 }
 
 export function createPhoto(element: PhotoElement, style: PhotoStyle): Konva.Group {

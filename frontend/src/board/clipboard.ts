@@ -51,7 +51,7 @@ export function createClipboard(board: BoardContext) {
     return element?.type === "image" ? element : undefined;
   }
 
-  /** Changes the photo and keeps the frame, caption and cross. Label and folder belong to the photo, so they change with it. */
+  /** Changes the photo and keeps the frame, filter, caption and cross. Label and folder belong to the photo, so they change with it. */
   async function replaceImage(id: string, src: string, about: Record<string, unknown>): Promise<void> {
     const image = new window.Image();
     image.src = src;
