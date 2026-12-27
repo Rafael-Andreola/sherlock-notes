@@ -42,6 +42,8 @@ export interface PinHost<T extends PinnableElement> {
   itemLayer: Konva.Layer;
   editable: boolean;
   getElements: () => Iterable<T>;
+  /** Look of the text written on a string, which follows the theme. */
+  labelStyle: (element: T) => { fontFamily: string; color: string };
   getItemNode: (id: string) => Konva.Node | undefined;
   onCreate: (payload: PinPayload) => void;
   onSelect: (element: T, event: MouseEvent | TouchEvent) => void;
@@ -132,16 +134,20 @@ function pinBasis(node: Konva.Node): { width: number; height: number } {
   return { width: node.width() || 1, height: node.height() || 1 };
 }
 
+/** Space between a string and its text. */
+const LABEL_GAP = 7;
+
 export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): PinLayer {
   const { stage, itemLayer } = host;
   const layer = new Konva.Layer();
   const strings = new Konva.Group();
+  const labels = new Konva.Group();
   const pins = new Konva.Group();
-  layer.add(strings, pins);
+  layer.add(strings, labels, pins);
   stage.add(layer);
 
   const pinNodes = new Map<string, { element: T; node: Konva.Group }>();
-  const stringNodes = new Map<string, { element: T; node: Konva.Line }>();
+  const stringNodes = new Map<string, { element: T; node: Konva.Line; label: Konva.Text }>();
   let tool = "select";
   let selectedIds: ReadonlySet<string> = new Set();
   let pending: { id: string; preview: Konva.Line } | null = null;
@@ -194,13 +200,30 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
       element.y = position.y;
       node.position(position);
     });
-    stringNodes.forEach(({ element, node }) => {
+    stringNodes.forEach(({ element, node, label }) => {
       const from = pinNodes.get(String(element.content.from_id))?.node;
       const to = pinNodes.get(String(element.content.to_id))?.node;
       node.visible(Boolean(from && to));
       if (from && to) node.points([from.x(), from.y(), to.x(), to.y()]);
+      label.visible(Boolean(from && to && element.content.label));
+      if (from && to) placeLabel(element, label, from.position(), to.position());
     });
     layer.batchDraw();
+  }
+
+  /** Centered on the string and turned with it, never upside down. */
+  function placeLabel(element: T, label: Konva.Text, from: Konva.Vector2d, to: Konva.Vector2d): void {
+    let angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+    if (angle > 90) angle -= 180;
+    else if (angle <= -90) angle += 180;
+    const { fontFamily, color } = host.labelStyle(element);
+    label.setAttrs({ text: String(element.content.label ?? ""), fontFamily, fill: color });
+    label.offset({
+      x: label.width() / 2,
+      y: element.content.labelBelow === true ? -LABEL_GAP : label.height() + LABEL_GAP,
+    });
+    label.position({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+    label.rotation(angle);
   }
 
   function addInteractions(element: T, node: Konva.Node): void {
@@ -294,6 +317,7 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
   function render(): void {
     cancelString();
     strings.destroyChildren();
+    labels.destroyChildren();
     pins.destroyChildren();
     pinNodes.clear();
     stringNodes.clear();
@@ -304,8 +328,11 @@ export function createPinLayer<T extends PinnableElement>(host: PinHost<T>): Pin
         pins.add(node);
       } else if (isString(element)) {
         const node = createString(element);
-        stringNodes.set(element.id, { element, node });
+        const label = new Konva.Text({ name: element.id, fontSize: 16 });
+        if (host.editable) addInteractions(element, label);
+        stringNodes.set(element.id, { element, node, label });
         strings.add(node);
+        labels.add(label);
       }
     }
     refresh();

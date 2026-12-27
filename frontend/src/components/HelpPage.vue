@@ -14,6 +14,7 @@ const tools = ["select", "text", "shape", "frame", "pin", "string", "drawing", "
 const sections = [
   { title: msg("session.board"), items: [
     msg("help.board.paste"),
+    msg("help.board.replaceImage"),
     msg("help.board.create"),
     msg("help.board.doubleClick"),
     msg("help.board.drawing"),
@@ -62,6 +63,7 @@ const sections = [
   { title: msg("help.pins.title"), items: [
     msg("help.pins.stick"),
     msg("help.pins.connect"),
+    msg("help.pins.label"),
     msg("help.pins.tied"),
   ] },
   { title: msg("help.cases.title"), items: [

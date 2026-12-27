@@ -4,6 +4,17 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.4.0 - 2026-12-27
+
+### Novo
+- Dá para escrever em uma linha entre alfinetes (dois cliques nela), acima ou abaixo. O texto acompanha a linha quando as coisas se movem.
+- A fonte da legenda das imagens agora pode ser trocada: selecione a imagem e escolha a fonte na barra.
+- Para trocar a foto de uma imagem, selecione-a e cole outra com Ctrl+V: a moldura e a legenda ficam.
+- A cor da letra mostra as 5 últimas cores usadas, para repetir com um clique.
+
+### Melhorias
+- A fonte escolhida continua valendo para os próximos textos e legendas, mesmo depois de fechar o app.
+
 ## 1.3.0 - 2026-12-26
 
 ### Novo

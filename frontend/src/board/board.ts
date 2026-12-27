@@ -5,7 +5,7 @@ import ObjectContextToolbar from "../components/ObjectContextToolbar.vue";
 import type { AuthData, Board, BoardElement, ObjectAction } from "../models/domain";
 import { apiRequest } from "../services/api";
 import { boardFontsReady } from "../services/fonts";
-import { createPinLayer, isPinOrString, withDependents, tiedByStrings, type PinLayer } from "./pins";
+import { createPinLayer, isPinOrString, isString, withDependents, tiedByStrings, type PinLayer } from "./pins";
 import { createSelection, type Selection } from "./selection";
 import { createPhoto, layoutPhoto, type PhotoStyle } from "./photo";
 import { openCaptionEditor } from "./caption-editor";
@@ -338,13 +338,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const node = renderedNodes.get(element.id);
     const container = stage.container().parentElement;
     if (!node || !container) return;
+    // A first caption takes the font chosen for the next texts.
+    const fontFamily = !element.content.caption && !element.content.fontFamily ? textPrefs.fontFamily : "";
     openCaptionEditor({
       group: node as Konva.Group,
       element,
-      style: photoStyle(),
+      style: { ...photoStyle(), ...(fontFamily ? { fontFamily } : {}) },
       container,
       onSave: (caption) => {
-        changeElement(element, { content: { ...element.content, caption } });
+        changeElement(element, { content: { ...element.content, caption, ...(fontFamily ? { fontFamily } : {}) } });
         refreshMentions();
         selection.refresh();
       },
@@ -665,6 +667,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     editable: true,
     getElements: () => renderedElements.values(),
     getItemNode: (id) => renderedNodes.get(id),
+    labelStyle: (element) => ({
+      fontFamily: String(element.content.fontFamily || boardFontFamily),
+      color: defaultColors(darkTheme).ink,
+    }),
     onCreate: (payload) => void createElement(payload),
     onSelect: (element, event) => selection.click(element.id, event),
     onDragStart: (element) => selection.beginDrag(element.id),
@@ -915,7 +921,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     selectionBar.hidden = !first;
   }
 
-  function changeProperty(property: string, value: string | number): void {
+  function changeProperty(property: string, value: string | number | boolean): void {
+    if (property === "fontFamily") textPrefs.fontFamily = String(value);
     // Listed first: drawing an element again refreshes the bar.
     const targets = (barState.value?.ids ?? []).flatMap((id) => renderedElements.get(id) ?? []);
     targets.forEach((element) => {
@@ -930,7 +937,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   function elementLabel(element: BoardElement): string {
     const { label, caption, text, shape } = element.content;
     const own = isFrame(element) ? frameTitle(element)
-      : element.type === "image" ? String(label || caption || "")
+      : element.type === "image" || shape === "string" ? String(label || caption || "")
       // Mentions inside are dropped, so two texts naming each other cannot nest.
       : element.type === "text" ? markdownToPlainText(String(text ?? "").replace(/#[A-Za-z0-9_-]{16,36}/g, "")).split("\n")[0]
       : "";
@@ -1017,6 +1024,25 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     window.dispatchEvent(new CustomEvent("app-feedback", { detail: t("images.labelSaved") }));
   }
 
+  async function editStringText(element: BoardElement): Promise<void> {
+    const current = String(element.content.label ?? "");
+    const label = await promptDialog({
+      title: t("object.stringText"),
+      message: t("object.stringTextField"),
+      confirmLabel: t("common.save"),
+      value: current,
+      maxLength: 60,
+    });
+    // The string may have gone while the dialog was open.
+    const string = renderedElements.get(element.id);
+    if (label === null || label === current || !string) return;
+    const before = cloneElement(string);
+    // A first text takes the font chosen for the next texts.
+    const fontFamily = !current && !string.content.fontFamily ? textPrefs.fontFamily : "";
+    string.content = { ...string.content, label, ...(fontFamily ? { fontFamily } : {}) };
+    rerenderObjectElement(string, before);
+  }
+
   /** What a link to the element reads as; null when it is no longer on the board. */
   function mentionName(id: string): string | null {
     const target = renderedElements.get(id);
@@ -1051,6 +1077,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     else if (action === "edit-label") void editLabel(element);
     else if (action === "edit-text") editText(element);
     else if (action === "edit-title") editFrameTitle(element);
+    else if (action === "edit-string-text") void editStringText(element);
     else if (action === "copy-id") void copyId(element);
     else if (action === "duplicate") {
       void createElement({
@@ -1539,6 +1566,37 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     boardPasteOffset += 24;
   }
 
+  /** The image that a paste would fill: the only one selected, unless it is what was just copied. */
+  function pasteTarget(): BoardElement | undefined {
+    const [id, ...others] = selection.ids();
+    const element = id && others.length === 0 ? renderedElements.get(id) : undefined;
+    return element?.type === "image" && !boardClipboard.some((copy) => copy.id === element.id) ? element : undefined;
+  }
+
+  /** Changes the photo and keeps the frame, caption and cross. Label and folder stay with the old image. */
+  async function replaceImage(id: string, src: string, name: string): Promise<void> {
+    const image = new window.Image();
+    image.src = src;
+    try {
+      await image.decode();
+    } catch {
+      void alertDialog(t("errors.addImage"));
+      return;
+    }
+    // It may have been deleted while the new photo was loading.
+    const element = renderedElements.get(id);
+    if (!element) return;
+    const before = cloneElement(element);
+    const { label: _label, folder: _folder, ...kept } = element.content;
+    element.content = { ...kept, src, name };
+    // The longest side stays, with the proportions of the new photo.
+    const scale = Math.max(element.width, element.height) / Math.max(image.naturalWidth, image.naturalHeight);
+    element.width = Math.max(40, image.naturalWidth * scale);
+    element.height = Math.max(40, image.naturalHeight * scale);
+    rerenderObjectElement(element, before);
+    refreshMentions();
+  }
+
   window.addEventListener("keydown", (event) => {
     if (stageContainer.getClientRects().length === 0) return;
     if (event.key === "Escape") {
@@ -1570,7 +1628,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
 
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-      if (boardClipboard.length > 0) {
+      // With an image selected the paste event decides, as the system clipboard may hold a new photo.
+      if (boardClipboard.length > 0 && !pasteTarget()) {
         event.preventDefault();
         void pasteBoardClipboard();
       }
@@ -1623,7 +1682,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       editCaption(element);
       return;
     }
-    if (element?.type === "text") editText(element);
+    if (element && isString(element)) void editStringText(element);
+    else if (element?.type === "text") editText(element);
     else if (element && isFrame(element)) editFrameTitle(element);
   });
 
@@ -1743,12 +1803,17 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const fileFromFiles = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
     const item = Array.from(event.clipboardData?.items ?? []).find((clipboardItem) => clipboardItem.type.startsWith("image/"));
     const file = fileFromFiles ?? item?.getAsFile();
+    const replaced = pasteTarget();
+    const usePhoto = (src: string, name: string): void => {
+      if (replaced) void replaceImage(replaced.id, src, name);
+      else insertPastedImageSource(src, name);
+    };
     if (file) {
       event.preventDefault();
       const reader = new FileReader();
       reader.onload = () => {
         const src = String(reader.result ?? "");
-        if (src) insertPastedImageSource(src, file.name);
+        if (src) usePhoto(src, file.name);
       };
       reader.readAsDataURL(file);
       return;
@@ -1757,9 +1822,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (window.sherlockDesktop?.readClipboardImage) {
       event.preventDefault();
       void window.sherlockDesktop.readClipboardImage().then((payload) => {
-        if (payload?.src) insertPastedImageSource(payload.src, payload.name);
+        if (payload?.src) usePhoto(payload.src, payload.name);
+        else if (replaced) void pasteBoardClipboard();
       });
-    }
+    } else if (replaced) void pasteBoardClipboard();
   }, { signal: listeners.signal });
 
   const resizeObserver = new ResizeObserver(() => {

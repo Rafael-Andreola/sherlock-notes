@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { msg, t } from "../services/i18n";
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, Type, ArrowUpFromLine, ArrowDownFromLine, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
-import { PIN_COLORS, isPinOrString } from "../board/pins";
+import { PIN_COLORS, isPinOrString, isString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import { FONT_OPTIONS, fontLabel } from "../board/text-prefs";
 import { LINE_STYLES } from "../board/drawing-prefs";
+import ColorMenu from "./ColorMenu.vue";
 import LineStyleIcon from "./LineStyleIcon.vue";
 
 const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
 const emit = defineEmits<{
-  property: [property: string, value: string | number];
+  property: [property: string, value: string | number | boolean];
   action: [action: ObjectAction];
 }>();
 
@@ -71,8 +72,9 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
 </script>
 
 <template>
+  <ColorMenu v-if="element.type === 'text'" :value="color" :label="t('object.color')" @pick="emit('property', 'color', $event)" />
   <input
-    v-if="element.type !== 'shape' && element.type !== 'image'"
+    v-else-if="element.type !== 'shape' && element.type !== 'image'"
     type="color"
     :value="color"
     :title="t('tools.color')"
@@ -92,6 +94,14 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       :aria-label="t(option.label)"
       @click="emit('property', 'color', option.value)"
     ></button>
+    <template v-if="isString(element)">
+      <span class="object-context-divider" aria-hidden="true"></span>
+      <button type="button" :title="t('object.stringText')" :aria-label="t('object.stringText')" @click="emit('action', 'edit-string-text')"><Type :size="15" /></button>
+      <template v-if="element.content.label">
+        <button type="button" :title="t('object.textAbove')" :aria-label="t('object.textAbove')" :class="{ 'is-active': element.content.labelBelow !== true }" @click="emit('property', 'labelBelow', false)"><ArrowUpFromLine :size="15" /></button>
+        <button type="button" :title="t('object.textBelow')" :aria-label="t('object.textBelow')" :class="{ 'is-active': element.content.labelBelow === true }" @click="emit('property', 'labelBelow', true)"><ArrowDownFromLine :size="15" /></button>
+      </template>
+    </template>
   </template>
 
   <template v-else-if="isFrame(element)">
@@ -177,6 +187,17 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       :aria-label="t(frame.label)"
       @click="emit('property', 'frame', frame.value)"
     ><component :is="frame.icon" :size="15" /></button>
+    <span class="object-context-divider" aria-hidden="true"></span>
+    <select
+      :value="isMixed('fontFamily') ? 'mixed' : element.content.fontFamily ?? ''"
+      :title="t('text.font')"
+      :aria-label="t('text.font')"
+      @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
+    >
+      <option v-if="isMixed('fontFamily')" value="mixed" disabled hidden>{{ t('text.mixedFonts') }}</option>
+      <option value="">{{ fontLabel(FONT_OPTIONS[0]) }}</option>
+      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ fontLabel(font) }}</option>
+    </select>
     <span class="object-context-divider" aria-hidden="true"></span>
     <button type="button" :title="t('object.caption')" :aria-label="t('object.caption')" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
     <button
