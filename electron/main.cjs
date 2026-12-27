@@ -134,7 +134,7 @@ function resolvePaths() {
   };
 }
 
-/** The usual port, or any free one when it is taken, such as by a second window of the app. */
+/** The usual port, or any free one when another program has it. */
 async function appPort() {
   try {
     return await ensurePortIsFree(APP_PORT);
@@ -287,12 +287,7 @@ ipcMain.handle("read-clipboard-image", async () => {
 function notify(body) {
   if (!Notification.isSupported()) return;
   const notification = new Notification({ title: "Sherlock Notes", body, silent: true });
-  notification.on("click", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.show();
-    mainWindow.focus();
-  });
+  notification.on("click", showMainWindow);
   notification.show();
 }
 
@@ -378,14 +373,28 @@ function setUpUpdates() {
   });
 }
 
-app.whenReady().then(async () => {
-  setUpCapture();
-  await createWindow();
-  setUpUpdates();
-}).catch((error) => {
-  console.error(error);
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+// Only one app at a time: a second one would take another port, losing the theme and language,
+// and would write to the same data. Opening it again brings up the window already there.
+if (app.requestSingleInstanceLock()) {
+  app.on("second-instance", showMainWindow);
+  app.whenReady().then(async () => {
+    setUpCapture();
+    await createWindow();
+    setUpUpdates();
+  }).catch((error) => {
+    console.error(error);
+    app.quit();
+  });
+} else {
   app.quit();
-});
+}
 
 app.on("window-all-closed", () => app.quit());
 app.on("will-quit", () => globalShortcut.unregisterAll());
