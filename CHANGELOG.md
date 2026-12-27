@@ -20,7 +20,7 @@ Molduras que crescem junto com o que está dentro, e um Ctrl+V mais confiável.
 
 ### Correções
 - O Ctrl+V agora cola sempre o que você copiou por último. Antes, um objeto copiado do quadro continuava sendo colado, mesmo depois de você copiar um print ou outra imagem.
-- Trocar a fonte do texto de uma linha voltou a funcionar: selecione a linha e escolha a fonte na barra.
+- Agora dá para trocar a fonte do texto de uma linha: selecione a linha e escolha a fonte na barra.
 
 ## 1.4.0 - 2026-12-27
 
