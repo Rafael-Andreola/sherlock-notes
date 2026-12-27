@@ -22,6 +22,9 @@ Pastas de imagens mais fáceis, textos colados direto no quadro e novos atalhos.
 
 ## 1.5.2 - 2026-12-27
 
+### Melhorias
+- A ferramenta Moldura, que junta objetos sob um nome, agora se chama Grupo. Assim ela não se confunde mais com a moldura das imagens.
+
 ### Correções
 - Imagens novas agora entram no quadro já com a fonte escolhida para os textos.
 
