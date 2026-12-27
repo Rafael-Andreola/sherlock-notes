@@ -165,8 +165,7 @@
     "color": "Text color",
     "typewriter": "Typewriter",
     "mixedFonts": "Several fonts",
-    "recentColors": "Recent colors",
-    "noRecentColors": "No recent colors",
+    "recentColor": "Use color {color}",
     "otherColor": "Other color"
   },
   "object": {

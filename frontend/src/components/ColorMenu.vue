@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from "../services/i18n";
+import { Plus } from "@lucide/vue";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { recentColors, rememberColor } from "../board/recent-colors";
 
@@ -34,27 +35,28 @@ onBeforeUnmount(() => listen(false));
       <span :style="{ background: value }"></span>
     </button>
     <div v-if="open" class="color-menu-panel" role="group" :aria-label="label">
-      <p>{{ recentColors.length ? t('text.recentColors') : t('text.noRecentColors') }}</p>
-      <div v-if="recentColors.length" class="color-menu-recent">
-        <button
-          v-for="color in recentColors"
-          :key="color"
-          type="button"
-          class="color-menu-dot"
-          :style="{ background: color }"
-          :title="color"
-          :aria-label="color"
-          @click="choose(color)"
-        ></button>
-      </div>
-      <label>
+      <button
+        v-for="color in recentColors"
+        :key="color"
+        type="button"
+        class="color-menu-dot"
+        :class="{ 'is-active': color === value.toLowerCase() }"
+        :style="{ background: color }"
+        :title="t('text.recentColor', { color })"
+        :aria-label="t('text.recentColor', { color })"
+        :aria-pressed="color === value.toLowerCase()"
+        @click="choose(color)"
+      ></button>
+      <span v-if="recentColors.length" class="object-context-divider" aria-hidden="true"></span>
+      <label class="color-menu-other" :title="t('text.otherColor')">
+        <Plus :size="15" />
         <input
           type="color"
           :value="value"
+          :aria-label="t('text.otherColor')"
           @input="emit('preview', ($event.target as HTMLInputElement).value)"
           @change="choose(($event.target as HTMLInputElement).value)"
         />
-        {{ t('text.otherColor') }}
       </label>
     </div>
   </div>
