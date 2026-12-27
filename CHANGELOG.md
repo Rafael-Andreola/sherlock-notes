@@ -4,6 +4,14 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.6.0 - 2026-12-27
+
+Organizar as imagens em pastas ficou mais fácil.
+
+### Melhorias
+- Na aba Imagens, use **Nova pasta** e clique nas imagens que vão para ela, ou arraste uma imagem sobre outra. O campo "Pasta" de cada imagem saiu.
+- Use **Selecionar** para mover várias imagens de uma vez, **Adicionar imagens** para encher uma pasta e **Excluir pasta** para desfazê-la sem apagar as imagens.
+
 ## 1.5.2 - 2026-12-27
 
 ### Correções
