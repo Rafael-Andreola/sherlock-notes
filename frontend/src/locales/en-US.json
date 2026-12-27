@@ -291,6 +291,7 @@
   "errors": {
     "saveConflict": "Conflict while saving the element",
     "undo": "Could not undo or redo",
+    "addText": "Could not add the text.",
     "addImage": "Could not add the image",
     "placeCapture": "Could not place the capture on the board",
     "offline": "Local server unavailable. Restart the app or the backend.",
@@ -338,7 +339,7 @@
     "shortcuts": "Shortcuts",
     "captureKey": "Capture what was copied, even from another program",
     "board": {
-      "paste": "Paste a screenshot with Ctrl+V.",
+      "paste": "Paste a screenshot or a copied text with Ctrl+V.",
       "replaceImage": "To change the photo of an image, select it and paste another with Ctrl+V. The frame and caption stay.",
       "create": "With Text or Shape, click an empty area to create one, or drag to set its size.",
       "doubleClick": "With Select, double-clicking an empty area creates a text.",

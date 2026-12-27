@@ -29,6 +29,8 @@ import { alertDialog, promptDialog } from "../services/dialog";
 import ObjectMenu from "../components/ObjectMenu.vue";
 
 const MIN_TEXT_WIDTH = 80;
+/** Longest text taken from the clipboard, the same as a capture keeps. */
+const MAX_PASTED_TEXT = 5000;
 /** Until resized by hand, a text box is as wide as its content, up to this. */
 const AUTO_TEXT_WIDTH = 320;
 const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -1827,6 +1829,21 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     image.src = src;
   }
 
+  /** A text copied anywhere becomes a text object, with the look chosen for the next texts. */
+  function insertPastedText(text: string): void {
+    const size = estimateTextSize(text, AUTO_TEXT_WIDTH, textPrefs.fontSize);
+    const center = getCanvasPosition() ?? viewCenter();
+    createElement({
+      type: "text",
+      x: center.x - size.width / 2,
+      y: center.y - size.height / 2,
+      ...size,
+      content: { text, ...textContent() },
+    }).catch((error) => {
+      void alertDialog(error instanceof Error ? error.message : t("errors.addText"));
+    });
+  }
+
   /**
    * Copied objects stay here, and the system clipboard only gets a mark of that copy. Whatever is
    * copied afterwards, a print for instance, replaces the mark and is what gets pasted.
@@ -1870,6 +1887,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         const { src, name, label, folder } = copy.content;
         void replaceImage(filled.id, String(src ?? ""), { name, label, folder });
       } else void pasteBoardClipboard();
+      return;
+    }
+
+    // Text goes first, as in the capture: programs such as Word also put a picture of it.
+    const text = event.clipboardData?.getData("text/plain").trim().slice(0, MAX_PASTED_TEXT);
+    if (text) {
+      event.preventDefault();
+      insertPastedText(text);
       return;
     }
 

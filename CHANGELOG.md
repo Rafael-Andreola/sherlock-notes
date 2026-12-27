@@ -4,6 +4,11 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.6.0 - 2026-12-27
+
+### Novo
+- Copie um texto em qualquer programa e dê Ctrl+V no quadro: ele vira um texto onde o mouse está.
+
 ## 1.5.1 - 2026-12-27
 
 ### Correções
