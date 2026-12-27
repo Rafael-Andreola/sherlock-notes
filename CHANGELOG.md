@@ -16,6 +16,15 @@ Cole textos direto no quadro, ganhe tempo com novos atalhos e escolha o que fica
 ### Correções
 - Abrir o app quando ele já está aberto agora mostra a janela que você tinha. Antes, abria uma segunda, que podia perder o tema e o idioma.
 
+## 1.6.0 - 2026-12-27
+
+Organizar as imagens em pastas ficou mais fácil.
+
+### Melhorias
+- Na aba Imagens, use **Nova pasta** e clique nas imagens que vão para ela, ou arraste uma imagem sobre outra. O campo "Pasta" de cada imagem saiu.
+- Use **Selecionar** para mover várias imagens de uma vez, **Adicionar imagens** para encher uma pasta e **Excluir pasta** para desfazê-la sem apagar as imagens.
+
+
 ## 1.5.2 - 2026-12-27
 
 ### Correções
