@@ -26,6 +26,7 @@ const filters = [
   { value: "none", label: msg("photo.noFilter") },
   { value: "gray", label: msg("photo.gray") },
   { value: "sepia", label: msg("photo.sepia") },
+  { value: "red", label: msg("photo.red") },
   { value: "invert", label: msg("photo.invert") },
   { value: "contrast", label: msg("photo.contrast") },
 ] as const;

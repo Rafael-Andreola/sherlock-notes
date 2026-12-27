@@ -9,7 +9,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 Pastas de imagens mais fáceis, textos colados direto no quadro e novos atalhos.
 
 ### Novo
-- Filtros nas imagens: selecione uma imagem do quadro e escolha entre Cinza, Sépia, Negativo ou Alto contraste. A imagem original continua guardada, e é só voltar para Sem filtro.
+- Filtros nas imagens: selecione uma imagem do quadro e escolha entre Cinza, Sépia, Avermelhado, Negativo ou Alto contraste. A imagem original continua guardada, e é só voltar para Sem filtro.
 - Copie um texto em qualquer programa e aperte Ctrl+V no quadro: ele aparece onde o mouse está.
 - Mais atalhos: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica e as setas movem a seleção (com Shift, de 10 em 10).
 - Escolha o que fica por cima: clique com o botão direito em um objeto e use Trazer para frente ou Enviar para trás (Ctrl+] e Ctrl+[).

@@ -7,6 +7,7 @@ export type PhotoFrame = "none" | "polaroid" | "instant";
 const FILTERS = {
   gray: "grayscale(1)",
   sepia: "sepia(1)",
+  red: "sepia(1) hue-rotate(-50deg) saturate(3)",
   invert: "invert(1)",
   contrast: "grayscale(1) contrast(1.8)",
 } as const;
