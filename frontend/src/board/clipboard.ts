@@ -141,11 +141,14 @@ export function createClipboard(board: BoardContext) {
     boardCopyMiddle = middleOf(copied);
     boardCopyMark = `${Date.now()}-${Math.random()}`;
     event.clipboardData.setData(BOARD_COPY_TYPE, boardCopyMark);
+    // What is written in the copied texts also goes as plain text, for a caption or another program.
+    const written = copied.filter((element) => element.type === "text").map((element) => String(element.content.text ?? "")).join("\n");
+    if (written) event.clipboardData.setData("text/plain", written);
     return copied;
   }
 
   /**
-   * Copied objects stay here, and the system clipboard only gets a mark of that copy. Whatever is
+   * Copied objects stay here, and the system clipboard gets a mark of that copy. Whatever is
    * copied afterwards, a print for instance, replaces the mark and is what gets pasted.
    */
   window.addEventListener("copy", (event) => void copySelection(event), { signal });
@@ -163,10 +166,9 @@ export function createClipboard(board: BoardContext) {
     }
 
     const mark = event.clipboardData?.getData(BOARD_COPY_TYPE);
-    if (mark) {
+    // A mark left by another board has no objects to paste here, only its text, if any.
+    if (mark && mark === boardCopyMark) {
       event.preventDefault();
-      // A mark left by another board has nothing to paste here.
-      if (mark !== boardCopyMark) return;
       // A single copied photo fills another selected image; on itself, or with none selected, it is duplicated.
       const [copy, ...others] = boardClipboard;
       const filled = pasteTarget();
