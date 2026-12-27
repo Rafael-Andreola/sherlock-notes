@@ -57,7 +57,7 @@ export function layoutPhoto(group: Konva.Group, element: PhotoElement, style: Ph
       align: "center",
       fontSize: Math.max(9, unit * 0.1),
       lineHeight: 1.2,
-      fontFamily: style.fontFamily,
+      fontFamily: String(element.content.fontFamily || style.fontFamily),
       fill: frame === "none" && style.dark ? "#f7f8f4" : "#1d2520",
     })
     : null;

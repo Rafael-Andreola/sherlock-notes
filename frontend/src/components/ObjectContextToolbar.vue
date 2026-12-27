@@ -178,6 +178,17 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       @click="emit('property', 'frame', frame.value)"
     ><component :is="frame.icon" :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
+    <select
+      :value="isMixed('fontFamily') ? 'mixed' : element.content.fontFamily ?? ''"
+      :title="t('text.font')"
+      :aria-label="t('text.font')"
+      @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
+    >
+      <option v-if="isMixed('fontFamily')" value="mixed" disabled hidden>{{ t('text.mixedFonts') }}</option>
+      <option value="">{{ fontLabel(FONT_OPTIONS[0]) }}</option>
+      <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ fontLabel(font) }}</option>
+    </select>
+    <span class="object-context-divider" aria-hidden="true"></span>
     <button type="button" :title="t('object.caption')" :aria-label="t('object.caption')" @click="emit('action', 'edit-caption')"><Captions :size="15" /></button>
     <button
       type="button"

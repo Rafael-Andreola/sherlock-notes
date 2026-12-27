@@ -338,13 +338,15 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const node = renderedNodes.get(element.id);
     const container = stage.container().parentElement;
     if (!node || !container) return;
+    // A first caption takes the font chosen for the next texts.
+    const fontFamily = !element.content.caption && !element.content.fontFamily ? textPrefs.fontFamily : "";
     openCaptionEditor({
       group: node as Konva.Group,
       element,
-      style: photoStyle(),
+      style: { ...photoStyle(), ...(fontFamily ? { fontFamily } : {}) },
       container,
       onSave: (caption) => {
-        changeElement(element, { content: { ...element.content, caption } });
+        changeElement(element, { content: { ...element.content, caption, ...(fontFamily ? { fontFamily } : {}) } });
         refreshMentions();
         selection.refresh();
       },
@@ -916,6 +918,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   }
 
   function changeProperty(property: string, value: string | number): void {
+    if (property === "fontFamily") textPrefs.fontFamily = String(value);
     // Listed first: drawing an element again refreshes the bar.
     const targets = (barState.value?.ids ?? []).flatMap((id) => renderedElements.get(id) ?? []);
     targets.forEach((element) => {
