@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { localeTag, t } from "../services/i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ArrowLeft, Check, Folder, FolderPlus, ImagePlus, LocateFixed } from "@lucide/vue";
+import { ArrowLeft, Check, CheckSquare, Folder, FolderPlus, ImagePlus, LocateFixed, Trash2 } from "@lucide/vue";
 import type { AuthData, CaseImage } from "../models/domain";
 import { apiRequest } from "../services/api";
-import { promptDialog } from "../services/dialog";
+import { confirmDialog, promptDialog } from "../services/dialog";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ locate: [elementId: string]; change: [src: string, change: { label?: string; folder?: string }] }>();
@@ -26,10 +26,16 @@ const folders = computed(() => {
 });
 /** The folder being filled by picking images; empty when not picking. */
 const picking = ref("");
+/** Picking images of the current view, to move them together. */
+const selecting = ref(false);
 const picked = ref(new Set<string>());
+const choosing = computed(() => selecting.value || Boolean(picking.value));
 /** While picking, only the images that can still go into that folder are listed. */
 const shown = computed(() =>
-  images.value.filter((image) => (picking.value ? Boolean(image.element_id) && image.folder !== picking.value : image.folder === folder.value)),
+  images.value.filter((image) => {
+    if (picking.value) return Boolean(image.element_id) && image.folder !== picking.value;
+    return image.folder === folder.value && (!selecting.value || Boolean(image.element_id));
+  }),
 );
 const canCreate = computed(() => images.value.some((image) => image.element_id));
 
@@ -63,8 +69,14 @@ function startPicking(name: string): void {
   picked.value = new Set();
 }
 
+function startSelecting(): void {
+  selecting.value = true;
+  picked.value = new Set();
+}
+
 function stopPicking(): void {
   picking.value = "";
+  selecting.value = false;
   picked.value = new Set();
 }
 
@@ -80,9 +92,39 @@ function togglePicked(image: CaseImage): void {
 
 function finishPicking(): void {
   const name = picking.value;
-  shown.value.filter((image) => picked.value.has(image.src)).forEach((image) => move(image, name));
+  pickedImages().forEach((image) => move(image, name));
   folder.value = name;
   stopPicking();
+}
+
+const pickedImages = (): CaseImage[] => shown.value.filter((image) => picked.value.has(image.src));
+
+/** The value is "new", "out" or "folder:<name>", so no folder name can be taken for an action. */
+async function movePicked(event: Event): Promise<void> {
+  const field = event.target as HTMLSelectElement;
+  const choice = field.value;
+  field.value = "";
+  const members = pickedImages();
+  const name = choice === "new" ? await askFolderName() : choice === "out" ? "" : choice.slice("folder:".length);
+  if (name === null || (choice === "new" && !name)) return;
+  members.forEach((image) => move(image, name));
+  stopPicking();
+  // A folder left without images no longer exists.
+  if (!images.value.some((image) => image.folder === folder.value)) folder.value = "";
+}
+
+/** Only the folder goes away; its images stay in the case. */
+async function deleteFolder(): Promise<void> {
+  const name = folder.value;
+  const confirmed = await confirmDialog({
+    title: t("images.deleteFolder"),
+    message: t("images.deleteFolderConfirm", { folder: name }),
+    confirmLabel: t("images.deleteFolder"),
+    danger: true,
+  });
+  if (!confirmed) return;
+  images.value.filter((image) => image.folder === name).forEach((image) => move(image, ""));
+  folder.value = "";
 }
 
 /** An empty name undoes the folder, leaving its images at the top level. */
@@ -96,7 +138,7 @@ function renameFolder(event: Event): void {
 
 /** At the top level, one image dropped on another puts both in a new folder. */
 const canStack = (target: CaseImage): boolean =>
-  !folder.value && !picking.value && Boolean(target.element_id) && dragged.value !== null && dragged.value !== target;
+  !folder.value && !choosing.value && Boolean(target.element_id) && dragged.value !== null && dragged.value !== target;
 
 async function stack(target: CaseImage): Promise<void> {
   const source = dragged.value;
@@ -137,18 +179,33 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
         <button type="button" class="secondary-button" @click="stopPicking">{{ t('common.cancel') }}</button>
         <button type="button" class="confirm-primary-button" :disabled="picked.size === 0" @click="finishPicking"><Check :size="16" />{{ t('images.addPicked', picked.size) }}</button>
       </div>
+      <div v-else-if="selecting" class="folder-heading">
+        <p class="images-hint">{{ t('images.selected', picked.size) }}</p>
+        <button type="button" class="secondary-button" @click="stopPicking">{{ t('common.cancel') }}</button>
+        <select value="" :disabled="picked.size === 0" :aria-label="t('images.moveTo')" @change="movePicked">
+          <option value="" disabled>{{ t('images.moveTo') }}</option>
+          <option value="new">{{ t('images.newFolder') }}…</option>
+          <template v-for="[name] in folders" :key="name">
+            <option v-if="name !== folder" :value="`folder:${name}`">{{ name }}</option>
+          </template>
+          <option v-if="folder" value="out">{{ t('images.outOfFolder') }}</option>
+        </select>
+      </div>
       <div v-else-if="folder" class="folder-heading">
         <button type="button" class="secondary-button" :title="t('images.back')" @click="folder = ''" @dragover.prevent @drop.prevent="drop('')"><ArrowLeft :size="16" />{{ t('images.all') }}</button>
         <input :value="folder" maxlength="60" :aria-label="t('images.folderName')" @change="renameFolder" @keydown.enter="($event.target as HTMLInputElement).blur()" />
         <button type="button" class="secondary-button" @click="startPicking(folder)"><ImagePlus :size="16" />{{ t('images.addImages') }}</button>
+        <button type="button" class="secondary-button" @click="startSelecting"><CheckSquare :size="16" />{{ t('images.select') }}</button>
+        <button type="button" class="secondary-button" @click="deleteFolder"><Trash2 :size="16" />{{ t('images.deleteFolder') }}</button>
       </div>
       <div v-else-if="canCreate" class="folder-heading">
         <button type="button" class="secondary-button" @click="createFolder"><FolderPlus :size="16" />{{ t('images.newFolder') }}</button>
+        <button type="button" class="secondary-button" @click="startSelecting"><CheckSquare :size="16" />{{ t('images.select') }}</button>
         <p class="images-hint">{{ t('images.folderHint') }}</p>
       </div>
 
       <ul class="images-grid">
-        <template v-if="!folder && !picking">
+        <template v-if="!folder && !choosing">
           <li v-for="[name, count] in folders" :key="`folder:${name}`">
             <button type="button" class="image-folder" @click="folder = name" @dragover.prevent @drop.prevent="drop(name)">
               <Folder :size="48" />
@@ -161,20 +218,20 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
           <button
             type="button"
             :class="{ picked: picked.has(image.src) }"
-            :title="picking ? undefined : image.name || t('images.enlarge')"
-            :aria-pressed="picking ? picked.has(image.src) : undefined"
-            :draggable="!picking && Boolean(image.element_id)"
+            :title="choosing ? undefined : image.name || t('images.enlarge')"
+            :aria-pressed="choosing ? picked.has(image.src) : undefined"
+            :draggable="!choosing && Boolean(image.element_id)"
             @dragstart="dragged = image"
             @dragend="dragged = null"
             @dragover="canStack(image) && $event.preventDefault()"
             @drop.prevent="stack(image)"
-            @click="picking ? togglePicked(image) : (opened = image)"
+            @click="choosing ? togglePicked(image) : (opened = image)"
           >
             <img :src="image.src" :alt="image.name" loading="lazy" draggable="false" />
             <strong>{{ image.label || image.name || t('images.image') }}</strong>
             <small>{{ picking && image.folder ? image.folder : image.places.map(placeName).join(", ") }}</small>
           </button>
-          <template v-if="image.element_id && !picking">
+          <template v-if="image.element_id && !choosing">
             <input
               class="image-field"
               :value="image.label"

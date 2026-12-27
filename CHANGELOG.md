@@ -8,6 +8,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ### Melhorias
 - Criar pastas na aba Imagens ficou mais fácil: use **Nova pasta** e clique nas imagens que vão para ela, ou arraste uma imagem sobre outra. Dentro da pasta, **Adicionar imagens** coloca várias de uma vez. O campo "Pasta" de cada imagem saiu.
+- Use **Selecionar** para mover várias imagens de uma vez, e **Excluir pasta** para desfazer uma pasta sem apagar as imagens.
 
 ## 1.5.1 - 2026-12-27
 

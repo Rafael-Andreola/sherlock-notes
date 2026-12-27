@@ -216,7 +216,13 @@
     "continue": "Continuar",
     "addImages": "Adicionar imagens",
     "pickHint": "Clique nas imagens que vão para a pasta {folder}",
-    "addPicked": "Adicionar {count} imagem | Adicionar {count} imagens"
+    "addPicked": "Adicionar {count} imagem | Adicionar {count} imagens",
+    "select": "Selecionar",
+    "selected": "{count} imagem selecionada | {count} imagens selecionadas",
+    "moveTo": "Mover para…",
+    "outOfFolder": "Fora da pasta",
+    "deleteFolder": "Excluir pasta",
+    "deleteFolderConfirm": "Excluir a pasta {folder}? As imagens continuam no caso, fora da pasta."
   },
   "session": {
     "renamed": "Nome do caso atualizado",

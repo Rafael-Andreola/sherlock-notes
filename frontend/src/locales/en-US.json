@@ -216,7 +216,13 @@
     "continue": "Continue",
     "addImages": "Add images",
     "pickHint": "Click the images that go into the folder {folder}",
-    "addPicked": "Add {count} image | Add {count} images"
+    "addPicked": "Add {count} image | Add {count} images",
+    "select": "Select",
+    "selected": "{count} image selected | {count} images selected",
+    "moveTo": "Move to…",
+    "outOfFolder": "Out of the folder",
+    "deleteFolder": "Delete folder",
+    "deleteFolderConfirm": "Delete the folder {folder}? The images stay in the case, outside the folder."
   },
   "session": {
     "renamed": "Case name updated",
