@@ -178,6 +178,8 @@
     "caption": "Caption",
     "label": "Change label",
     "rename": "Rename",
+    "toFront": "Bring to front",
+    "toBack": "Send to back",
     "duplicate": "Duplicate",
     "color": "Object color",
     "frameColor": "Frame color",
@@ -300,6 +302,7 @@
   "errors": {
     "saveConflict": "Conflict while saving the element",
     "undo": "Could not undo or redo",
+    "addText": "Could not add the text.",
     "addImage": "Could not add the image",
     "placeCapture": "Could not place the capture on the board",
     "offline": "Local server unavailable. Restart the app or the backend.",
@@ -347,13 +350,13 @@
     "shortcuts": "Shortcuts",
     "captureKey": "Capture what was copied, even from another program",
     "board": {
-      "paste": "Paste a screenshot with Ctrl+V.",
+      "paste": "Paste a screenshot or a copied text with Ctrl+V.",
       "replaceImage": "To change the photo of an image, select it and paste another with Ctrl+V. The frame and caption stay.",
       "create": "With Text or Shape, click an empty area to create one, or drag to set its size.",
       "doubleClick": "With Select, double-clicking an empty area creates a text.",
       "drawing": "With Freehand drawing (D), pick the color, stroke (solid, dashed or dotted) and width in the top bar.",
       "topBar": "The top bar shows the tool options. With an object selected, it shows its properties.",
-      "context": "Right-click an object to copy its ID, edit, duplicate or delete it.",
+      "context": "Right-click an object to copy its ID, edit, duplicate, bring it to front, send it to back or delete it. Ctrl+] and Ctrl+[ do the same with the whole selection.",
       "pan": "Drag with the middle mouse button to move the board, with any tool and over any item. With Select, dragging an empty area also moves it.",
       "wheel": "Use the mouse wheel to zoom.",
       "edges": "Drag to the edge to make the board follow, while moving, resizing, drawing or selecting an area.",
@@ -369,7 +372,7 @@
     },
     "selection": {
       "add": "Ctrl+click adds to or removes from the selection; Shift+drag selects an area.",
-      "keys": "Ctrl+C and Ctrl+V copy objects, Delete removes them, Ctrl+Z undoes and Ctrl+Y redoes.",
+      "keys": "Ctrl+A selects everything. Ctrl+C copies, Ctrl+X cuts, Ctrl+V pastes and Ctrl+D duplicates. The arrow keys move the selection (faster with Shift), Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes.",
       "escape": "Esc cancels what is open and goes back to Select.",
       "title": "Selection and editing"
     },

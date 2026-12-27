@@ -6,11 +6,19 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ## 1.6.0 - 2026-12-27
 
-Organizar as imagens em pastas ficou mais fácil.
+Pastas de imagens mais fáceis, textos colados direto no quadro e novos atalhos.
+
+### Novo
+- Copie um texto em qualquer programa e aperte Ctrl+V no quadro: ele aparece onde o mouse está.
+- Mais atalhos: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica e as setas movem a seleção (com Shift, de 10 em 10).
+- Escolha o que fica por cima: clique com o botão direito em um objeto e use Trazer para frente ou Enviar para trás (Ctrl+] e Ctrl+[).
 
 ### Melhorias
 - Na aba Imagens, use **Nova pasta** e clique nas imagens que vão para ela, ou arraste uma imagem sobre outra. O campo "Pasta" de cada imagem saiu.
 - Use **Selecionar** para mover várias imagens de uma vez, **Adicionar imagens** para encher uma pasta e **Excluir pasta** para desfazê-la sem apagar as imagens.
+
+### Correções
+- Abrir o app quando ele já está aberto agora mostra a janela que você tinha. Antes, abria uma segunda, que podia perder o tema e o idioma.
 
 ## 1.5.2 - 2026-12-27
 

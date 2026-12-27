@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from "../services/i18n";
 import { computed } from "vue";
-import { Captions, Copy, Hash, Pencil, Tag, Trash2, Type } from "@lucide/vue";
+import { BringToFront, Captions, Copy, Hash, Pencil, SendToBack, Tag, Trash2, Type } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { isPinOrString, isString } from "../board/pins";
 import { isFrame } from "../board/frames";
@@ -11,6 +11,8 @@ import type { Backlink } from "../board/search";
 const props = defineProps<{ element: BoardElement; tied: Backlink[] | null; backlinks: Backlink[] }>();
 const emit = defineEmits<{ action: [action: ObjectAction]; locate: [elementId: string] }>();
 const canDuplicate = computed(() => !isPinOrString(props.element) && props.element.type !== "arrow");
+// Frames always stay behind, and pins and strings on top.
+const canReorder = computed(() => !isPinOrString(props.element) && !isFrame(props.element));
 </script>
 
 <template>
@@ -21,6 +23,8 @@ const canDuplicate = computed(() => !isPinOrString(props.element) && props.eleme
   <button v-if="isString(element)" type="button" role="menuitem" @click="emit('action', 'edit-string-text')"><Type :size="15" />{{ t('object.stringText') }}</button>
   <button v-if="isFrame(element)" type="button" role="menuitem" @click="emit('action', 'edit-title')"><Pencil :size="15" />{{ t('object.rename') }}</button>
   <button v-if="canDuplicate" type="button" role="menuitem" @click="emit('action', 'duplicate')"><Copy :size="15" />{{ t('object.duplicate') }}</button>
+  <button v-if="canReorder" type="button" role="menuitem" @click="emit('action', 'to-front')"><BringToFront :size="15" />{{ t('object.toFront') }}</button>
+  <button v-if="canReorder" type="button" role="menuitem" @click="emit('action', 'to-back')"><SendToBack :size="15" />{{ t('object.toBack') }}</button>
   <button type="button" role="menuitem" class="context-danger" @click="emit('action', 'delete')"><Trash2 :size="15" />{{ t('common.delete') }}</button>
   <div v-if="tied" class="object-menu-backlinks" role="group" :aria-label="t('links.tied')">
     <p>{{ tied.length ? t('links.tiedCount', { count: tied.length }) : t('links.noneTied') }}</p>

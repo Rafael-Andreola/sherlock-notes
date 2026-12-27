@@ -84,10 +84,13 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Desenhos livres são elementos persistidos e podem ser selecionados, movidos, transformados e apagados.
 - `Ctrl+Z` ou `Cmd+Z` desfaz a última criação, exclusão, movimento, transformação ou edição de texto. Uma ação em grupo é desfeita de uma vez.
 - `Ctrl+Y` ou `Ctrl+Shift+Z` refaz o que foi desfeito. Uma nova alteração descarta o que havia para refazer.
-- `Ctrl+V` insere uma imagem da área de transferência como elemento persistido no board.
+- `Ctrl+V` insere no quadro a imagem ou o texto da área de transferência, na posição do mouse. Havendo os dois, vale o texto, como na captura.
 - Cliques são convertidos para coordenadas relativas do plano, preservando o ponto clicado durante zoom e pan.
 - Um clique em um objeto seleciona o objeto e exibe o Transformer.
 - `Ctrl+clique` adiciona ou remove um objeto da seleção, inclusive alfinetes e linhas.
+- `Ctrl+A` seleciona tudo. `Ctrl+D` duplica a seleção e `Ctrl+X` a recorta; como na cópia, alfinetes e linhas ficam de fora, e os cravados em um item recortado saem com ele (`Ctrl+Z` traz de volta).
+- Pelo menu do botão direito, ou com `Ctrl+]` e `Ctrl+[`, um item vai para a frente ou para trás dos outros. Molduras ficam sempre atrás, e alfinetes e linhas sempre por cima.
+- As setas movem a seleção em 1 ponto, ou 10 com `Shift`. Uma tecla mantida é desfeita de uma vez.
 - `Shift+arrastar` desenha um retângulo que seleciona tudo o que ele tocar, mesmo começando sobre um objeto. Linhas entram só por `Ctrl+clique`.
 - Objetos selecionados juntos são movidos, redimensionados, rotacionados, excluídos e copiados juntos. Os alfinetes cravados neles acompanham.
 - O botão direito em um objeto reduz a seleção a ele.

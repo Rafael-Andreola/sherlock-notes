@@ -178,6 +178,8 @@
     "caption": "Legenda",
     "label": "Alterar rótulo",
     "rename": "Renomear",
+    "toFront": "Trazer para frente",
+    "toBack": "Enviar para trás",
     "duplicate": "Duplicar",
     "color": "Cor do objeto",
     "frameColor": "Cor da moldura",
@@ -300,6 +302,7 @@
   "errors": {
     "saveConflict": "Conflito ao salvar elemento",
     "undo": "Não foi possível desfazer ou refazer",
+    "addText": "Não foi possível adicionar o texto.",
     "addImage": "Não foi possível adicionar a imagem",
     "placeCapture": "Não foi possível colocar a captura no quadro",
     "offline": "Servidor local indisponível. Reinicie o aplicativo ou o backend.",
@@ -347,13 +350,13 @@
     "shortcuts": "Atalhos",
     "captureKey": "Capturar o que foi copiado, mesmo de outro programa",
     "board": {
-      "paste": "Cole um print com Ctrl+V.",
+      "paste": "Cole um print ou um texto copiado com Ctrl+V.",
       "replaceImage": "Para trocar a foto de uma imagem, selecione-a e cole outra com Ctrl+V. A moldura e a legenda ficam.",
       "create": "Com Texto ou Forma, clique em uma área vazia para criar, ou arraste para definir o tamanho.",
       "doubleClick": "Com Selecionar, dois cliques em uma área vazia criam um texto.",
       "drawing": "Com Desenho livre (D), escolha na barra do topo a cor, o traço (contínuo, tracejado ou pontilhado) e a espessura.",
       "topBar": "A barra do topo mostra as opções da ferramenta. Com um objeto selecionado, mostra as propriedades dele.",
-      "context": "O botão direito em um objeto permite copiar o ID, editar, duplicar ou excluir.",
+      "context": "O botão direito em um objeto permite copiar o ID, editar, duplicar, trazer para frente, enviar para trás ou excluir. Ctrl+] e Ctrl+[ fazem o mesmo com toda a seleção.",
       "pan": "Arraste com o botão do meio do mouse para mover o quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move.",
       "wheel": "Use a roda do mouse para o zoom.",
       "edges": "Arraste até a borda para o quadro andar junto, ao mover, redimensionar, desenhar ou selecionar uma área.",
@@ -369,7 +372,7 @@
     },
     "selection": {
       "add": "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
-      "keys": "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
+      "keys": "Ctrl+A seleciona tudo. Ctrl+C copia, Ctrl+X recorta, Ctrl+V cola e Ctrl+D duplica. As setas movem a seleção (com Shift, mais rápido), Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
       "escape": "Esc cancela o que está aberto e volta para Selecionar.",
       "title": "Seleção e edição"
     },
