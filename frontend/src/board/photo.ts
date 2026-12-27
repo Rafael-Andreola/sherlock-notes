@@ -7,10 +7,13 @@ export type PhotoFrame = "none" | "polaroid" | "instant";
 const FILTERS = {
   gray: "grayscale(1)",
   sepia: "sepia(1)",
-  red: "sepia(1) hue-rotate(-50deg) saturate(3)",
+  red: "grayscale(1) brightness(1.3)",
   invert: "invert(1)",
   contrast: "grayscale(1) contrast(1.8)",
 } as const;
+
+/** Colour multiplied over the filtered copy. No CSS filter gives a strong red that keeps the details. */
+const TINTS: Partial<Record<keyof typeof FILTERS, string>> = { red: "#ff2a2a" };
 
 export type PhotoFilter = "none" | keyof typeof FILTERS;
 
@@ -145,6 +148,16 @@ function filtered(image: HTMLImageElement, filter: PhotoFilter): HTMLImageElemen
     if (!context) return image;
     context.filter = FILTERS[filter];
     context.drawImage(image, 0, 0);
+    const tint = TINTS[filter];
+    if (tint) {
+      context.filter = "none";
+      context.globalCompositeOperation = "multiply";
+      context.fillStyle = tint;
+      context.fillRect(0, 0, copy.width, copy.height);
+      // The fill also covered what was transparent: keep only the shape of the image.
+      context.globalCompositeOperation = "destination-in";
+      context.drawImage(image, 0, 0);
+    }
     copies.set(filter, copy);
   }
   return copy;
