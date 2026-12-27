@@ -13,7 +13,8 @@ import { attachAutoPan } from "./auto-pan";
 import { CLICK_SLOP, attachMiddlePan, trackPresses } from "./pointer";
 import { acceptImageDrop, type PlacedImage } from "./file-drop";
 import { CAPTURE_TYPE, PLACE_EVENT, inboxBridge, type Capture } from "../services/inbox";
-import { FRAME_FONT_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames } from "./frames";
+import { FRAME_FONT_SIZE, MIN_FRAME_SIDE, carriedByFrames, frameTitle, isFrame, layoutFrame, orderFrames, type FrameElement } from "./frames";
+import { createFrameContents, type FrameContents } from "./frame-resize";
 import { announceTool, toolForKey } from "./shortcuts";
 import { openTextEditor } from "./text-editor";
 import { drawingContent } from "./drawing-prefs";
@@ -509,6 +510,67 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     group.height(cursorY);
   }
 
+  /** Stores a scale in the element's size and redraws its node at that size. */
+  function applyScale(element: BoardElement, node: Konva.Node, scaleX: number, scaleY: number): void {
+    element.width = Math.max(1, element.width * scaleX);
+    element.height = Math.max(1, element.height * scaleY);
+
+    if (node instanceof Konva.Text) {
+      node.width(element.width);
+      node.height(element.height);
+    } else if (element.type === "image") {
+      layoutPhoto(node as unknown as Konva.Group, element, photoStyle());
+    } else if (node instanceof Konva.Arrow) {
+      const signX = element.content.sign_x === -1 ? -1 : 1;
+      const signY = element.content.sign_y === -1 ? -1 : 1;
+      node.points([0, 0, element.width * signX, element.height * signY]);
+    } else if (node instanceof Konva.Circle) {
+      node.radius(Math.max(12, Math.max(element.width, element.height) / 2));
+    } else if (node instanceof Konva.Line) {
+      node.points(node.points().map((value, index) => index % 2 === 0 ? value * scaleX : value * scaleY));
+      // Kept with the element, or the next redraw would bring back the old size.
+      element.content = { ...element.content, points: node.points() };
+    } else if (node instanceof Konva.Rect) {
+      node.width(element.width);
+      node.height(element.height);
+    }
+  }
+
+  /** What a frame held when its resize began, to be resized along with it. */
+  function frameContents(frame: BoardElement): FrameContents {
+    const resizedByHand = new Set(transformer.nodes().map((node) => node.name()));
+    const boxOf = (element: BoardElement) =>
+      renderedNodes.get(element.id)?.getClientRect({ relativeTo: stage, skipShadow: true }) ?? null;
+    const inside = carriedByFrames(renderedElements.values(), new Set([frame.id]), boxOf)
+      .filter((id) => !resizedByHand.has(id))
+      .flatMap((id) => renderedElements.get(id) ?? []);
+    return createFrameContents<BoardElement>({
+      frame,
+      inside,
+      elements: renderedElements.values(),
+      getNode: (id) => renderedNodes.get(id),
+      boxOf,
+      maxAutoTextWidth: AUTO_TEXT_WIDTH,
+      clone: cloneElement,
+      redraw: (element, node, scaleX, scaleY) => {
+        if (element.type === "text") {
+          fillTextGroup(node as unknown as Konva.Group, element);
+        } else if (isFrame(element)) {
+          element.width *= scaleX;
+          element.height *= scaleY;
+          layoutFrame(node as unknown as Konva.Group, element as FrameElement, boardFontFamily, darkTheme);
+        } else {
+          applyScale(element, node, scaleX, scaleY);
+        }
+        node.scale({ x: 1, y: 1 });
+      },
+      onChange: (element, before) => {
+        recordUpdate(before);
+        void persistElement(element);
+      },
+    });
+  }
+
   function renderElement(element: BoardElement): Konva.Node {
     let node: Konva.Shape;
 
@@ -549,6 +611,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
     let dragBefore: BoardElement | null = null;
     let transformBefore: BoardElement | null = null;
+    let contents: FrameContents | null = null;
 
     node.on("click tap", (event) => {
       if (activeTool !== "pin" && activeTool !== "string") selection.click(element.id, event.evt);
@@ -586,6 +649,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
 
     node.on("transformstart", () => {
       transformBefore = cloneElement(element);
+      contents = isFrame(element) ? frameContents(element as BoardElement) : null;
     });
 
     node.on("transform", () => {
@@ -603,6 +667,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         node.scale({ x: 1, y: 1 });
         layoutFrame(node as unknown as Konva.Group, element, boardFontFamily, darkTheme);
       }
+      if (contents) {
+        contents.preview({ x: node.x(), y: node.y(), width: element.width, height: element.height });
+        refreshLinkedArrows(false);
+      }
       pins.refresh();
     });
 
@@ -612,28 +680,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       element.x = node.x();
       element.y = node.y();
       element.rotation = node.rotation();
-      element.width = Math.max(1, element.width * scaleX);
-      element.height = Math.max(1, element.height * scaleY);
-
-      if (node instanceof Konva.Text) {
-        node.width(element.width);
-        node.height(element.height);
-      } else if (element.type === "image") {
-        layoutPhoto(node as unknown as Konva.Group, element, photoStyle());
-      } else if (node instanceof Konva.Arrow) {
-        const signX = element.content.sign_x === -1 ? -1 : 1;
-        const signY = element.content.sign_y === -1 ? -1 : 1;
-        node.points([0, 0, element.width * signX, element.height * signY]);
-      } else if (node instanceof Konva.Circle) {
-        node.radius(Math.max(12, Math.max(element.width, element.height) / 2));
-      } else if (node instanceof Konva.Line) {
-        node.points(node.points().map((value, index) => index % 2 === 0 ? value * scaleX : value * scaleY));
-        // Kept with the element, or the next redraw would bring back the old size.
-        element.content = { ...element.content, points: node.points() };
-      } else if (node instanceof Konva.Rect) {
-        node.width(element.width);
-        node.height(element.height);
-      }
+      applyScale(element, node, scaleX, scaleY);
 
       node.scaleX(1);
       node.scaleY(1);
@@ -645,6 +692,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           || transformBefore.rotation !== element.rotation;
         if (changed) recordUpdate(transformBefore);
       }
+      // In the same tick as the frame, so that one undo brings everything back.
+      contents?.commit();
+      contents = null;
       refreshLinkedArrows();
       pins.refresh();
       void persistElement(element);

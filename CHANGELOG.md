@@ -4,6 +4,11 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.5.0 - 2026-12-27
+
+### Melhorias
+- Ao redimensionar uma moldura, o que está dentro dela é redimensionado junto. Ctrl+Z desfaz tudo de uma vez.
+
 ## 1.4.0 - 2026-12-27
 
 ### Novo
