@@ -121,7 +121,7 @@
     "title": "Ferramentas",
     "shapeKeys": "Forma (C / O)",
     "text": "Texto",
-    "frame": "Moldura",
+    "frame": "Grupo",
     "select": "Selecionar",
     "box": "Caixa",
     "shape": "Forma",
@@ -180,7 +180,7 @@
     "rename": "Renomear",
     "duplicate": "Duplicar",
     "color": "Cor do objeto",
-    "frameColor": "Cor da moldura",
+    "frameColor": "Cor do grupo",
     "thinnerLine": "Linha mais fina",
     "lineWidth": "Espessura da linha",
     "thickerLine": "Linha mais grossa",
@@ -381,11 +381,11 @@
       "label": "O rótulo de uma imagem é o nome que os links para ela mostram. Mude-o pelo botão direito na imagem ou na aba Imagens."
     },
     "frames": {
-      "draw": "Com a ferramenta Moldura (F), arraste uma área vazia para desenhar.",
-      "move": "Arraste a moldura pela borda ou pelo nome: o que está dentro dela vai junto.",
+      "draw": "Com a ferramenta Grupo (F), arraste uma área vazia para desenhar.",
+      "move": "Arraste o grupo pela borda ou pelo nome: o que está dentro dele vai junto.",
       "rename": "Dois cliques no nome ou na borda renomeiam. A busca também encontra esse nome.",
-      "delete": "Excluir a moldura mantém o que está dentro.",
-      "title": "Molduras"
+      "delete": "Excluir o grupo mantém o que está dentro.",
+      "title": "Grupos"
     },
     "pins": {
       "stick": "O alfinete prende no item embaixo dele e acompanha quando o item se move.",

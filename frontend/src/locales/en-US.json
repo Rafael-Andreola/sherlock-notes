@@ -121,7 +121,7 @@
     "title": "Tools",
     "shapeKeys": "Shape (C / O)",
     "text": "Text",
-    "frame": "Frame",
+    "frame": "Group",
     "select": "Select",
     "box": "Box",
     "shape": "Shape",
@@ -180,7 +180,7 @@
     "rename": "Rename",
     "duplicate": "Duplicate",
     "color": "Object color",
-    "frameColor": "Frame color",
+    "frameColor": "Group color",
     "thinnerLine": "Thinner line",
     "lineWidth": "Line width",
     "thickerLine": "Thicker line",
@@ -381,11 +381,11 @@
       "label": "The label of an image is the name shown by links to it. Change it by right-clicking the image or in the Images tab."
     },
     "frames": {
-      "draw": "With the Frame tool (F), drag on an empty area to draw one.",
-      "move": "Drag a frame by its border or name: what is inside goes with it.",
+      "draw": "With the Group tool (F), drag on an empty area to draw one.",
+      "move": "Drag a group by its border or name: what is inside goes with it.",
       "rename": "Double-click the name or border to rename it. The search also finds that name.",
-      "delete": "Deleting a frame keeps what is inside.",
-      "title": "Frames"
+      "delete": "Deleting a group keeps what is inside.",
+      "title": "Groups"
     },
     "pins": {
       "stick": "A pin sticks to the item under it and follows when the item moves.",

@@ -38,7 +38,7 @@ Permitir organizar elementos visuais em um quadro persistido pelo backend.
 - `investigation_boards`: quadro único por sessão.
 - `board_elements`: elementos estruturados com posição, tamanho, rotação, camada, conteúdo JSON e versão.
 
-Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no esquema:
+Alfinetes, linhas, grupos, molduras de imagem e legendas ficam no conteúdo JSON, sem mudança no esquema:
 
 - Alfinete: tipo `shape` com `shape: "pin"`, `color`, `target_id` e a posição no item (`u`, `v`).
 - Linha: tipo `shape` com `shape: "string"`, `color`, `from_id` e `to_id`.
@@ -63,7 +63,7 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - Na aba `Imagens`, as imagens do quadro podem ser agrupadas em pastas, pelo campo `Pasta` ou arrastando sobre uma pasta. Renomear a pasta move todas; apagar o nome a desfaz. Uma pasta existe enquanto tiver imagens.
 - Na aba `Imagens`, cada imagem do quadro pode ter um rótulo próprio, usado como nome nos links. Sem ele, vale a legenda.
 - Botões no canto inferior direito mudam o zoom, voltam a 100% e enquadram tudo. Ao abrir um caso, o quadro já vem enquadrado.
-- Levar o mouse arrastando até a borda do quadro, ou além dela, move o quadro nessa direção: ao mover ou redimensionar um objeto, ao desenhar uma moldura, forma, texto ou traço livre, ao selecionar uma área e ao puxar uma linha.
+- Levar o mouse arrastando até a borda do quadro, ou além dela, move o quadro nessa direção: ao mover ou redimensionar um objeto, ao desenhar um grupo, forma, texto ou traço livre, ao selecionar uma área e ao puxar uma linha.
 - A caixa do texto acompanha o conteúdo e quebra de linha a partir de 320 px. As alças laterais fixam outra largura; a altura sempre acompanha o conteúdo.
 - Com vários textos selecionados, a barra superior altera fonte, tamanho, cor, negrito e itálico de todos de uma vez.
 - Um quadro vazio mostra uma dica de como começar.
@@ -91,8 +91,8 @@ Alfinetes, linhas, molduras e legendas ficam no conteúdo JSON, sem mudança no 
 - `Shift+arrastar` desenha um retângulo que seleciona tudo o que ele tocar, mesmo começando sobre um objeto. Linhas entram só por `Ctrl+clique`.
 - Objetos selecionados juntos são movidos, redimensionados, rotacionados, excluídos e copiados juntos. Os alfinetes cravados neles acompanham.
 - O botão direito em um objeto reduz a seleção a ele.
-- Com Texto ou Forma, um clique em área vazia cria no tamanho padrão e um arraste define o tamanho (no texto, a largura). A Moldura só é criada arrastando. O clique que só fecha um texto, legenda ou menu aberto não cria nada.
-- Com Selecionar, dois cliques em área vazia criam um texto. Dois cliques em um texto, imagem ou nome de moldura editam, também com as ferramentas Texto, Forma e Moldura.
+- Com Texto ou Forma, um clique em área vazia cria no tamanho padrão e um arraste define o tamanho (no texto, a largura). O Grupo só é criado arrastando. O clique que só fecha um texto, legenda ou menu aberto não cria nada.
+- Com Selecionar, dois cliques em área vazia criam um texto. Dois cliques em um texto, imagem ou nome de grupo editam, também com as ferramentas Texto, Forma e Grupo.
 - Arrastar com o botão do meio do mouse move a visão do quadro, com qualquer ferramenta e sobre qualquer item. Com Selecionar, arrastar uma área vazia também move.
 - O layout ocupa a área principal da tela, com cabeçalho compacto e fundo pontilhado tipo quadro infinito.
 - Texto novo ou existente é editado em painel HTML inline no próprio canvas.

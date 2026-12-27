@@ -43,7 +43,7 @@ Pistas, quadro de ligações e anotações em um só lugar, e tudo fica no seu c
 
 - Textos, caixas e círculos, criados com um clique ou arrastando para definir o tamanho.
 - Alfinetes ligados por linhas, que acompanham os itens presos neles, e desenho livre.
-- Molduras nomeadas, que movem o que está dentro delas.
+- Grupos com nome, que movem e redimensionam o que está dentro deles.
 - Formatação nos textos: título, negrito, itálico, listas e tarefas que se marcam com um clique.
 - Links entre objetos (`#id` ou `[nome](#id)`), com os textos relacionados no menu do botão direito.
 - Busca nos textos, rótulos e legendas.
@@ -81,7 +81,7 @@ Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos a
 | `S` | Selecionar |
 | `T` | Texto |
 | `C` / `O` | Forma: caixa ou círculo |
-| `F` | Moldura |
+| `F` | Grupo |
 | `A` | Alfinete |
 | `L` | Linha |
 | `D` | Desenho livre |
