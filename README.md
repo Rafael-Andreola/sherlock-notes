@@ -93,6 +93,7 @@ Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos a
 | `Ctrl+X` | Recortar objetos |
 | `Ctrl+D` | Duplicar a seleção |
 | `Setas` / `Shift+setas` | Mover a seleção |
+| `Ctrl+]` / `Ctrl+[` | Trazer para frente e enviar para trás |
 | `Delete` | Excluir a seleção |
 | `Ctrl+Z` / `Ctrl+Y` | Desfazer e refazer |
 | `Ctrl+clique` | Adicionar ou remover da seleção |

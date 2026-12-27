@@ -149,6 +149,31 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     openUpdates.push(before);
   }
 
+  /** Puts the items on screen in the order of their layers, which is how the board opens. */
+  function restack(): void {
+    [...renderedNodes]
+      .sort(([a, first], [b, second]) =>
+        (renderedElements.get(a)!.z_index - renderedElements.get(b)!.z_index) || (first.zIndex() - second.zIndex()))
+      .forEach(([, node]) => node.moveToTop());
+    orderFrames(layer);
+    layer.batchDraw();
+  }
+
+  /** Brings the items in front of all the others or sends them behind, keeping their order among themselves. */
+  function moveInStack(ids: string[], toFront: boolean): void {
+    // Frames always stay behind, and pins and strings always on top.
+    const stack = [...renderedElements.values()]
+      .filter((element) => !isFrame(element) && !isPinOrString(element) && renderedNodes.has(element.id))
+      .sort((a, b) => renderedNodes.get(a.id)!.zIndex() - renderedNodes.get(b.id)!.zIndex());
+    const moving = stack.filter((element) => ids.includes(element.id));
+    const there = toFront ? stack.slice(-moving.length) : stack.slice(0, moving.length);
+    if (moving.length === 0 || moving.every((element) => there.includes(element))) return;
+    const layers = stack.map((element) => element.z_index);
+    const base = toFront ? Math.max(...layers) + 1 : Math.min(...layers) - moving.length;
+    moving.forEach((element, index) => changeElement(element, { z_index: base + index }));
+    restack();
+  }
+
   function getNodeCenter(node: Konva.Node): { x: number; y: number } {
     const rect = node.getClientRect({ relativeTo: layer });
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
@@ -894,7 +919,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           width: payload.width,
           height: payload.height,
           rotation: 0,
-          z_index: renderedElements.size,
+          z_index: Math.max(-1, ...[...renderedElements.values()].map((item) => item.z_index)) + 1,
           content: payload.content,
         }),
       },
@@ -921,6 +946,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
         content: element.content,
       }),
     }));
+    restack();
   }
 
   const toolMenuButton = document.querySelector<HTMLButtonElement>("#tool-menu-button");
@@ -1141,6 +1167,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     else if (action === "edit-title") editFrameTitle(element);
     else if (action === "edit-string-text") void editStringText(element);
     else if (action === "copy-id") void copyId(element);
+    else if (action === "to-front" || action === "to-back") moveInStack([element.id], action === "to-front");
     else if (action === "duplicate") {
       void createElement({
         type: element.type,
@@ -1586,6 +1613,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       redrawElement(element);
       void persistElement(element);
     });
+    restack();
     refreshLinkedArrows();
     refreshMentions();
     return { kind: "update", befores: current };
@@ -1636,7 +1664,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   /** The selected elements that can be copied: pins, strings and old arrows are left out. */
   function copyableSelection(): BoardElement[] {
     return selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
-      .filter((element) => element.type !== "arrow" && !isPinOrString(element));
+      .filter((element) => element.type !== "arrow" && !isPinOrString(element))
+      // Copies are created in this order, so they overlap as the originals do.
+      .sort((a, b) => (renderedNodes.get(a.id)?.zIndex() ?? 0) - (renderedNodes.get(b.id)?.zIndex() ?? 0));
   }
 
   /** The copies take the selection, so the next Ctrl+D goes on from them. */
@@ -1760,6 +1790,12 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       event.preventDefault();
       if (key === "a") selectAll();
       else if (!event.repeat) void duplicateSelection();
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "]" || key === "[")) {
+      event.preventDefault();
+      moveInStack(selection.ids(), key === "]");
       return;
     }
 
