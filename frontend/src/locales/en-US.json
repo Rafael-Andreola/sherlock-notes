@@ -169,6 +169,10 @@
     "otherColor": "Other color"
   },
   "object": {
+    "stringText": "Text on the string",
+    "stringTextField": "Leave it empty to remove the text",
+    "textAbove": "Text above the string",
+    "textBelow": "Text below the string",
     "copyId": "Copy ID",
     "editText": "Edit text",
     "caption": "Caption",
@@ -386,6 +390,7 @@
     "pins": {
       "stick": "A pin sticks to the item under it and follows when the item moves.",
       "connect": "To connect two pins, drag from one to the other or click one and then the other.",
+      "label": "To write on a string, double click it. The text follows the string and can sit above or below it.",
       "tied": "Right-clicking a pinned object lists the objects that strings tie to it. Click one to go to it.",
       "title": "Pins and strings"
     },

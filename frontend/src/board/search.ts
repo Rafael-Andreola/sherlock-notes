@@ -1,3 +1,4 @@
+import { isString } from "./pins";
 import { msg, type MessageKey } from "../services/i18n";
 import type { BoardElement } from "../models/domain";
 import { frameTitle, isFrame } from "./frames";
@@ -46,6 +47,7 @@ const oneLine = (text: string): string => text.normalize("NFC").replace(/\s+/g, 
 /** The words an element shows: a text, the title of a frame, or the label and caption of an image. */
 function searchableFields(element: BoardElement, labelOf: (id: string) => string | null): { kind: MessageKey; text: string }[] {
   const { content } = element;
+  if (isString(element)) return [{ kind: msg("kinds.string"), text: String(content.label ?? "") }];
   if (isFrame(element)) return [{ kind: msg("tools.frame"), text: frameTitle(element) }];
   if (element.type === "text") {
     // A bare mention is read on the board as the name of what it points to.

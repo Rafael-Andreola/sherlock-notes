@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { msg, t } from "../services/i18n";
 import { computed, ref, watch } from "vue";
-import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
+import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, Type, ArrowUpFromLine, ArrowDownFromLine, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
 import { photoFrame } from "../board/photo";
-import { PIN_COLORS, isPinOrString } from "../board/pins";
+import { PIN_COLORS, isPinOrString, isString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import { FONT_OPTIONS, fontLabel } from "../board/text-prefs";
 import { LINE_STYLES } from "../board/drawing-prefs";
@@ -13,7 +13,7 @@ import LineStyleIcon from "./LineStyleIcon.vue";
 
 const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
 const emit = defineEmits<{
-  property: [property: string, value: string | number];
+  property: [property: string, value: string | number | boolean];
   action: [action: ObjectAction];
 }>();
 
@@ -94,6 +94,14 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       :aria-label="t(option.label)"
       @click="emit('property', 'color', option.value)"
     ></button>
+    <template v-if="isString(element)">
+      <span class="object-context-divider" aria-hidden="true"></span>
+      <button type="button" :title="t('object.stringText')" :aria-label="t('object.stringText')" @click="emit('action', 'edit-string-text')"><Type :size="15" /></button>
+      <template v-if="element.content.label">
+        <button type="button" :title="t('object.textAbove')" :aria-label="t('object.textAbove')" :class="{ 'is-active': element.content.labelBelow !== true }" @click="emit('property', 'labelBelow', false)"><ArrowUpFromLine :size="15" /></button>
+        <button type="button" :title="t('object.textBelow')" :aria-label="t('object.textBelow')" :class="{ 'is-active': element.content.labelBelow === true }" @click="emit('property', 'labelBelow', true)"><ArrowDownFromLine :size="15" /></button>
+      </template>
+    </template>
   </template>
 
   <template v-else-if="isFrame(element)">

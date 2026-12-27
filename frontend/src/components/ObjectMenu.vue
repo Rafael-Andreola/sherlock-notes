@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { t } from "../services/i18n";
 import { computed } from "vue";
-import { Captions, Copy, Hash, Pencil, Tag, Trash2 } from "@lucide/vue";
+import { Captions, Copy, Hash, Pencil, Tag, Trash2, Type } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
-import { isPinOrString } from "../board/pins";
+import { isPinOrString, isString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import type { Backlink } from "../board/search";
 
@@ -18,6 +18,7 @@ const canDuplicate = computed(() => !isPinOrString(props.element) && props.eleme
   <button v-if="element.type === 'text'" type="button" role="menuitem" @click="emit('action', 'edit-text')"><Pencil :size="15" />{{ t('object.editText') }}</button>
   <button v-if="element.type === 'image'" type="button" role="menuitem" @click="emit('action', 'edit-caption')"><Captions :size="15" />{{ t('object.caption') }}</button>
   <button v-if="element.type === 'image'" type="button" role="menuitem" @click="emit('action', 'edit-label')"><Tag :size="15" />{{ t('object.label') }}</button>
+  <button v-if="isString(element)" type="button" role="menuitem" @click="emit('action', 'edit-string-text')"><Type :size="15" />{{ t('object.stringText') }}</button>
   <button v-if="isFrame(element)" type="button" role="menuitem" @click="emit('action', 'edit-title')"><Pencil :size="15" />{{ t('object.rename') }}</button>
   <button v-if="canDuplicate" type="button" role="menuitem" @click="emit('action', 'duplicate')"><Copy :size="15" />{{ t('object.duplicate') }}</button>
   <button type="button" role="menuitem" class="context-danger" @click="emit('action', 'delete')"><Trash2 :size="15" />{{ t('common.delete') }}</button>

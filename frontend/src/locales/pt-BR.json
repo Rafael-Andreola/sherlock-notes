@@ -169,6 +169,10 @@
     "otherColor": "Outra cor"
   },
   "object": {
+    "stringText": "Texto na linha",
+    "stringTextField": "Deixe vazio para tirar o texto",
+    "textAbove": "Texto acima da linha",
+    "textBelow": "Texto abaixo da linha",
     "copyId": "Copiar ID",
     "editText": "Editar texto",
     "caption": "Legenda",
@@ -386,6 +390,7 @@
     "pins": {
       "stick": "O alfinete prende no item embaixo dele e acompanha quando o item se move.",
       "connect": "Para ligar dois alfinetes, arraste de um até o outro ou clique em um e depois no outro.",
+      "label": "Para escrever numa linha, dê dois cliques nela. O texto acompanha a linha e pode ficar acima ou abaixo.",
       "tied": "O botão direito em um objeto com alfinete mostra os objetos que as linhas ligam a ele. Clique em um para ir até ele.",
       "title": "Alfinetes e linhas"
     },
