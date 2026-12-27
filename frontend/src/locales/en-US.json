@@ -336,6 +336,7 @@
     "captureKey": "Capture what was copied, even from another program",
     "board": {
       "paste": "Paste a screenshot with Ctrl+V.",
+      "replaceImage": "To change the photo of an image, select it and paste another with Ctrl+V. The frame and caption stay.",
       "create": "With Text or Shape, click an empty area to create one, or drag to set its size.",
       "doubleClick": "With Select, double-clicking an empty area creates a text.",
       "drawing": "With Freehand drawing (D), pick the color, stroke (solid, dashed or dotted) and width in the top bar.",

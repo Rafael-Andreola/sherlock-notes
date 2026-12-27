@@ -14,6 +14,7 @@ const tools = ["select", "text", "shape", "frame", "pin", "string", "drawing", "
 const sections = [
   { title: msg("session.board"), items: [
     msg("help.board.paste"),
+    msg("help.board.replaceImage"),
     msg("help.board.create"),
     msg("help.board.doubleClick"),
     msg("help.board.drawing"),

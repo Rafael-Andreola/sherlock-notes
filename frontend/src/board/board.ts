@@ -1542,6 +1542,37 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     boardPasteOffset += 24;
   }
 
+  /** The image that a paste would fill: the only one selected, unless it is what was just copied. */
+  function pasteTarget(): BoardElement | undefined {
+    const [id, ...others] = selection.ids();
+    const element = id && others.length === 0 ? renderedElements.get(id) : undefined;
+    return element?.type === "image" && !boardClipboard.some((copy) => copy.id === element.id) ? element : undefined;
+  }
+
+  /** Changes the photo and keeps the frame, caption and cross. Label and folder stay with the old image. */
+  async function replaceImage(id: string, src: string, name: string): Promise<void> {
+    const image = new window.Image();
+    image.src = src;
+    try {
+      await image.decode();
+    } catch {
+      void alertDialog(t("errors.addImage"));
+      return;
+    }
+    // It may have been deleted while the new photo was loading.
+    const element = renderedElements.get(id);
+    if (!element) return;
+    const before = cloneElement(element);
+    const { label: _label, folder: _folder, ...kept } = element.content;
+    element.content = { ...kept, src, name };
+    // The longest side stays, with the proportions of the new photo.
+    const scale = Math.max(element.width, element.height) / Math.max(image.naturalWidth, image.naturalHeight);
+    element.width = Math.max(40, image.naturalWidth * scale);
+    element.height = Math.max(40, image.naturalHeight * scale);
+    rerenderObjectElement(element, before);
+    refreshMentions();
+  }
+
   window.addEventListener("keydown", (event) => {
     if (stageContainer.getClientRects().length === 0) return;
     if (event.key === "Escape") {
@@ -1573,7 +1604,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
 
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-      if (boardClipboard.length > 0) {
+      // With an image selected the paste event decides, as the system clipboard may hold a new photo.
+      if (boardClipboard.length > 0 && !pasteTarget()) {
         event.preventDefault();
         void pasteBoardClipboard();
       }
@@ -1746,12 +1778,17 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const fileFromFiles = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
     const item = Array.from(event.clipboardData?.items ?? []).find((clipboardItem) => clipboardItem.type.startsWith("image/"));
     const file = fileFromFiles ?? item?.getAsFile();
+    const replaced = pasteTarget();
+    const usePhoto = (src: string, name: string): void => {
+      if (replaced) void replaceImage(replaced.id, src, name);
+      else insertPastedImageSource(src, name);
+    };
     if (file) {
       event.preventDefault();
       const reader = new FileReader();
       reader.onload = () => {
         const src = String(reader.result ?? "");
-        if (src) insertPastedImageSource(src, file.name);
+        if (src) usePhoto(src, file.name);
       };
       reader.readAsDataURL(file);
       return;
@@ -1760,9 +1797,10 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (window.sherlockDesktop?.readClipboardImage) {
       event.preventDefault();
       void window.sherlockDesktop.readClipboardImage().then((payload) => {
-        if (payload?.src) insertPastedImageSource(payload.src, payload.name);
+        if (payload?.src) usePhoto(payload.src, payload.name);
+        else if (replaced) void pasteBoardClipboard();
       });
-    }
+    } else if (replaced) void pasteBoardClipboard();
   }, { signal: listeners.signal });
 
   const resizeObserver = new ResizeObserver(() => {
