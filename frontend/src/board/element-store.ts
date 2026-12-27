@@ -164,13 +164,13 @@ export function createElementStore(board: BoardContext) {
   }
 
   /** New elements like the given ones, moved by `offset` and undone together. */
-  async function createCopies(sources: BoardElement[], offset: number): Promise<string[]> {
+  async function createCopies(sources: BoardElement[], offset: { x: number; y: number }): Promise<string[]> {
     const copyIds: string[] = [];
     for (const source of sources) {
       const copy = await createElement({
         type: source.type,
-        x: source.x + offset,
-        y: source.y + offset,
+        x: source.x + offset.x,
+        y: source.y + offset.y,
         width: source.width,
         height: source.height,
         content: cloneElement(source).content,

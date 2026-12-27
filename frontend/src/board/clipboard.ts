@@ -17,16 +17,16 @@ export function createClipboard(board: BoardContext) {
 
   let boardClipboard: BoardElement[] = [];
 
-  let boardPasteOffset = 24;
+  /** Middle of what was copied, taken then because a cut removes it from the board. */
+  let boardCopyMiddle = { x: 0, y: 0 };
 
   /** Written to the system clipboard on copy, to tell that nothing was copied since. */
   let boardCopyMark = "";
 
   async function pasteBoardClipboard(): Promise<void> {
     if (boardClipboard.length === 0) return;
-    const offset = boardPasteOffset;
-    boardPasteOffset += 24;
-    await board.store.createCopies(boardClipboard, offset);
+    const point = board.view.getCanvasPosition() ?? board.view.viewCenter();
+    await board.store.createCopies(boardClipboard, { x: point.x - boardCopyMiddle.x, y: point.y - boardCopyMiddle.y });
   }
 
   /** The selected elements that can be copied: pins, strings and old arrows are left out. */
@@ -37,11 +37,21 @@ export function createClipboard(board: BoardContext) {
       .sort((a, b) => (renderedNodes.get(a.id)?.zIndex() ?? 0) - (renderedNodes.get(b.id)?.zIndex() ?? 0));
   }
 
+  /** Middle of the area the elements take on the board. */
+  function middleOf(elements: BoardElement[]): { x: number; y: number } {
+    const boxes = elements.flatMap(({ id }) =>
+      renderedNodes.get(id)?.getClientRect({ relativeTo: stage, skipShadow: true }) ?? []);
+    return {
+      x: (Math.min(...boxes.map((box) => box.x)) + Math.max(...boxes.map((box) => box.x + box.width))) / 2,
+      y: (Math.min(...boxes.map((box) => box.y)) + Math.max(...boxes.map((box) => box.y + box.height))) / 2,
+    };
+  }
+
   /** The copies take the selection, so the next Ctrl+D goes on from them. */
   async function duplicateSelection(): Promise<void> {
     const sources = copyableSelection();
     if (sources.length === 0) return;
-    board.selection.set(await board.store.createCopies(sources, 24));
+    board.selection.set(await board.store.createCopies(sources, { x: 24, y: 24 }));
   }
 
   /** The image that a pasted photo would fill: the only one selected. */
@@ -128,6 +138,7 @@ export function createClipboard(board: BoardContext) {
 
     event.preventDefault();
     boardClipboard = copied.map(cloneElement);
+    boardCopyMiddle = middleOf(copied);
     boardCopyMark = `${Date.now()}-${Math.random()}`;
     event.clipboardData.setData(BOARD_COPY_TYPE, boardCopyMark);
     return copied;
@@ -137,16 +148,11 @@ export function createClipboard(board: BoardContext) {
    * Copied objects stay here, and the system clipboard only gets a mark of that copy. Whatever is
    * copied afterwards, a print for instance, replaces the mark and is what gets pasted.
    */
-  window.addEventListener("copy", (event) => {
-    if (copySelection(event)) boardPasteOffset = 24;
-  }, { signal });
+  window.addEventListener("copy", (event) => void copySelection(event), { signal });
 
   window.addEventListener("cut", (event) => {
     const cut = copySelection(event);
-    if (!cut) return;
-    // The first paste puts them back where they were.
-    boardPasteOffset = 0;
-    void board.store.deleteElements(cut.map(({ id }) => id));
+    if (cut) void board.store.deleteElements(cut.map(({ id }) => id));
   }, { signal });
 
   window.addEventListener("paste", (event) => {

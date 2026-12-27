@@ -90,6 +90,7 @@ Alfinetes, linhas, grupos, molduras de imagem e legendas ficam no conteúdo JSON
 - `Ctrl+clique` adiciona ou remove um objeto da seleção, inclusive alfinetes e linhas.
 - `Ctrl+A` seleciona tudo. `Ctrl+D` duplica a seleção e `Ctrl+X` a recorta; como na cópia, alfinetes e linhas ficam de fora, e os cravados em um item recortado saem com ele (`Ctrl+Z` traz de volta).
 - Pelo menu do botão direito, ou com `Ctrl+]` e `Ctrl+[`, um item vai para a frente ou para trás dos outros. Molduras ficam sempre atrás, e alfinetes e linhas sempre por cima.
+- `Ctrl+V` cola os objetos copiados ou recortados centrados na posição do mouse.
 - As setas movem a seleção em 1 ponto, ou 10 com `Shift`. Uma tecla mantida é desfeita de uma vez.
 - `Shift+arrastar` desenha um retângulo que seleciona tudo o que ele tocar, mesmo começando sobre um objeto. Linhas entram só por `Ctrl+clique`.
 - Objetos selecionados juntos são movidos, redimensionados, rotacionados, excluídos e copiados juntos. Os alfinetes cravados neles acompanham.
