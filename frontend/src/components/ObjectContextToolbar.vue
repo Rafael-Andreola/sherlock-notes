@@ -98,6 +98,15 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       <span class="object-context-divider" aria-hidden="true"></span>
       <button type="button" :title="t('object.stringText')" :aria-label="t('object.stringText')" @click="emit('action', 'edit-string-text')"><Type :size="15" /></button>
       <template v-if="element.content.label">
+        <select
+          :value="element.content.fontFamily ?? ''"
+          :title="t('text.font')"
+          :aria-label="t('text.font')"
+          @change="emit('property', 'fontFamily', ($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">{{ fontLabel(FONT_OPTIONS[0]) }}</option>
+          <option v-for="font in FONT_OPTIONS.slice(1)" :key="font.id" :value="font.family">{{ fontLabel(font) }}</option>
+        </select>
         <button type="button" :title="t('object.textAbove')" :aria-label="t('object.textAbove')" :class="{ 'is-active': element.content.labelBelow !== true }" @click="emit('property', 'labelBelow', false)"><ArrowUpFromLine :size="15" /></button>
         <button type="button" :title="t('object.textBelow')" :aria-label="t('object.textBelow')" :class="{ 'is-active': element.content.labelBelow === true }" @click="emit('property', 'labelBelow', true)"><ArrowDownFromLine :size="15" /></button>
       </template>
