@@ -10,7 +10,7 @@ Pastas de imagens mais fáceis, textos colados direto no quadro e novos atalhos.
 
 ### Novo
 - Copie um texto em qualquer programa e aperte Ctrl+V no quadro: ele aparece onde o mouse está.
-- Mais atalhos: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica e as setas movem a seleção (com Shift, de 10 em 10).
+- Mais atalhos: Ctrl+A seleciona tudo, Ctrl+X recorta para colar onde o mouse está, Ctrl+D duplica e as setas movem a seleção (com Shift, de 10 em 10).
 - Escolha o que fica por cima: clique com o botão direito em um objeto e use Trazer para frente ou Enviar para trás (Ctrl+] e Ctrl+[).
 
 ### Melhorias
@@ -18,6 +18,8 @@ Pastas de imagens mais fáceis, textos colados direto no quadro e novos atalhos.
 - Use **Selecionar** para mover várias imagens de uma vez, **Adicionar imagens** para encher uma pasta e **Excluir pasta** para desfazê-la sem apagar as imagens.
 
 ### Correções
+- Um texto recortado ou copiado do quadro agora pode ser colado na legenda de uma imagem, dentro de outro texto ou em outro programa.
+- Os objetos colados com Ctrl+V agora aparecem onde o mouse está, e não mais perto de onde foram copiados.
 - Abrir o app quando ele já está aberto agora mostra a janela que você tinha. Antes, abria uma segunda, que podia perder o tema e o idioma.
 
 ## 1.5.2 - 2026-12-27
