@@ -3,7 +3,7 @@ import { msg, t } from "../services/i18n";
 import { computed, ref, watch } from "vue";
 import { Bold, Italic, Minus, Plus, Pencil, Copy, Trash2, PaintBucket, Captions, CircleX, Circle, Square, Hash, Image, Type, ArrowUpFromLine, ArrowDownFromLine, RectangleHorizontal, RectangleVertical } from "@lucide/vue";
 import type { BoardElement, ObjectAction } from "../models/domain";
-import { photoFrame } from "../board/photo";
+import { photoFilter, photoFrame } from "../board/photo";
 import { PIN_COLORS, isPinOrString, isString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import { FONT_OPTIONS, fontLabel } from "../board/text-prefs";
@@ -21,6 +21,14 @@ const frames = [
   { value: "none", label: msg("photo.noFrame"), icon: Image },
   { value: "polaroid", label: msg("photo.polaroid"), icon: RectangleVertical },
   { value: "instant", label: msg("photo.instant"), icon: RectangleHorizontal },
+] as const;
+const filters = [
+  { value: "none", label: msg("photo.noFilter") },
+  { value: "gray", label: msg("photo.gray") },
+  { value: "sepia", label: msg("photo.sepia") },
+  { value: "red", label: msg("photo.red") },
+  { value: "invert", label: msg("photo.invert") },
+  { value: "contrast", label: msg("photo.contrast") },
 ] as const;
 const pinned = computed(() => isPinOrString(props.element));
 const color = computed(() => {
@@ -197,6 +205,14 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
       @click="emit('property', 'frame', frame.value)"
     ><component :is="frame.icon" :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
+    <select
+      :value="photoFilter(element)"
+      :title="t('photo.filter')"
+      :aria-label="t('photo.filter')"
+      @change="emit('property', 'filter', ($event.target as HTMLSelectElement).value)"
+    >
+      <option v-for="filter in filters" :key="filter.value" :value="filter.value">{{ t(filter.label) }}</option>
+    </select>
     <select
       :value="isMixed('fontFamily') ? 'mixed' : element.content.fontFamily ?? ''"
       :title="t('text.font')"

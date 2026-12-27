@@ -194,7 +194,14 @@
     "noFrame": "Sem moldura",
     "polaroid": "Polaroid",
     "instant": "Instantânea deitada",
-    "cross": "X vermelho"
+    "cross": "X vermelho",
+    "filter": "Filtro",
+    "noFilter": "Sem filtro",
+    "gray": "Cinza",
+    "sepia": "Sépia",
+    "red": "Avermelhado",
+    "invert": "Negativo",
+    "contrast": "Alto contraste"
   },
   "images": {
     "labelSaved": "Rótulo salvo",
