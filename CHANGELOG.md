@@ -7,6 +7,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 ## 1.4.1 - 2026-12-27
 
 ### Correções
+- Depois de copiar um objeto do quadro, o Ctrl+V continuava colando esse objeto mesmo que você copiasse um print ou outra imagem. Agora vale sempre a última cópia.
 - Agora dá para trocar a fonte do texto de uma linha: selecione a linha e escolha a fonte na barra.
 
 ## 1.4.0 - 2026-12-27

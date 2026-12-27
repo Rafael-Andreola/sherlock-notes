@@ -33,6 +33,8 @@ const AUTO_TEXT_WIDTH = 320;
 const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 /** Tools that create where the board is pressed; a drag sets the size. */
 const PLACING_TOOLS = ["text", "shape", "frame"];
+/** Clipboard entry that stands for objects copied on the board. */
+const BOARD_COPY_TYPE = "application/x-sherlock-board";
 
 const boardThemeCallbacks = new Set<(dark: boolean) => void>();
 
@@ -95,6 +97,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
   const renderedNodes = new Map<string, Konva.Node>();
   let boardClipboard: BoardElement[] = [];
   let boardPasteOffset = 24;
+  /** Written to the system clipboard on copy, to tell that nothing was copied since. */
+  let boardCopyMark = "";
   const persistenceQueues = new Map<string, Promise<void>>();
   const pendingPersistence = new Map<string, BoardElement>();
 
@@ -1566,11 +1570,11 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     boardPasteOffset += 24;
   }
 
-  /** The image that a paste would fill: the only one selected, unless it is what was just copied. */
+  /** The image that a pasted photo would fill: the only one selected. */
   function pasteTarget(): BoardElement | undefined {
     const [id, ...others] = selection.ids();
     const element = id && others.length === 0 ? renderedElements.get(id) : undefined;
-    return element?.type === "image" && !boardClipboard.some((copy) => copy.id === element.id) ? element : undefined;
+    return element?.type === "image" ? element : undefined;
   }
 
   /** Changes the photo and keeps the frame, caption and cross. Label and folder stay with the old image. */
@@ -1613,26 +1617,6 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     }
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
-      const copied = selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
-        .filter((element) => element.type !== "arrow" && !isPinOrString(element));
-      if (copied.length === 0) return;
-
-      event.preventDefault();
-      boardClipboard = copied.map(cloneElement);
-      boardPasteOffset = 24;
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-      // With an image selected the paste event decides, as the system clipboard may hold a new photo.
-      if (boardClipboard.length > 0 && !pasteTarget()) {
-        event.preventDefault();
-        void pasteBoardClipboard();
-      }
       return;
     }
 
@@ -1793,10 +1777,42 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     image.src = src;
   }
 
+  /**
+   * Copied objects stay here, and the system clipboard only gets a mark of that copy. Whatever is
+   * copied afterwards, a print for instance, replaces the mark and is what gets pasted.
+   */
+  window.addEventListener("copy", (event) => {
+    if (stageContainer.getClientRects().length === 0 || !event.clipboardData) return;
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+      return;
+    }
+    // Text marked on the page is copied as usual.
+    if (window.getSelection()?.toString()) return;
+
+    const copied = selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
+      .filter((element) => element.type !== "arrow" && !isPinOrString(element));
+    if (copied.length === 0) return;
+
+    event.preventDefault();
+    boardClipboard = copied.map(cloneElement);
+    boardPasteOffset = 24;
+    boardCopyMark = `${Date.now()}-${Math.random()}`;
+    event.clipboardData.setData(BOARD_COPY_TYPE, boardCopyMark);
+  }, { signal: listeners.signal });
+
   window.addEventListener("paste", (event) => {
     if (stageContainer.getClientRects().length === 0) return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+      return;
+    }
+
+    const mark = event.clipboardData?.getData(BOARD_COPY_TYPE);
+    if (mark) {
+      event.preventDefault();
+      // A mark left by another board has nothing to paste here.
+      if (mark === boardCopyMark) void pasteBoardClipboard();
       return;
     }
 
@@ -1823,9 +1839,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       event.preventDefault();
       void window.sherlockDesktop.readClipboardImage().then((payload) => {
         if (payload?.src) usePhoto(payload.src, payload.name);
-        else if (replaced) void pasteBoardClipboard();
       });
-    } else if (replaced) void pasteBoardClipboard();
+    }
   }, { signal: listeners.signal });
 
   const resizeObserver = new ResizeObserver(() => {
