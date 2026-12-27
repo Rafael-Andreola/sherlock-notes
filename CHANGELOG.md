@@ -6,13 +6,15 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ## 1.7.0 - 2026-12-27
 
+Cole textos direto no quadro, ganhe tempo com novos atalhos e escolha o que fica por cima.
+
 ### Novo
-- Copie um texto em qualquer programa e dê Ctrl+V no quadro: ele vira um texto onde o mouse está.
-- Novos atalhos no quadro: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica a seleção e as setas a movem (com Shift, de 10 em 10).
-- Botão direito em um objeto, **Trazer para frente** ou **Enviar para trás** (Ctrl+] e Ctrl+[).
+- Copie um texto em qualquer programa e aperte Ctrl+V no quadro: ele aparece onde o mouse está.
+- Mais atalhos: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica e as setas movem a seleção (com Shift, de 10 em 10).
+- Escolha o que fica por cima: clique com o botão direito em um objeto e use Trazer para frente ou Enviar para trás (Ctrl+] e Ctrl+[).
 
 ### Correções
-- Abrir o app com ele já aberto agora traz a janela para a frente, em vez de abrir uma segunda, que podia perder o tema e o idioma.
+- Abrir o app quando ele já está aberto agora mostra a janela que você tinha. Antes, abria uma segunda, que podia perder o tema e o idioma.
 
 ## 1.5.2 - 2026-12-27
 
@@ -21,72 +23,86 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ## 1.5.1 - 2026-12-27
 
+Trocar a foto de uma imagem ficou mais fácil.
+
 ### Correções
-- Copiar uma imagem do próprio quadro e dar Ctrl+V com outra imagem selecionada agora troca a foto dela, mantendo a moldura e a legenda.
+- Para repetir no quadro uma foto que já está nele, copie a imagem, selecione outra e aperte Ctrl+V. A foto é trocada, e a moldura e a legenda continuam as mesmas.
 
 ## 1.5.0 - 2026-12-27
 
+Molduras que crescem junto com o que está dentro, e um Ctrl+V mais confiável.
+
 ### Melhorias
-- Ao redimensionar uma moldura, o que está dentro dela é redimensionado junto. Ctrl+Z desfaz tudo de uma vez.
+- Ao aumentar ou diminuir uma moldura, tudo o que está dentro dela muda de tamanho junto. Um único Ctrl+Z desfaz o ajuste inteiro.
 
 ### Correções
-- Depois de copiar um objeto do quadro, o Ctrl+V continuava colando esse objeto mesmo que você copiasse um print ou outra imagem. Agora vale sempre a última cópia.
+- O Ctrl+V agora cola sempre o que você copiou por último. Antes, um objeto copiado do quadro continuava sendo colado, mesmo depois de você copiar um print ou outra imagem.
 - Agora dá para trocar a fonte do texto de uma linha: selecione a linha e escolha a fonte na barra.
 
 ## 1.4.0 - 2026-12-27
 
+Escreva nas linhas, troque fotos sem perder a legenda e escolha as fontes do seu jeito.
+
 ### Novo
-- Dá para escrever em uma linha entre alfinetes (dois cliques nela), acima ou abaixo. O texto acompanha a linha quando as coisas se movem.
-- A fonte da legenda das imagens agora pode ser trocada: selecione a imagem e escolha a fonte na barra.
-- Para trocar a foto de uma imagem, selecione-a e cole outra com Ctrl+V: a moldura e a legenda ficam.
-- A cor da letra mostra as 5 últimas cores usadas, para repetir com um clique.
+- Escreva nas linhas entre alfinetes: dê dois cliques na linha e digite, acima ou abaixo dela. O texto acompanha a linha quando você move as coisas.
+- Escolha a fonte das legendas: selecione a imagem e troque a fonte na barra.
+- Troque a foto de uma imagem sem refazer nada: selecione-a e cole a nova com Ctrl+V. A moldura e a legenda continuam as mesmas.
+- Suas 5 últimas cores de letra ficam à mão, para usar de novo com um clique.
 
 ### Melhorias
-- A fonte escolhida continua valendo para os próximos textos e legendas, mesmo depois de fechar o app.
+- O app lembra a fonte que você escolheu e a usa nos próximos textos e legendas, mesmo depois de fechar e abrir de novo.
 
 ## 1.3.0 - 2026-12-26
 
+Renomeie links de imagens direto no quadro.
+
 ### Novo
-- Botão direito em uma imagem do quadro, **Alterar rótulo**: dá para mudar o nome que os links para ela mostram sem ir até a aba Imagens.
+- Clique com o botão direito em uma imagem e escolha Alterar rótulo para mudar o nome que aparece nos links para ela, sem precisar ir até a aba Imagens.
 
 ## 1.2.1 - 2026-12-26
 
+Correção para as atualizações do app.
+
 ### Correções
-- Depois de atualizar, o app podia continuar mostrando as telas da versão anterior.
+- Depois de uma atualização, o app já mostra as telas novas. Antes, ele podia continuar exibindo as da versão anterior.
 
 ## 1.2.0 - 2026-12-26
 
+O app agora também fala inglês e tem mais fontes.
+
 ### Novo
-- O app em português ou inglês. Ele segue o idioma do computador, e dá para trocar na lista de casos ou na engrenagem do caso. Os seus textos não mudam.
-- Mais fontes para os textos do quadro: Inter, Lora e Caveat.
+- Use o app em português ou em inglês. Ele começa no idioma do seu computador, e você pode trocar na lista de casos ou na engrenagem do caso. O que você escreveu não muda.
+- Três fontes novas para os textos do quadro: Inter, Lora e Caveat.
 
 ### Melhorias
-- Topo da lista de casos mais limpo: Feedback, GitHub e Apoiar passaram para o rodapé.
+- O topo da lista de casos ficou mais limpo: Feedback, GitHub e Apoiar agora estão no rodapé.
 
 ## 1.1.0 - 2026-12-26
 
+Acompanhe o que muda no app e, se quiser, apoie o projeto.
+
 ### Novo
-- Botão Novidades na lista de casos, com o que mudou em cada versão.
-- Botão Apoiar na lista de casos, para ajudar o projeto com um Pix.
+- Em Novidades, na lista de casos, você vê o que mudou em cada versão.
+- Gostou do app? Pelo botão Apoiar, na lista de casos, dá para contribuir com um Pix.
 
 ## 1.0.0 - 2026-12-26
 
-Primeira versão estável.
+A primeira versão estável do Sherlock Notes.
 
 ### Novo
-- Modo escuro também na lista de casos.
-- Cor, estilo de linha e espessura no desenho livre.
-- O menu de um objeto lista o que os alfinetes e linhas ligam a ele.
-- Ao abrir um caso, o quadro já mostra tudo o que há nele.
-- A lista de casos mostra a versão do app e se há uma versão nova.
-- Feedback e link para o projeto no GitHub.
+- A lista de casos também tem modo escuro.
+- No desenho livre, escolha a cor, o estilo e a espessura do traço.
+- No menu de um objeto, veja tudo o que está ligado a ele por alfinetes e linhas.
+- Ao abrir um caso, o quadro já se ajusta para mostrar tudo o que há nele.
+- A lista de casos mostra qual versão você está usando e avisa quando há uma nova.
+- Envie seu feedback e visite o projeto no GitHub direto pelo app.
 
 ### Melhorias
-- O quadro acompanha quando se arrasta qualquer item até a borda.
-- Branco mais suave no quadro do modo claro.
-- Fica mais claro que o duplo clique está editando um texto.
-- Sem a barra de menu padrão do Electron.
-- O modo de mesa (mestre e jogadores) saiu do app, que agora é só para uso no seu computador.
+- O quadro se move sozinho quando você arrasta um item até a borda.
+- O branco do quadro no modo claro ficou mais suave para os olhos.
+- Ficou mais fácil perceber quando o duplo clique está editando um texto.
+- Mais espaço na janela: a barra de menu padrão foi removida.
+- O modo de mesa (mestre e jogadores) saiu do app, que agora funciona apenas no seu computador.
 
 ### Segurança
-- Proteções do app reforçadas e Electron atualizado para a versão 45.
+- As proteções do app foram reforçadas e o Electron, a base do aplicativo, foi atualizado para a versão 45.
