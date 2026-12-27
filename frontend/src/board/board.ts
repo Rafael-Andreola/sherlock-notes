@@ -1627,8 +1627,8 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     return element?.type === "image" ? element : undefined;
   }
 
-  /** Changes the photo and keeps the frame, caption and cross. Label and folder stay with the old image. */
-  async function replaceImage(id: string, src: string, name: string): Promise<void> {
+  /** Changes the photo and keeps the frame, caption and cross. Label and folder belong to the photo, so they change with it. */
+  async function replaceImage(id: string, src: string, about: Record<string, unknown>): Promise<void> {
     const image = new window.Image();
     image.src = src;
     try {
@@ -1642,7 +1642,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (!element) return;
     const before = cloneElement(element);
     const { label: _label, folder: _folder, ...kept } = element.content;
-    element.content = { ...kept, src, name };
+    element.content = { ...kept, ...about, src };
     // The longest side stays, with the proportions of the new photo.
     const scale = Math.max(element.width, element.height) / Math.max(image.naturalWidth, image.naturalHeight);
     element.width = Math.max(40, image.naturalWidth * scale);
@@ -1862,7 +1862,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     if (mark) {
       event.preventDefault();
       // A mark left by another board has nothing to paste here.
-      if (mark === boardCopyMark) void pasteBoardClipboard();
+      if (mark !== boardCopyMark) return;
+      // A single copied photo fills another selected image; on itself, or with none selected, it is duplicated.
+      const [copy, ...others] = boardClipboard;
+      const filled = pasteTarget();
+      if (copy?.type === "image" && others.length === 0 && filled && filled.id !== copy.id) {
+        const { src, name, label, folder } = copy.content;
+        void replaceImage(filled.id, String(src ?? ""), { name, label, folder });
+      } else void pasteBoardClipboard();
       return;
     }
 
@@ -1871,7 +1878,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     const file = fileFromFiles ?? item?.getAsFile();
     const replaced = pasteTarget();
     const usePhoto = (src: string, name: string): void => {
-      if (replaced) void replaceImage(replaced.id, src, name);
+      if (replaced) void replaceImage(replaced.id, src, { name });
       else insertPastedImageSource(src, name);
     };
     if (file) {
