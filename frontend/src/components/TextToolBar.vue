@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from "../services/i18n";
 import { Bold, Italic, Minus, Plus } from "@lucide/vue";
+import ColorMenu from "./ColorMenu.vue";
 import { FONT_OPTIONS, fontLabel, textPrefs } from "../board/text-prefs";
 
 defineProps<{ tool: string; dark: boolean }>();
@@ -29,12 +30,11 @@ function keepTextFocus(event: MouseEvent): void {
     <button type="button" :title="t('text.bold')" :aria-label="t('text.bold')" :class="{ 'is-active': textPrefs.bold }" :aria-pressed="textPrefs.bold" @click="textPrefs.bold = !textPrefs.bold"><Bold :size="15" /></button>
     <button type="button" :title="t('text.italic')" :aria-label="t('text.italic')" :class="{ 'is-active': textPrefs.italic }" :aria-pressed="textPrefs.italic" @click="textPrefs.italic = !textPrefs.italic"><Italic :size="15" /></button>
     <span class="object-context-divider" aria-hidden="true"></span>
-    <input
-      type="color"
-      :title="t('tools.color')"
-      :aria-label="t('text.color')"
+    <ColorMenu
       :value="textPrefs.color || (dark ? '#f7f8f4' : '#1d2520')"
-      @input="textPrefs.color = ($event.target as HTMLInputElement).value"
+      :label="t('text.color')"
+      @preview="textPrefs.color = $event"
+      @pick="textPrefs.color = $event"
     />
     <button type="button" :title="t('tools.autoColor')" :class="{ 'is-active': !textPrefs.color }" :aria-pressed="!textPrefs.color" @click="textPrefs.color = ''">{{ t('tools.auto') }}</button>
   </div>

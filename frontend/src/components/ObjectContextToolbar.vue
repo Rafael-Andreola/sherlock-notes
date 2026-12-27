@@ -8,6 +8,7 @@ import { PIN_COLORS, isPinOrString } from "../board/pins";
 import { isFrame } from "../board/frames";
 import { FONT_OPTIONS, fontLabel } from "../board/text-prefs";
 import { LINE_STYLES } from "../board/drawing-prefs";
+import ColorMenu from "./ColorMenu.vue";
 import LineStyleIcon from "./LineStyleIcon.vue";
 
 const props = defineProps<{ element: BoardElement; dark: boolean; canReshape?: boolean; canCopyId?: boolean; many?: boolean; mixed?: string[] }>();
@@ -71,8 +72,9 @@ function adjust(property: "fontSize" | "strokeWidth", delta: number): void {
 </script>
 
 <template>
+  <ColorMenu v-if="element.type === 'text'" :value="color" :label="t('object.color')" @pick="emit('property', 'color', $event)" />
   <input
-    v-if="element.type !== 'shape' && element.type !== 'image'"
+    v-else-if="element.type !== 'shape' && element.type !== 'image'"
     type="color"
     :value="color"
     :title="t('tools.color')"

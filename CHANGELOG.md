@@ -8,6 +8,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ### Novo
 - A fonte da legenda das imagens agora pode ser trocada: selecione a imagem e escolha a fonte na barra.
+- A cor da letra mostra as 5 últimas cores usadas, para repetir com um clique.
 
 ### Melhorias
 - A fonte escolhida continua valendo para os próximos textos e legendas, mesmo depois de fechar o app.
