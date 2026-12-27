@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { localeTag, t } from "../services/i18n";
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { ArrowLeft, Folder, LocateFixed } from "@lucide/vue";
+import { ArrowLeft, Check, Folder, FolderPlus, ImagePlus, LocateFixed } from "@lucide/vue";
 import type { AuthData, CaseImage } from "../models/domain";
 import { apiRequest } from "../services/api";
+import { promptDialog } from "../services/dialog";
 
 const props = defineProps<{ auth: AuthData }>();
 const emit = defineEmits<{ locate: [elementId: string]; change: [src: string, change: { label?: string; folder?: string }] }>();
@@ -23,13 +24,22 @@ const folders = computed(() => {
   });
   return [...counts].sort(([a], [b]) => a.localeCompare(b, localeTag()));
 });
-const shown = computed(() => images.value.filter((image) => image.folder === folder.value));
+/** The folder being filled by picking images; empty when not picking. */
+const picking = ref("");
+const picked = ref(new Set<string>());
+/** While picking, only the images that can still go into that folder are listed. */
+const shown = computed(() =>
+  images.value.filter((image) => (picking.value ? Boolean(image.element_id) && image.folder !== picking.value : image.folder === folder.value)),
+);
+const canCreate = computed(() => images.value.some((image) => image.element_id));
 
 /** The board has no name in the answer; any other place is a title someone wrote. */
 const placeName = (place: string): string => place || t("session.board");
 
 function closeOnEscape(event: KeyboardEvent): void {
-  if (event.key === "Escape") opened.value = null;
+  if (event.key !== "Escape") return;
+  if (opened.value) opened.value = null;
+  else stopPicking();
 }
 
 function rename(image: CaseImage, event: Event): void {
@@ -45,8 +55,34 @@ function move(image: CaseImage, name: string): void {
   emit("change", image.src, { folder: name });
 }
 
-function moveFromField(image: CaseImage, event: Event): void {
-  move(image, (event.target as HTMLInputElement).value.trim());
+const askFolderName = (): Promise<string | null> =>
+  promptDialog({ title: t("images.newFolder"), message: t("images.folderName"), confirmLabel: t("images.continue"), value: "", maxLength: 60 });
+
+function startPicking(name: string): void {
+  picking.value = name;
+  picked.value = new Set();
+}
+
+function stopPicking(): void {
+  picking.value = "";
+  picked.value = new Set();
+}
+
+/** A folder only exists through its images, so the name is followed by choosing them. */
+async function createFolder(): Promise<void> {
+  const name = await askFolderName();
+  if (name) startPicking(name);
+}
+
+function togglePicked(image: CaseImage): void {
+  if (!picked.value.delete(image.src)) picked.value.add(image.src);
+}
+
+function finishPicking(): void {
+  const name = picking.value;
+  shown.value.filter((image) => picked.value.has(image.src)).forEach((image) => move(image, name));
+  folder.value = name;
+  stopPicking();
 }
 
 /** An empty name undoes the folder, leaving its images at the top level. */
@@ -56,6 +92,18 @@ function renameFolder(event: Event): void {
   if (name === folder.value) return;
   folder.value = name;
   members.forEach((image) => move(image, name));
+}
+
+/** At the top level, one image dropped on another puts both in a new folder. */
+const canStack = (target: CaseImage): boolean =>
+  !folder.value && !picking.value && Boolean(target.element_id) && dragged.value !== null && dragged.value !== target;
+
+async function stack(target: CaseImage): Promise<void> {
+  const source = dragged.value;
+  if (!source || !canStack(target)) return;
+  dragged.value = null;
+  const name = await askFolderName();
+  if (name) [target, source].forEach((image) => move(image, name));
 }
 
 function drop(name: string): void {
@@ -84,14 +132,23 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
     <p v-else-if="loading" class="images-empty">{{ t('images.loading') }}</p>
     <p v-else-if="images.length === 0" class="images-empty">{{ t('images.empty') }}</p>
     <template v-else>
-      <div v-if="folder" class="folder-heading">
+      <div v-if="picking" class="folder-heading">
+        <p class="images-hint">{{ t('images.pickHint', { folder: picking }) }}</p>
+        <button type="button" class="secondary-button" @click="stopPicking">{{ t('common.cancel') }}</button>
+        <button type="button" class="confirm-primary-button" :disabled="picked.size === 0" @click="finishPicking"><Check :size="16" />{{ t('images.addPicked', picked.size) }}</button>
+      </div>
+      <div v-else-if="folder" class="folder-heading">
         <button type="button" class="secondary-button" :title="t('images.back')" @click="folder = ''" @dragover.prevent @drop.prevent="drop('')"><ArrowLeft :size="16" />{{ t('images.all') }}</button>
         <input :value="folder" maxlength="60" :aria-label="t('images.folderName')" @change="renameFolder" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+        <button type="button" class="secondary-button" @click="startPicking(folder)"><ImagePlus :size="16" />{{ t('images.addImages') }}</button>
       </div>
-      <p v-else class="images-hint">{{ t('images.folderHint') }}</p>
+      <div v-else-if="canCreate" class="folder-heading">
+        <button type="button" class="secondary-button" @click="createFolder"><FolderPlus :size="16" />{{ t('images.newFolder') }}</button>
+        <p class="images-hint">{{ t('images.folderHint') }}</p>
+      </div>
 
       <ul class="images-grid">
-        <template v-if="!folder">
+        <template v-if="!folder && !picking">
           <li v-for="[name, count] in folders" :key="`folder:${name}`">
             <button type="button" class="image-folder" @click="folder = name" @dragover.prevent @drop.prevent="drop(name)">
               <Folder :size="48" />
@@ -101,12 +158,23 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
           </li>
         </template>
         <li v-for="image in shown" :key="image.src">
-          <button type="button" :title="image.name || t('images.enlarge')" :draggable="Boolean(image.element_id)" @dragstart="dragged = image" @dragend="dragged = null" @click="opened = image">
+          <button
+            type="button"
+            :class="{ picked: picked.has(image.src) }"
+            :title="picking ? undefined : image.name || t('images.enlarge')"
+            :aria-pressed="picking ? picked.has(image.src) : undefined"
+            :draggable="!picking && Boolean(image.element_id)"
+            @dragstart="dragged = image"
+            @dragend="dragged = null"
+            @dragover="canStack(image) && $event.preventDefault()"
+            @drop.prevent="stack(image)"
+            @click="picking ? togglePicked(image) : (opened = image)"
+          >
             <img :src="image.src" :alt="image.name" loading="lazy" draggable="false" />
             <strong>{{ image.label || image.name || t('images.image') }}</strong>
-            <small>{{ image.places.map(placeName).join(", ") }}</small>
+            <small>{{ picking && image.folder ? image.folder : image.places.map(placeName).join(", ") }}</small>
           </button>
-          <template v-if="image.element_id">
+          <template v-if="image.element_id && !picking">
             <input
               class="image-field"
               :value="image.label"
@@ -116,23 +184,10 @@ onUnmounted(() => window.removeEventListener("keydown", closeOnEscape));
               @change="rename(image, $event)"
               @keydown.enter="($event.target as HTMLInputElement).blur()"
             />
-            <input
-              class="image-field"
-              :value="image.folder"
-              maxlength="60"
-              list="image-folders"
-              :placeholder="t('images.folder')"
-              :aria-label="t('images.folderField')"
-              @change="moveFromField(image, $event)"
-              @keydown.enter="($event.target as HTMLInputElement).blur()"
-            />
             <button type="button" class="image-locate" :title="t('images.show')" :aria-label="t('images.show')" @click="$emit('locate', image.element_id)"><LocateFixed :size="16" /></button>
           </template>
         </li>
       </ul>
-      <datalist id="image-folders">
-        <option v-for="[name] in folders" :key="name" :value="name"></option>
-      </datalist>
     </template>
 
     <div v-if="opened" class="image-viewer" role="dialog" aria-modal="true" :aria-label="t('images.enlarged')" @click="opened = null">

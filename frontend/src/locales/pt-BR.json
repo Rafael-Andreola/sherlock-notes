@@ -204,16 +204,19 @@
     "back": "Voltar (solte uma imagem aqui para tirá-la da pasta)",
     "all": "Todas",
     "folderName": "Nome da pasta",
-    "folderHint": "Para criar uma pasta, escreva o nome dela no campo \"Pasta\" de uma imagem. Depois é só arrastar as outras para cima dela.",
+    "folderHint": "Arraste uma imagem sobre outra para juntar as duas em uma pasta, ou sobre uma pasta para guardá-la.",
     "enlarge": "Ampliar imagem",
     "image": "Imagem",
     "label": "Rótulo nos links",
     "labelField": "Rótulo da imagem nos links",
-    "folder": "Pasta",
-    "folderField": "Pasta da imagem",
     "show": "Ver no quadro",
     "enlarged": "Imagem ampliada",
-    "count": "{count} imagem | {count} imagens"
+    "count": "{count} imagem | {count} imagens",
+    "newFolder": "Nova pasta",
+    "continue": "Continuar",
+    "addImages": "Adicionar imagens",
+    "pickHint": "Clique nas imagens que vão para a pasta {folder}",
+    "addPicked": "Adicionar {count} imagem | Adicionar {count} imagens"
   },
   "session": {
     "renamed": "Nome do caso atualizado",

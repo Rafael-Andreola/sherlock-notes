@@ -2301,8 +2301,28 @@ body {
 
 .folder-heading button {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
+}
+
+.folder-heading .images-hint {
+  align-self: center;
+  margin: 0;
+}
+
+.folder-heading button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.images-grid button.picked {
+  outline: 3px solid #2f5141;
+  outline-offset: -1px;
+}
+
+.dark-theme .images-grid button.picked {
+  outline-color: #8fc0a6;
 }
 
 .folder-heading input {
