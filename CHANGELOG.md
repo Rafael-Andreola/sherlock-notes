@@ -13,6 +13,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ### Correções
 - Abrir o app com ele já aberto agora traz a janela para a frente, em vez de abrir uma segunda, que podia perder o tema e o idioma.
+- Imagens novas agora entram no quadro já com a fonte escolhida para os textos.
 
 ## 1.5.1 - 2026-12-27
 
