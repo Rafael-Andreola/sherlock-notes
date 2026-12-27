@@ -8,6 +8,7 @@ As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compa
 
 ### Novo
 - Copie um texto em qualquer programa e dê Ctrl+V no quadro: ele vira um texto onde o mouse está.
+- Novos atalhos no quadro: Ctrl+A seleciona tudo, Ctrl+X recorta, Ctrl+D duplica a seleção e as setas a movem (com Shift, de 10 em 10).
 
 ### Correções
 - Abrir o app com ele já aberto agora traz a janela para a frente, em vez de abrir uma segunda, que podia perder o tema e o idioma.

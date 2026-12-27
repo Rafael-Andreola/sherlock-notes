@@ -31,6 +31,12 @@ import ObjectMenu from "../components/ObjectMenu.vue";
 const MIN_TEXT_WIDTH = 80;
 /** Longest text taken from the clipboard, the same as a capture keeps. */
 const MAX_PASTED_TEXT = 5000;
+const ARROW_KEYS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
 /** Until resized by hand, a text box is as wide as its content, up to this. */
 const AUTO_TEXT_WIDTH = 320;
 const CORNER_ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -1597,29 +1603,82 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     });
   }
 
-  async function pasteBoardClipboard(): Promise<void> {
-    if (boardClipboard.length === 0) return;
-
-    const pastedIds: string[] = [];
-    for (const source of boardClipboard) {
-      const pasted = await createElement({
+  /** New elements like the given ones, moved by `offset` and undone together. */
+  async function createCopies(sources: BoardElement[], offset: number): Promise<string[]> {
+    const copyIds: string[] = [];
+    for (const source of sources) {
+      const copy = await createElement({
         type: source.type,
-        x: source.x + boardPasteOffset,
-        y: source.y + boardPasteOffset,
+        x: source.x + offset,
+        y: source.y + offset,
         width: source.width,
         height: source.height,
         content: cloneElement(source).content,
       }, false);
-      if (pasted) pastedIds.push(pasted.id);
-      if (pasted && source.rotation) {
-        pasted.rotation = source.rotation;
-        redrawElement(pasted);
-        void persistElement(pasted);
+      if (copy) copyIds.push(copy.id);
+      if (copy && source.rotation) {
+        copy.rotation = source.rotation;
+        redrawElement(copy);
+        void persistElement(copy);
       }
     }
+    if (copyIds.length > 0) pushUndo({ kind: "create", elementIds: copyIds });
+    return copyIds;
+  }
 
-    pushUndo({ kind: "create", elementIds: pastedIds });
+  async function pasteBoardClipboard(): Promise<void> {
+    if (boardClipboard.length === 0) return;
+    const offset = boardPasteOffset;
     boardPasteOffset += 24;
+    await createCopies(boardClipboard, offset);
+  }
+
+  /** The selected elements that can be copied: pins, strings and old arrows are left out. */
+  function copyableSelection(): BoardElement[] {
+    return selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
+      .filter((element) => element.type !== "arrow" && !isPinOrString(element));
+  }
+
+  /** The copies take the selection, so the next Ctrl+D goes on from them. */
+  async function duplicateSelection(): Promise<void> {
+    const sources = copyableSelection();
+    if (sources.length === 0) return;
+    selection.set(await createCopies(sources, 24));
+  }
+
+  function selectAll(): void {
+    // Picking the tool clears the selection, so it goes first.
+    if (activeTool !== "select") toolMenu?.querySelector<HTMLButtonElement>('[data-tool="select"]')?.click();
+    selection.set(renderedElements.keys());
+  }
+
+  /** The move that a held arrow key is still adding to. */
+  let nudge: UndoAction | null = null;
+
+  /** Moves the selection with the arrow keys; holding a key down is undone at once. */
+  function nudgeSelection(dx: number, dy: number, held: boolean): void {
+    const moving = new Set(selection.ids());
+    carriedByFrames(renderedElements.values(), moving, (element) =>
+      renderedNodes.get(element.id)?.getClientRect({ relativeTo: stage, skipShadow: true }) ?? null)
+      .forEach((id) => moving.add(id));
+    const elements = [...moving].flatMap((id) => renderedElements.get(id) ?? [])
+      // A string follows its pins, and a pin stuck in an item follows the item.
+      .filter((element) => !isString(element)
+        && !(isPinOrString(element) && renderedElements.has(String(element.content.target_id))));
+    if (elements.length === 0) return;
+
+    if (!held || !nudge || undoStack[undoStack.length - 1] !== nudge) {
+      nudge = { kind: "update", befores: elements.map(cloneElement) };
+      pushUndo(nudge);
+    }
+    elements.forEach((element) => {
+      element.x += dx;
+      element.y += dy;
+      (renderedNodes.get(element.id) ?? pins.getPinNode(element.id))?.position({ x: element.x, y: element.y });
+      void persistElement(element);
+    });
+    refreshLinkedArrows();
+    pins.refresh();
   }
 
   /** The image that a pasted photo would fill: the only one selected. */
@@ -1668,11 +1727,14 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       if (activeTool === "select") return;
     }
     const target = event.target;
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
+      || (target instanceof HTMLElement && target.isContentEditable)) {
       return;
     }
 
     const key = event.key.toLowerCase();
+    // A dialog or the help page on top keeps the keyboard.
+    if (document.querySelector('[aria-modal="true"]')) return;
     if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
       event.preventDefault();
       // Ctrl+Y or Ctrl+Shift+Z redoes.
@@ -1691,6 +1753,21 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
       event.preventDefault();
       toolButton.click();
       announceTool(tool);
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "a" || key === "d")) {
+      event.preventDefault();
+      if (key === "a") selectAll();
+      else if (!event.repeat) void duplicateSelection();
+      return;
+    }
+
+    const arrow = ARROW_KEYS[event.key];
+    if (arrow && !event.ctrlKey && !event.metaKey && !event.altKey && selection.ids().length > 0) {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      nudgeSelection(arrow[0] * step, arrow[1] * step, event.repeat);
       return;
     }
 
@@ -1848,24 +1925,36 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
    * Copied objects stay here, and the system clipboard only gets a mark of that copy. Whatever is
    * copied afterwards, a print for instance, replaces the mark and is what gets pasted.
    */
-  window.addEventListener("copy", (event) => {
-    if (stageContainer.getClientRects().length === 0 || !event.clipboardData) return;
+  /** Puts the selected objects in the board's clipboard; null when the event is not about them. */
+  function copySelection(event: ClipboardEvent): BoardElement[] | null {
+    if (stageContainer!.getClientRects().length === 0 || !event.clipboardData) return null;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) {
-      return;
+      return null;
     }
     // Text marked on the page is copied as usual.
-    if (window.getSelection()?.toString()) return;
+    if (window.getSelection()?.toString()) return null;
 
-    const copied = selection.ids().flatMap((id) => renderedElements.get(id) ?? [])
-      .filter((element) => element.type !== "arrow" && !isPinOrString(element));
-    if (copied.length === 0) return;
+    const copied = copyableSelection();
+    if (copied.length === 0) return null;
 
     event.preventDefault();
     boardClipboard = copied.map(cloneElement);
-    boardPasteOffset = 24;
     boardCopyMark = `${Date.now()}-${Math.random()}`;
     event.clipboardData.setData(BOARD_COPY_TYPE, boardCopyMark);
+    return copied;
+  }
+
+  window.addEventListener("copy", (event) => {
+    if (copySelection(event)) boardPasteOffset = 24;
+  }, { signal: listeners.signal });
+
+  window.addEventListener("cut", (event) => {
+    const cut = copySelection(event);
+    if (!cut) return;
+    // The first paste puts them back where they were.
+    boardPasteOffset = 0;
+    void deleteElements(cut.map(({ id }) => id));
   }, { signal: listeners.signal });
 
   window.addEventListener("paste", (event) => {

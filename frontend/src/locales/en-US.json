@@ -361,7 +361,7 @@
     },
     "selection": {
       "add": "Ctrl+click adds to or removes from the selection; Shift+drag selects an area.",
-      "keys": "Ctrl+C and Ctrl+V copy objects, Delete removes them, Ctrl+Z undoes and Ctrl+Y redoes.",
+      "keys": "Ctrl+A selects everything. Ctrl+C copies, Ctrl+X cuts, Ctrl+V pastes and Ctrl+D duplicates. The arrow keys move the selection (faster with Shift), Delete removes it, Ctrl+Z undoes and Ctrl+Y redoes.",
       "escape": "Esc cancels what is open and goes back to Select.",
       "title": "Selection and editing"
     },

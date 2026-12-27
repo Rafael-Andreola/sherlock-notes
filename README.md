@@ -89,6 +89,10 @@ Os casos ficam em `%APPDATA%` (Windows) ou `~/.config` (Linux) e são mantidos a
 | `Esc` | Cancelar e voltar para Selecionar |
 | `Ctrl+F` | Buscar no caso |
 | `Ctrl+C` / `Ctrl+V` | Copiar e colar objetos, um texto ou um print |
+| `Ctrl+A` | Selecionar tudo |
+| `Ctrl+X` | Recortar objetos |
+| `Ctrl+D` | Duplicar a seleção |
+| `Setas` / `Shift+setas` | Mover a seleção |
 | `Delete` | Excluir a seleção |
 | `Ctrl+Z` / `Ctrl+Y` | Desfazer e refazer |
 | `Ctrl+clique` | Adicionar ou remover da seleção |

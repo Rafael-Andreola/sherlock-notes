@@ -361,7 +361,7 @@
     },
     "selection": {
       "add": "Ctrl+clique adiciona ou remove da seleção; Shift+arrastar seleciona uma área.",
-      "keys": "Ctrl+C e Ctrl+V copiam objetos, Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
+      "keys": "Ctrl+A seleciona tudo. Ctrl+C copia, Ctrl+X recorta, Ctrl+V cola e Ctrl+D duplica. As setas movem a seleção (com Shift, mais rápido), Delete exclui, Ctrl+Z desfaz e Ctrl+Y refaz.",
       "escape": "Esc cancela o que está aberto e volta para Selecionar.",
       "title": "Seleção e edição"
     },
