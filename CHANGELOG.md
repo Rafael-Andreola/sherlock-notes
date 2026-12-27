@@ -4,6 +4,11 @@ Mudanças de cada versão do Sherlock Notes. O app mostra este arquivo em **Novi
 
 As versões seguem `major.minor.patch`: **major** quando algo deixa de ser compatível, **minor** para funcionalidades novas e **patch** para correções.
 
+## 1.5.2 - 2026-12-27
+
+### Correções
+- Imagens novas agora entram no quadro já com a fonte escolhida para os textos.
+
 ## 1.5.1 - 2026-12-27
 
 Trocar a foto de uma imagem ficou mais fácil.
