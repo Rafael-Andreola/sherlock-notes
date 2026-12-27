@@ -874,6 +874,9 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
     height: number;
     content: Record<string, unknown>;
   }, undoable = true): Promise<BoardElement | null> {
+    // A new photo takes the font chosen for the next texts, so its caption is born with it. Copies keep theirs.
+    const { type, content } = payload;
+    const fontFamily = type === "image" && !content.caption && !content.fontFamily ? textPrefs.fontFamily : "";
     const element = await apiRequest<BoardElement>(
       `/api/board/elements?session_id=${auth.session.id}`,
       {
@@ -887,7 +890,7 @@ export async function initializeBoard(auth: AuthData): Promise<(() => void) | un
           height: payload.height,
           rotation: 0,
           z_index: renderedElements.size,
-          content: payload.content,
+          content: fontFamily ? { ...content, fontFamily } : content,
         }),
       },
     );
